@@ -4985,7 +4985,7 @@ begin
     'envoyees', coalesce((select jsonb_agg(pr.pseudo order by a.cree_le) from amis a join profils pr on pr.user_id = a.pour where a.de = p.user_id and a.statut = 'attente'), '[]'),
     'echanges', coalesce((select jsonb_agg(echange_json(x, p.user_id) order by x.cree_le desc) from echanges x
       where p.user_id in (x.de, x.pour) and (x.statut = 'ouvert' or x.fini_le >= now() - interval '7 days')), '[]'),
-    'restants', greatest(0, parami('echanges_amis_par_jour') - (select count(*) from echanges where de = p.user_id and cree_le >= debut_du_jour())),
+    'restants', greatest(0, parami('echanges_amis_par_jour') - echanges_du_jour(p.user_id)),
     'limite', parami('echanges_amis_par_jour'),
     'defis', greatest(0, parami('defis_amis_par_jour') - compter_jour(p.user_id, 'defi_ami')), 'defisLimite', parami('defis_amis_par_jour'),
     'defiPieces', parami('defi_ami_pieces'));
@@ -5038,12 +5038,17 @@ begin
       from jsonb_each_text(bn) j join exemplaires e on e.id::text = j.value join cartes c on c.id = e.carte_id), '[]'),
     'tactiques', tac, 'tactiques_r', case when tac_r <> '{}' then tac_r end);
 end $$;
+-- propositions d'échange du jour qui comptent : en attente ou acceptées ; une proposition annulée ou refusée est rendue (retour de
+-- Guilhem, 28 nov. 2026 : « si tu annules un transfert ou s'il est refusé, ça te le décompte quand même »)
+create or replace function echanges_du_jour(p_uid uuid) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from echanges where de = p_uid and cree_le >= debut_du_jour() and statut in ('ouvert', 'accepte')
+$$;
 -- Proposer un échange à un(e) ami(e) : ma carte contre la sienne, quels que soient les paliers ; 3 propositions par jour
 create or replace function proposer_echange(p_pseudo text, p_donne uuid, p_demande uuid) returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi(); a profils := ami_de(p_pseudo); e1 exemplaires; e2 exemplaires; id_x uuid;
 begin
   if not sont_amis(p.user_id, a.user_id) then raise exception 'Vous n’êtes pas ami(e)s'; end if;
-  if (select count(*) from echanges where de = p.user_id and cree_le >= debut_du_jour()) >= parami('echanges_amis_par_jour') then
+  if echanges_du_jour(p.user_id) >= parami('echanges_amis_par_jour') then
     raise exception 'Tu as déjà proposé % échanges aujourd’hui : reviens demain', parami('echanges_amis_par_jour');
   end if;
   if not carte_libre(p.user_id, p_donne) then raise exception 'Ta carte doit être à toi, hors de ton équipe et des transferts'; end if;

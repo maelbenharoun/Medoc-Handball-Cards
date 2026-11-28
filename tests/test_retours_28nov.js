@@ -109,6 +109,22 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
     && +(await q("select count(*) n from staff_cartes where user_id = $1 and staff = $2 and palier = 'bronze'", [al, st]))[0].n === 3, r.erreur);
   await q("insert into staff_cartes (user_id, staff, palier) select $1, $2, 'argent' from generate_series(1, 3)", [al, st]);
 
+  // ── 6 bis. échanges entre ami(e)s : une proposition annulée ou refusée ne compte plus dans les 3 du jour (Guilhem)
+  await q("insert into amis (de, pour, statut) values ($1, $2, 'accepte')", [al, bo]);
+  const libreDe = async u => (await q("select x.id from exemplaires x join cartes c on c.id = x.carte_id where x.proprietaire = $1 and x.verrou is null and not c.legende and x.id::text not in (select value from profils, jsonb_each_text(equipe) where user_id = $1) and x.id::text not in (select value from profils, jsonb_each_text(coalesce(remplacants, '{}')) where user_id = $1) limit 1", [u]))[0].id;
+  const exA = await donner(al, libres[8]), exB = await donner(bo, libres[9]);
+  for (let i = 0; i < 4; i++) {   // 4 propositions, chacune annulée ou refusée
+    r = await rpcJoueur(db, al, 'proposer_echange', ['Bob', exA, exB]);
+    if (r.erreur) break;
+    const id = r.envoyees?.[0]?.id ?? (await q("select id from echanges where de = $1 and statut = 'ouvert'", [al]))[0].id;
+    if (i % 2) await rpcJoueur(db, bo, 'repondre_echange', [id, false]); else await rpcJoueur(db, al, 'annuler_echange', [id]);
+  }
+  r = await rpcJoueur(db, al, 'mes_amis');
+  verif('4 propositions annulées ou refusées : toujours 3 échanges possibles aujourd’hui', !r.erreur && r.restants === 3, r.erreur || r.restants);
+  await q("update echanges set statut = 'accepte' where de = $1 and cree_le >= now() - interval '1 hour' and id in (select id from echanges where de = $1 limit 3)", [al]);
+  verif('3 acceptées : la 4e est refusée', erreur(await rpcJoueur(db, al, 'proposer_echange', ['Bob', exA, exB]), 'aujourd’hui'));
+  await q("delete from echanges where de = $1", [al]);
+
   // ── 7. le jeu à 390 px
   const b = await chromium.launch();
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SP ? 2 : 1}); await sb.brancher(ctx);
@@ -152,6 +168,29 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
   await p.click(`.cc-c[data-cc="${i0.i}"]`); await p.waitForSelector('.cc-fin:not([hidden])', {timeout: 10000});
   const vu = await p.evaluate(() => ({gagne: document.querySelector('.cc-c.choisi')?.dataset.cc, nom: document.querySelector('.cc-aide').textContent, attendu: PAR_ID[CC.data.cartes[0].carte]?.nom}));
   verif('choix du coach dans le jeu : l’animation suit le serveur, la carte suivie des yeux est celle qu’on gagne', i0.coherent && vu.gagne === '0' && vu.nom.includes(vu.attendu), {i0, vu});
+  await p.click('.cc-fin'); await p.waitForFunction(() => !document.querySelector('.cc'), null, {timeout: 5000});
+  // échange entre ami(e)s : une grille à la fois, cartes regroupées avec la quantité
+  await donner(al, cB, 'bronze', 55);
+  await p.evaluate(async () => { await Compte.rafraichir(); route(true); });
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.proposer = 'Bob'; x.id = 'prop-t'; document.body.appendChild(x); });
+  await p.click('#prop-t'); await p.waitForSelector('.ech [data-ech-donne]');
+  const e1 = await p.evaluate(id => ({grilles: document.querySelectorAll('.ech .pickgrid').length, titre: document.querySelector('.ech h4').textContent,
+    qty: document.querySelector(`.ech [data-ech-donne] .card[data-id="${id}"] .qty`)?.textContent, n: document.querySelectorAll(`.ech [data-ech-donne] .card[data-id="${id}"]`).length}), cB);
+  verif('échange, étape 1 : une seule grille (« 1. Choisis ta carte »), le joueur en 4 exemplaires Bronze montré une fois avec ×4', e1.grilles === 1 && /1\. Choisis ta carte/.test(e1.titre) && e1.n === 1 && e1.qty === '×4', e1);
+  if (SP) await p.screenshot({path: SP + '/r28-echange-1.png'});
+  const exMin = (await q("select id from exemplaires where proprietaire = $1 and carte_id = $2 and palier = 'bronze' order by note, id limit 1", [al, cB]))[0].id;
+  await p.click(`.ech [data-ech-donne] .card[data-id="${cB}"]`);
+  await p.waitForSelector('.ech .ech-choix'); await p.waitForSelector('.ech [data-ech-demande]', {timeout: 10000});
+  const e2 = await p.evaluate(() => ({grilles: document.querySelectorAll('.ech .pickgrid').length, titre: document.querySelector('.ech h4').textContent, donne: SOC.echange.donne}));
+  verif('étape 2 : « Tu donnes … » en haut, puis une seule grille, ses cartes ; la carte donnée est la moins entraînée du groupe', e2.grilles === 1 && /2\. Choisis sa carte/.test(e2.titre) && e2.donne === exMin, {e2, exMin});
+  await p.click('.ech [data-ech-demande]'); await p.waitForSelector('.ech [data-act=envoyer-echange]:not([disabled])');
+  if (SP) await p.screenshot({path: SP + '/r28-echange-2.png'});
+  await p.click('.ech [data-act=envoyer-echange]'); await p.waitForFunction(() => !document.querySelector('.ech'), null, {timeout: 10000});
+  verif('proposition envoyée avec la carte choisie', (await q("select donne from echanges where de = $1 and statut = 'ouvert'", [al]))[0]?.donne === exMin);
+  // vendre une carte : regroupées aussi
+  await p.evaluate(() => { fermerOverlay(); fenetreVendre(); }); await p.waitForSelector('#mk-vliste [data-mk-choisir]');
+  const v = await p.evaluate(id => ({n: document.querySelectorAll(`#mk-vliste .card[data-id="${id}"]`).length, qty: document.querySelector(`#mk-vliste .card[data-id="${id}"] .qty`)?.textContent}), cU);
+  verif('« Vendre une carte » : cartes regroupées avec la quantité (3 Bronze libres → une carte ×3)', v.n >= 1 && v.qty === '×3', v);
   verif('aucune erreur de page', !erreurs.length, erreurs);
   await b.close(); await web.fermer();
   process.exit(bilan() ? 1 : 0);

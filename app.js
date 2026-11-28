@@ -2863,14 +2863,26 @@ function vueVentes(D) {
         `<option value="${k}"${MKT.tri === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="mk-l" id="mk-liste">${listeVentesHTML(M)}</div>`;
 }
-// choisir la carte à vendre : mes cartes libres une par une (on peut vendre une carte entraînée), puis le prix
-const listeVendreHTML = () => { const q = (MKT.vRecherche || '').trim().toLowerCase();
-  const l = EX().filter(e => libreEx(e) && (!MKT.vPalier || e.palier === MKT.vPalier) && (!MKT.vEquipe || deLEquipe(PAR_ID[e.carte], MKT.vEquipe))
-    && (!q || PAR_ID[e.carte].nom.toLowerCase().includes(q))).sort(rangEx);
-  return l.map(e => `<button class="pc" data-mk-choisir="${e.id}">${carteHTML(vue(e))}</button>`).join('') || '<p class="sub petit">Aucune carte libre avec ces filtres.</p>'; };
+// cartes regroupées par joueur et palier, avec la quantité (retour de Guilhem, 28 nov. 2026 : « regrouper les cartes possédées en
+// multiple avec un indicateur de la quantité ») ; l : [{id, carte, palier, note}] ; un toucher prend la moins entraînée du groupe
+// (on garde la meilleure, comme pour la boîte et les dons), f : {palier, equipe, q} filtres
+function grouperCartes(l, f = {}) {
+  const q = (f.q || '').trim().toLowerCase(), g = {};
+  for (const e of l) {
+    const c = PAR_ID[e.carte]; if (!c || (f.palier && e.palier !== f.palier) || (f.equipe && !deLEquipe(c, f.equipe)) || (q && !c.nom.toLowerCase().includes(q))) continue;
+    const k = e.carte + ':' + e.palier, x = g[k] = g[k] || {carte: e.carte, palier: e.palier, n: 0, ex: null};
+    x.n++; if (!x.ex || e.note < x.ex.note) x.ex = e;
+  }
+  return Object.values(g).sort((a, b) => RARETES.indexOf(b.palier) - RARETES.indexOf(a.palier) || b.ex.note - a.ex.note
+    || PAR_ID[a.carte].nom.localeCompare(PAR_ID[b.carte].nom, 'fr'));
+}
+const gpHTML = (gp, attr, choisi) => `<button class="pc${choisi === gp.ex.id ? ' choisi' : ''}" ${attr}="${gp.ex.id}">${carteHTML(carteDe(gp.carte, gp.palier, gp.ex.note), {qty: gp.n})}</button>`;
+// choisir la carte à vendre : mes cartes libres regroupées (la moins entraînée du groupe part), puis le prix
+const listeVendreHTML = () => grouperCartes(EX().filter(libreEx), {palier: MKT.vPalier, equipe: MKT.vEquipe, q: MKT.vRecherche})
+  .map(gp => gpHTML(gp, 'data-mk-choisir')).join('') || '<p class="sub petit">Aucune carte libre avec ces filtres.</p>';
 function fenetreVendre() {
   ouvrirOverlay(`<div class="sheet compo"><h3>Vendre une carte</h3>
-    <p class="sub petit">Tes cartes hors de l’équipe et du banc. Touche celle à vendre.</p>
+    <p class="sub petit">Tes cartes hors de l’équipe et du banc, regroupées (×N : combien tu en as de libres). Touche celle à vendre : c’est la moins entraînée du groupe qui part.</p>
     ${filtresPalier('mk-vpalier', MKT.vPalier)}${filtresEquipe('mk-vequipe', MKT.vEquipe || '')}
     <input class="champ" type="search" placeholder="Nom du joueur" value="${esc(MKT.vRecherche || '')}" data-mk-vrecherche autocomplete="off" spellcheck="false">
     <div class="pickgrid" id="mk-vliste">${listeVendreHTML()}</div>
@@ -3356,20 +3368,25 @@ function majConversation() {
 }
 // après une action d'ami(e)s : on remet à jour ce qui est affiché dans la bulle
 function revoirAmis() { if (SOC.panneau === 'ami') ficheAmi(SOC.ami); else if (SOC.panneau === 'liste') panneauAmis(); }
-// Proposer un échange à un(e) ami(e) : 1) une de mes cartes libres, 2) une des siennes
+// Proposer un échange à un(e) ami(e) : 1) une de mes cartes libres, puis 2) une des siennes (retour de Guilhem, 28 nov. 2026 : une seule
+// grille à la fois, au format des transferts : cartes regroupées avec la quantité, filtres palier, équipe et nom)
 function fenetreEchange() {
-  const k = SOC.echange, libres = EX().filter(e => !e.verrou && !dansEquipe(e.id) && PAR_ID[e.carte]).sort(rangEx);
-  const siennes = (k.club || []).filter(x => PAR_ID[x.carte]);
-  const o = k.donne && exParId(k.donne), c = k.demande && siennes.find(x => x.id === k.demande);
-  ouvrirOverlay(`<div class="sheet compo"><h3>Échange avec ${esc(k.pseudo)}</h3>
-    <h4>1. Ta carte</h4>
-    <div class="pickgrid">${libres.map(e => `<button class="pc${k.donne === e.id ? ' choisi' : ''}" data-ech-donne="${e.id}">${carteHTML(vue(e))}</button>`).join('')
-      || '<p class="sub">Pas de carte libre : les cartes de ton équipe ne peuvent pas être échangées.</p>'}</div>
-    <h4>2. Sa carte</h4>
-    <div class="pickgrid">${k.club ? siennes.map(x => `<button class="pc${k.demande === x.id ? ' choisi' : ''}" data-ech-demande="${x.id}">${carteHTML(carteDe(x.carte, x.palier, x.note))}</button>`).join('')
-      || '<p class="sub">Pas de carte libre dans son club.</p>' : '<p class="sub">Chargement…</p>'}</div>
-    <div class="resume">${o ? `Tu donnes <b>${esc(PAR_ID[o.carte].nom)} ${R_LABEL[o.palier]} ${o.note}</b>` : 'Choisis ta carte'}
-      · ${c ? `tu reçois <b>${esc(PAR_ID[c.carte].nom)} ${R_LABEL[c.palier]} ${c.note}</b>` : 'choisis la sienne'}</div>
+  const k = SOC.echange, f = k.f = k.f || {};
+  const o = k.donne && exParId(k.donne), siennes = (k.club || []).filter(x => PAR_ID[x.carte]), c = k.demande && siennes.find(x => x.id === k.demande);
+  const etape = o ? 2 : 1;
+  const grille = etape === 1
+    ? grouperCartes(EX().filter(e => !e.verrou && !dansEquipe(e.id) && !PAR_ID[e.carte]?.legende), f).map(gp => gpHTML(gp, 'data-ech-donne', k.donne)).join('')
+      || `<p class="sub">${EX().some(e => !e.verrou && !dansEquipe(e.id)) ? 'Aucune carte avec ces filtres.' : 'Pas de carte libre : les cartes de ton équipe ne peuvent pas être échangées.'}</p>`
+    : !k.club ? '<p class="sub">Chargement…</p>'
+    : grouperCartes(siennes, f).map(gp => gpHTML(gp, 'data-ech-demande', k.demande)).join('') || `<p class="sub">${siennes.length ? 'Aucune carte avec ces filtres.' : 'Pas de carte libre dans son club.'}</p>`;
+  ouvrirOverlay(`<div class="sheet compo ech"><h3>Échange avec ${esc(k.pseudo)}</h3>
+    ${o ? `<div class="ech-choix">${carteHTML(vue(o))}<div><small>Tu donnes</small><b>${esc(PAR_ID[o.carte].nom)}</b><small>${R_LABEL[o.palier]} ${o.note}</small></div>
+      <button class="btn ghost petit" data-act="ech-changer">Changer</button></div>` : ''}
+    <h4>${etape === 1 ? '1. Choisis ta carte' : '2. Choisis sa carte'}</h4>
+    ${filtresPalier('ech-palier', f.palier || '')}${filtresEquipe('ech-equipe', f.equipe || '')}
+    <input class="champ" type="search" placeholder="Nom du joueur" value="${esc(f.q || '')}" data-ech-recherche autocomplete="off" spellcheck="false">
+    <div class="pickgrid" id="ech-liste">${grille}</div>
+    ${c ? `<div class="resume">Tu donnes <b>${esc(PAR_ID[o.carte].nom)} ${R_LABEL[o.palier]} ${o.note}</b> · tu reçois <b>${esc(PAR_ID[c.carte].nom)} ${R_LABEL[c.palier]} ${c.note}</b></div>` : ''}
     <div class="ed-btns"><button class="btn ghost" data-act="fermer">Annuler</button>
       <button class="btn gold" data-act="envoyer-echange"${o && c ? '' : ' disabled'}>Proposer</button></div></div>`);
   SOC.panneau = 'echange';
@@ -4129,7 +4146,7 @@ document.addEventListener('click', e => {
   if (b && !b.disabled && !b.closest('.j7')) Son.jouer(b.closest('.tabs') ? 'onglet' : 'clic');
 }, true);
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
+  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
   if (!t) { if (e.target.id === 'overlay' && !$('.opening') && !$('.walk') && !$('.match')) { SOC.panneau = null; fermerOverlay(); } return; }
   if (t.closest('#pvp-pres') && !t.dataset.act) return;   // présentation d'un match à deux : rien à ouvrir derrière
   const a = t.dataset.act, d = t.dataset;
@@ -4149,8 +4166,10 @@ document.addEventListener('click', e => {
   if (d.ami) return ficheAmi(d.ami);
   if (d.amiMessage) { SOC.conv = null; return conversationAmi(d.amiMessage); }
   if (d.car !== undefined) return choisirCarrousel(+d.car);
-  if (d.echDonne) { SOC.echange.donne = d.echDonne; return fenetreEchange(); }
+  if (d.echDonne) { SOC.echange.donne = d.echDonne; SOC.echange.demande = null; SOC.echange.f = {}; return fenetreEchange(); }   // puis sa carte
   if (d.echDemande) { SOC.echange.demande = d.echDemande; return fenetreEchange(); }
+  if (d.echPalier) { SOC.echange.f.palier = d.echPalier === '*' ? '' : d.echPalier; return fenetreEchange(); }
+  if (d.echEquipe) { SOC.echange.f.equipe = d.echEquipe === '*' ? '' : d.echEquipe; return fenetreEchange(); }
   // transferts : onglets et filtres (sans serveur)
   if (d.trOnglet) { MKT.onglet = d.trOnglet; return route(true); }
   if (d.mkPalier) { MKT.palier = d.mkPalier === '*' ? '' : d.mkPalier; return route(true); }
@@ -4208,6 +4227,7 @@ document.addEventListener('click', e => {
     SOC.echange = {pseudo: d.proposer, donne: null, demande: null, club: null}; fenetreEchange();
     return Compte.clubAmi(d.proposer).then(l => { if (SOC.echange?.pseudo === d.proposer) { SOC.echange.club = l; fenetreEchange(); } }).catch(er => toast(er.message));
   }
+  if (a === 'ech-changer') { Object.assign(SOC.echange, {donne: null, demande: null, f: {}}); return fenetreEchange(); }
   if (a === 'envoyer-echange') { const k = SOC.echange;
     return action(Compte.proposerEchange(k.pseudo, k.donne, k.demande), r => { SOC.amis = r; SOC.echange = null; toast(`Proposition envoyée à ${k.pseudo}`); ficheAmi(k.pseudo); }); }
   if (d.defierAmi) return fenetreDefi(d.defierAmi);
@@ -4374,6 +4394,9 @@ document.addEventListener('input', e => {
   }
   if (t.dataset.mkRecherche !== undefined) { MKT.recherche = t.value; $('#mk-liste').innerHTML = listeVentesHTML(MKT.data.marche); return; }
   if (t.dataset.mkVrecherche !== undefined) { MKT.vRecherche = t.value; $('#mk-vliste').innerHTML = listeVendreHTML(); return; }
+  if (t.dataset.echRecherche !== undefined && SOC.echange) { SOC.echange.f.q = t.value;   // seule la grille est redessinée (pas le champ)
+    const k = SOC.echange, o = k.donne && exParId(k.donne), l = o ? (k.club || []).filter(x => PAR_ID[x.carte]) : EX().filter(e => !e.verrou && !dansEquipe(e.id) && !PAR_ID[e.carte]?.legende);
+    $('#ech-liste').innerHTML = grouperCartes(l, k.f).map(gp => gpHTML(gp, o ? 'data-ech-demande' : 'data-ech-donne', o ? k.demande : k.donne)).join('') || '<p class="sub">Aucune carte avec ces filtres.</p>'; return; }
   if (t.dataset.dmRecherche !== undefined) { MKT.dRecherche = t.value; $('#dm-liste').innerHTML = listeDemandeHTML(); return; }
   if (t.dataset.mkPrix !== undefined) { const v = +t.value; document.querySelectorAll('[data-mk-prix]').forEach(el => { if (el !== t) el.value = v; });
     $('#mk-gain').textContent = nb(Math.max(0, Math.floor(v * (1 - +t.dataset.mkPrix)))); return; }
@@ -4674,7 +4697,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=109').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=110').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

@@ -2284,3 +2284,8 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .leg-c { padding: 0; border: 0; background: none; cursor: pointer; }
 .leg-c[hidden] { display: none; }
 .son-b.fus-ult { width: 100%; margin: -4px 0 14px; padding: 9px 12px; font-size: .85rem; }
+
+/* échange entre ami(e)s : la carte donnée, rappelée en haut pendant le choix de la sienne */
+.ech-choix { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 10px; border-radius: 14px; border: 1px solid var(--accent); background: #1d1b12; }
+.ech-choix .card { --w: 46px; box-shadow: none; flex: none; } .ech-choix > div:not(.card) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ech-choix small { color: var(--muted); font-size: .72rem; } .ech-choix .btn { flex: none; }

@@ -130,7 +130,7 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
     && (await q("select statut from boite where carte = $1", [T]))[0]?.statut === 'libre'
     && (await q("select count(*)::int n from exemplaires where proprietaire = $1 and origine = 'boite'", [U.ch]))[0].n === nCh + 1, r.erreur || recu);
   for (let i = 0; i < 4; i++) await rpcJoueur(db, U.ch, 'boite_echanger', [V, 'bronze']);
-  verif('boîte : 6e dépôt du jour refusé (5 au plus)', erreur(await rpcJoueur(db, U.ch, 'boite_echanger', [V, 'bronze']), '5 échanges'));
+  { const r6 = await rpcJoueur(db, U.ch, 'boite_echanger', [V, 'bronze']); verif('boîte : 6e dépôt du jour refusé (5 au plus)', erreur(r6, '5 échanges'), r6.erreur || r6); }
 
   // ── 3. demandes au club
   verif('demande sans club : refusée', erreur(await rpcJoueur(db, U.al, 'club_demander', [X, 'bronze']), 'club'));
