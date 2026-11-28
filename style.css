@@ -1687,7 +1687,8 @@ h1 { font-size: 1.75rem; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
 .cc-c { --x: 0px; --y: 0px; --r: 0deg; --s: 1; --o: 1; position: absolute; left: 0; top: 0; isolation: isolate; padding: 0; border: 0; background: none;
   width: 104px; height: calc(104px / .69); transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); opacity: var(--o);
   transition: transform .6s cubic-bezier(.2, .9, .3, 1.25), opacity .45s; }
-.cc.melange .cc-c { transition: transform .25s cubic-bezier(.45, 0, .55, 1), opacity .25s; }
+/* pendant le mélange, chaque mouvement est une animation (arc) : pas de transition par-dessus */
+.cc.melange .cc-c { transition: opacity .25s; }
 .cc-c:disabled { cursor: default; }
 .cc-c.choisi { z-index: 3; }
 .cc-bob { display: block; width: 100%; height: 100%; }
@@ -2282,3 +2283,4 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .leg-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-items: center; margin-bottom: 14px; }
 .leg-c { padding: 0; border: 0; background: none; cursor: pointer; }
 .leg-c[hidden] { display: none; }
+.son-b.fus-ult { width: 100%; margin: -4px 0 14px; padding: 9px 12px; font-size: .85rem; }

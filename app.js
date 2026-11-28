@@ -26,6 +26,7 @@ const TERRAIN_H = 14.8, TERRAIN_B = 2;
 let CARTES = [], PAR_ID = {}, MAJ = '';
 const S = () => Compte.etat;   // état du joueur, en lecture seule ici : les changements passent par Compte
 let filtre = 'tous', filtrePoste = 'tous', occupe = false;
+let masquerUltime = (() => { try { return localStorage.getItem('mhc-fus-ult') === '1'; } catch (er) { return false; } })();
 
 const $ = s => document.querySelector(s);
 const nb = n => (n || 0).toLocaleString('fr-FR');
@@ -174,9 +175,12 @@ function chargerLegendes(force) {
 }
 // sur l'accueil : une proposition reçue, ou un doublon à échanger
 function blocLegendes() {
-  const recues = S().social?.legendes || 0, dbl = doublonsLegende();
+  const recues = S().social?.legendes || 0;
+  // un doublon déjà proposé à un autre joueur (en attente de sa réponse) n'est plus annoncé (retour de Rémi, 27 nov. 2026)
+  const envoyees = new Set((LEG.data?.envoyees || []).map(f => f.donnee)), dbl = doublonsLegende().filter(c => !envoyees.has(c));
   if (!recues && !dbl.length) return '';
   if (!LEG.data || Date.now() - LEG.recu > 15000) chargerLegendes().then(d => { if (d && vueCourante() === 'accueil' && $('#overlay').hidden) route(true); });
+  if (!recues && !LEG.data) return '';   // pas encore su s'il est déjà proposé : on attend la réponse du serveur
   const r = LEG.data?.recues?.[0];
   const txt = recues ? (r ? `<b>👑 ${esc(r.pseudo)} te propose un échange de légende</b>${esc(r.donnee?.nom || '')} contre ta ${esc(PAR_ID[r.voulue]?.nom || 'légende')}`
     : '<b>👑 Un échange de légende t’est proposé</b>Regarde vite !') : `<b>👑 Légende en double</b>${esc(PAR_ID[dbl[0]]?.nom || '')} : échange-la contre l’Ultime de ton choix ou une autre légende`;
@@ -253,6 +257,10 @@ function majEntete() {
   const bx = S().social?.boite || 0;
   if (Compte.pret && bx > (majEntete.bx || 0)) { toast(`🎁 Boîte à échanges : ${bx > 1 ? `${bx} échanges faits` : 'ton échange est fait'} ! Social → Transferts`); Son.jouer('notif'); }
   majEntete.bx = bx;
+  // ventes du marché expirées : la carte est revenue au club (retour de Rémi, 27 nov. 2026)
+  const vx = S().social?.expirees || 0;
+  if (Compte.pret && vx > (majEntete.vx || 0)) { toast(`⏱️ ${vx > 1 ? `${vx} ventes expirées : tes cartes sont revenues` : 'Vente expirée : ta carte est revenue'} dans ton club`); Son.jouer('notif'); }
+  majEntete.vx = vx;
   const nt = nTransferts(), ps = $('#pastille-s'); ps.hidden = !nt || !Compte.pret; ps.textContent = nt;
   if (Compte.pret && so > (majEntete.so ?? so)) Son.jouer('notif');
   majEntete.so = so;
@@ -601,19 +609,28 @@ function sceneCoach(r) {
     for (const c of cs) { if (!vivant()) return; c.classList.add('dos'); placerCC(c, {r: '0deg'}); await pause(150); }
     el.classList.remove('vues'); Son.jouer('retourne');
     await pause(500); if (!vivant()) return;
-    // 3. le mélange : six échanges de places, l'une passe par-dessus, l'autre par-dessous
-    aide('On mélange…'); el.classList.add('melange'); Son.jouer('souffle');
-    for (let k = 0; k < 6; k++) {
+    // 3. le mélange, façon jeu des gobelets (demande de Maël, 28 nov. 2026) : les mouvements tirés par le serveur, joués tels quels et
+    // de plus en plus vite ; chaque carte suit un arc (l'une passe par-dessus, l'autre par-dessous). Qui suit la bonne carte la retrouve.
+    aide('Suis bien ta carte…'); el.classList.add('melange'); Son.jouer('souffle');
+    const mvs = Array.isArray(r.melange) && r.melange.length ? r.melange
+      : Array.from({length: 6}, () => [[1, 0, 2], [0, 2, 1], [2, 1, 0]][Math.floor(Math.random() * 3)]);   // ancien serveur : pour l'œil
+    for (const [k, m] of mvs.entries()) {
       if (!vivant()) return;
-      const pa = Math.floor(Math.random() * 3), pb = (pa + 1 + Math.floor(Math.random() * 2)) % 3;
-      const a = CC.pos.indexOf(pa), b = CC.pos.indexOf(pb);
-      CC.pos[a] = pb; CC.pos[b] = pa;
-      placerCC(cs[a], {x: pb * CC_W + 'px', y: '-38px', s: 1.06, r: (pb > pa ? 6 : -6) + 'deg'});
-      placerCC(cs[b], {x: pa * CC_W + 'px', y: '30px', s: .92, r: (pa > pb ? 6 : -6) + 'deg'});
-      cs[a].style.zIndex = 3; cs[b].style.zIndex = 1; Son.jouer('tap');
-      await pause(250);
-      [cs[a], cs[b]].forEach(c => placerCC(c, {y: '0px', s: 1, r: '0deg'}));
-      await pause(110);
+      const d = vite ? 20 : Math.max(210, 620 - k * 32), haut = Math.random() < .5;
+      const bougent = cs.map((c, i) => [c, CC.pos[i], m[CC.pos[i]]]).filter(([, a, b]) => a !== b);
+      // la carte qui fait le plus long trajet passe le plus loin ; les autres de l'autre côté, de plus en plus près
+      bougent.sort((u, v) => Math.abs(v[2] - v[1]) - Math.abs(u[2] - u[1]));
+      bougent.forEach(([c, a, b], j) => {
+        const arc = (j === 0) === haut ? -1 : 1, amp = Math.abs(b - a) === 2 ? 58 : 40, y = arc * amp * (j === 2 ? .5 : 1);
+        c.style.zIndex = arc < 0 ? 3 : 1;
+        c.animate([{transform: `translate(${a * CC_W}px, 0) scale(1)`},
+          {transform: `translate(${(a + b) / 2 * CC_W}px, ${y}px) scale(${arc < 0 ? 1.08 : .9})`, offset: .5},
+          {transform: `translate(${b * CC_W}px, 0) scale(1)`}], {duration: d, easing: 'cubic-bezier(.45, 0, .55, 1)'});
+        placerCC(c, {x: b * CC_W + 'px', y: '0px', r: '0deg', s: 1});
+      });
+      CC.pos = CC.pos.map(q => m[q]);
+      Son.jouer('tap');
+      await pause(d + (vite ? 0 : 40));
     }
     if (!vivant()) return;
     cs.forEach((c, i) => { c.dataset.place = CC.pos[i]; c.style.zIndex = ''; c.setAttribute('aria-label', `Carte ${CC.pos[i] + 1}`); });
@@ -744,12 +761,13 @@ function vueStaff() {
     // progression : la valeur du passif à chaque palier, le palier atteint en couleur
     const pal = RARETES.map(r => `<i class="p-${r}${x.meilleur === r ? ' on' : ''}${STAFF_RANG[r] <= STAFF_RANG[x.meilleur] ? ' ok' : ''}">${R_LABEL[r][0]} ${staffValeur(x, r)}</i>`).join('');
     const copies = RARETES.filter(r => ex[r]).map(r => `<i class="p-${r}${ex[r] >= n && palierSuivant(r) ? ' fus' : ''}">${R_LABEL[r][0]}×${ex[r]}</i>`).join('');
-    const fusion = RARETES.filter(r => palierSuivant(r) && ex[r] >= n)[0];
+    // une fusion par palier possible (Guilhem, 27 nov. 2026 : avec 3 Argent et 3 Bronze, seule la fusion Bronze → Argent était proposée)
+    const fusions = RARETES.filter(r => palierSuivant(r) && ex[r] >= n);
     return `<div class="stf-c${possede ? ' a' : ''}${x.id === actif ? ' on' : ''}">${staffCarteHTML(x)}
       ${x.intro ? `<p class="stf-i">${esc(x.intro)}</p>` : ''}
       <span class="stf-p" aria-label="passif à chaque palier">${pal}</span>
       ${copies ? `<span class="stf-x">${copies}</span>` : ''}
-      ${fusion ? `<button class="btn gold petit" data-staff-fusion="${x.id}:${fusion}">Fusionner ${n} ${R_LABEL[fusion]} → ${R_LABEL[palierSuivant(fusion)]} · ${nb(PARAMS.fusion_cout?.[fusion] ?? 0)} <i class="coin"></i></button>` : ''}
+      ${fusions.map(fusion => `<button class="btn gold petit" data-staff-fusion="${x.id}:${fusion}">Fusionner ${n} ${R_LABEL[fusion]} → ${R_LABEL[palierSuivant(fusion)]} · ${nb(PARAMS.fusion_cout?.[fusion] ?? 0)} <i class="coin"></i></button>`).join('')}
       ${x.id === actif ? '<em>Dans ton équipe</em>' : possede ? `<button class="btn ghost petit" data-staff-mettre="${x.id}">Placer dans l’équipe</button>` : '<em class="stf-b">🎁 Dans les boosters</em>'}</div>`;
   };
   return `${retour('club', 'Club')}<h1>Staff</h1>
@@ -824,9 +842,12 @@ function validerCompo() {
 // ── club : la collection ────────────────────────────────────────────────────────
 const enJeu = () => CARTES.filter(c => c.actif !== false);   // cartes encore tirées dans les boosters
 function vueClub() {
-  const eqs = ['tous', 'SG1', 'SG2', 'SF1', 'SF2', '-18G', '-18F1', '-18F2', '-15G', '-15F', 'fusion'];
+  // Fusions juste après « Toutes » (Rémi, 27 nov. 2026 : au bout de la rangée, il fallait la faire défiler), avec un filtre qui masque
+  // les joueurs qui ont déjà une carte Ultime (masquerUltime, gardé dans le téléphone)
+  const eqs = ['tous', 'fusion', 'SG1', 'SG2', 'SF1', 'SF2', '-18G', '-18F1', '-18F2', '-15G', '-15F'];
+  const sansUlt = filtre === 'fusion' && masquerUltime;
   const vus = CARTES.filter(c => (c.actif !== false || mesEx(c.id).length)
-    && (filtre === 'tous' || (filtre === 'fusion' ? fusionsPossibles(c.id).length : deLEquipe(c, filtre)))
+    && (filtre === 'tous' || (filtre === 'fusion' ? fusionsPossibles(c.id).length && !(sansUlt && mesEx(c.id).some(e => e.palier === 'ultime')) : deLEquipe(c, filtre)))
     && (filtrePoste === 'tous' || (c.postes?.length ? c.postes : [c.poste]).includes(filtrePoste)));   // un joueur à plusieurs postes est sous chacun
   const mes = vus.filter(c => mesEx(c.id).length).sort((a, b) => rangEx(mesEx(a.id)[0], mesEx(b.id)[0]));
   const autres = filtre === 'fusion' ? [] : vus.filter(c => !mesEx(c.id).length);
@@ -846,6 +867,7 @@ function vueClub() {
       e === 'tous' ? 'Toutes' : e === 'fusion' ? `Fusions (${nf})` : e}</button>`).join('')}</div>
     <div class="filters f-postes" role="group" aria-label="Poste">${['tous', ...POSTES.map(p => p.id)].map(p =>
       `<button data-fposte="${p}" class="${filtrePoste === p ? 'on' : ''}" aria-pressed="${filtrePoste === p}">${p === 'tous' ? 'Tous postes' : p}</button>`).join('')}</div>
+    ${filtre === 'fusion' ? `<button class="son-b fus-ult${masquerUltime ? ' on' : ''}" data-act="masquer-ultime" aria-pressed="${masquerUltime}"><span aria-hidden="true">🟩</span>Masquer les joueurs déjà Ultime<b>${masquerUltime ? 'Oui' : 'Non'}</b></button>` : ''}
     <div class="grid">${mes.map(c => {
       // demande de Maël : bien voir combien on a de chaque carte (au total et par palier ; 3 au même palier = fusion)
       const ex = mesEx(c.id), best = ex[0], n = ex.length, nf = PARAMS.fusion_nombre || 3;
@@ -855,7 +877,7 @@ function vueClub() {
         <div class="cg-q" aria-label="${n} exemplaire${n > 1 ? 's' : ''}">${par.map(([p, k]) =>
           `<span class="pq t-${p.id}${k >= nf && p.id !== 'ultime' ? ' plein' : ''}" title="${p.nom}">${p.nom[0]}<b>×${k}</b></span>`).join('')}</div></div>`;
     }).join('')}${autres.map(c => carteHTML(c, {cache: true})).join('')}</div>
-    ${!mes.length && filtre === 'fusion' ? '<p class="sub">Aucune fusion possible : il faut 3 fois le même joueur au même palier.</p>'
+    ${!mes.length && filtre === 'fusion' ? `<p class="sub">${sansUlt && CARTES.some(c => fusionsPossibles(c.id).length) ? 'Toutes tes fusions possibles concernent des joueurs déjà Ultime.' : 'Aucune fusion possible : il faut 3 fois le même joueur au même palier.'}</p>`
       : !vus.length ? '<p class="sub">Aucun joueur à ce poste dans cette équipe.</p>' : ''}`;
 }
 
@@ -1255,6 +1277,7 @@ function vueChampionnat() {
     ${complet ? '' : '<div class="daily hors"><p><b>Ton équipe n’est pas complète</b>Aligne 7 joueurs dans l’onglet Équipe pour jouer des matchs.</p></div>'}
     <p class="sub petit">Tactique : <b>${ta}</b> et <b>${td}</b>${T.choisie ? '' : ' (par défaut)'} · <a href="#equipe">changer dans l’onglet Équipe</a></p>
     ${blocParcours(e, complet && matchsDispo(e) > 0, note, matchsDispo(e))}
+    ${blocAmical(e, complet && matchsDispo(e) > 0 && !e.matchDirect)}
     ${histo ? `<h2>Derniers matchs</h2><div class="hists">${histo}</div>` : ''}`;
 }
 // Gagner des pièces : 4 grandes tuiles animées (une scène par jeu) ; « ? » pour revoir le tuto
@@ -1373,9 +1396,21 @@ function echelleParcours(pc) {
     <small>${esc(g.nom === 'Départemental' ? 'Départ.' : g.nom === 'International' ? 'Inter.' : g.nom)}</small></div>`).join('')}</div>`;
 }
 // Jouer (en direct) ou Simuler (tout de suite, gains réduits) ; un match en cours se reprend
+// match amical (demande de Maël, 28 nov. 2026, idée de Rémi) : contre une équipe à ta force, sans blessure ni effet sur le parcours ;
+// un match de la réserve, 2 fois plus d'XP et 2 fois moins de pièces qu'un match de championnat (amical_xp, amical_pieces)
+function blocAmical(e, peut) {
+  const kx = PARAMS.amical_xp ?? 2, kp = PARAMS.amical_pieces ?? .5, eq = Object.fromEntries(POSTES.map(p => [p.id, aligne(p.id)]));
+  const F = Object.values(eq).every(Boolean) ? forceEquipe(eq) : null;
+  const fx = F ? Math.round((F.att + F.def) / 2) : null;
+  return `<div class="mode amical"><div class="mode-t"><b>🤝 Match amical</b><span>entraînement</span></div>
+    <p class="sub petit">Contre une équipe à ta force${fx ? ` (≈ ${fx})` : ''}, sans blessure, sans effet sur ton parcours ni tes derniers matchs.
+      Tes cartes et toi gagnez <b>${kx === 2 ? '2 fois' : '×' + kx} plus d’XP</b>, mais <b>${kp === .5 ? '2 fois moins' : '×' + kp} de pièces</b> qu’un match de championnat. Il prend un match de ta réserve.</p>
+    <div class="jouer-2"><button class="btn ghost large" data-act="amical"${peut ? '' : ' disabled'}>Jouer un amical</button>
+      <button class="btn ghost" data-act="amical-sim"${peut ? '' : ' disabled'}>Simuler<small>gains −${pcMoins(gainSimule())} %</small></button></div></div>`;
+}
 function boutonsMatch(txt, peut) {
   const md = S().matchDirect;
-  if (md) return `<div class="md-encours"><p><b>Match en cours</b>${md.type === 'defi_ami' ? 'Défi contre' : 'contre'} ${esc(md.adversaire || '')}</p>
+  if (md) return `<div class="md-encours"><p><b>${md.type === 'amical' ? 'Match amical en cours' : 'Match en cours'}</b>${md.type === 'defi_ami' ? 'Défi contre' : 'contre'} ${esc(md.adversaire || '')}</p>
     <button class="btn gold" data-act="reprendre-match">Reprendre</button></div>`;
   return `<div class="jouer-2"><button class="btn gold large" data-act="championnat"${peut ? '' : ' disabled'}>${txt}</button>
     <button class="btn ghost" data-act="simuler"${peut ? '' : ' disabled'}>Simuler<small>gains −${pcMoins(gainSimule())} %</small></button></div>`;
@@ -1442,6 +1477,7 @@ function texteFin(fin) {
 function texteEtape(r) {
   const x = r.etape || {};
   if (r.fin) return '';
+  if (r.type === 'amical') return `Match amical : ${PARAMS.amical_xp ?? 2} fois plus d’XP, ${PARAMS.amical_pieces === .5 || PARAMS.amical_pieces == null ? '2 fois moins de' : '×' + PARAMS.amical_pieces} pièces`;
   if (r.type === 'poule') return `${ordinal(x.rang)} du classement après ${x.journee} journée${x.journee > 1 ? 's' : ''}`;
   if (r.type === 'tournoi' && x.phase === 'poule') return x.qualifie ? `Qualifié pour les quarts de finale (${ordinal(x.rang)} de la poule) !`
     : `${ordinal(x.rang)} de la poule après ${x.journee} match${x.journee > 1 ? 's' : ''} sur ${x.journees}`;
@@ -2901,6 +2937,7 @@ function histoTransferts(D) {
   const h = D.historique || []; if (!h.length) return '';
   const nom = id => esc(PAR_ID[id]?.nom || 'une carte'), qui = a => a ? lienJ(a) : 'un joueur supprimé';
   const txt = x => x.type === 'vente' ? `Tu as vendu ${nom(x.carte)} à ${qui(x.avec)} : +${nb(x.prix)} <i class="coin"></i>`
+    : x.type === 'expiree' ? `Vente expirée : ${nom(x.carte)} est revenu(e) dans ton club`
     : x.type === 'achat' ? `Tu as acheté ${nom(x.carte)} à ${qui(x.avec)} : ${nb(x.prix)} <i class="coin"></i>`
     : x.type === 'don' ? `Tu as donné ${nom(x.carte)} à ${qui(x.avec)}`
     : x.type === 'recu' ? `${qui(x.avec)} t’a donné ${nom(x.carte)}`
@@ -3158,11 +3195,11 @@ function vueClassement() {
   const L = SOC.classement?.joueurs;
   const moi = L ? L.findIndex(x => x.moi) : -1;
   return `${retour('social', 'Social')}<h1>Classement</h1>
-    <p class="sub">Le niveau de poule de chaque joueur inscrit, du plus haut au plus bas.${moi >= 0 ? ` Tu es <b>${ordinal(moi + 1)}</b>.` : ''}
+    <p class="sub">Le niveau de poule de chaque joueur inscrit, du plus haut au plus bas ; aux Légendes, les trophées du Classé départagent 🏆.${moi >= 0 ? ` Tu es <b>${ordinal(moi + 1)}</b>.` : ''}
       Touche un joueur pour <b>voir son équipe</b>.</p>
     ${!L ? '<p class="sub">Chargement…</p>' : `<div class="classe poules">${L.map((x, i) => `<button class="cl-l${x.moi ? ' moi-l' : ''}" data-voir-equipe="${esc(x.pseudo)}"
       aria-label="Voir l’équipe de ${esc(x.pseudo)}"><span>${i + 1}</span><b>${esc(x.pseudo)}${x.moi ? '' : pastilleEL(x.pseudo)}</b>
-      <small>${esc(x.groupe === 'Légendes' ? x.nom : x.groupe + ' · ' + x.nom)}</small><em>niv. ${x.niveau}</em><i class="cl-eq" aria-hidden="true">Équipe ›</i></button>`).join('')
+      <small>${esc(x.groupe === 'Légendes' ? x.nom : x.groupe + ' · ' + x.nom)} · <span class="cl-tr">🏆 ${nb(x.trophees || 0)}</span></small><em>niv. ${x.niveau}</em><i class="cl-eq" aria-hidden="true">Équipe ›</i></button>`).join('')
       || '<p class="sub">Personne pour l’instant.</p>'}</div>`}`;
 }
 // Pseudo d'un autre joueur, partout où il s'affiche (demande de Maël, retour de Guit, 20 nov. 2026 : pas seulement depuis le
@@ -4181,6 +4218,8 @@ document.addEventListener('click', e => {
   const tactique = (T => `${T.att}:${T.def}`)(tactiqueActuelle());
   if (a === 'championnat') return commencerMatch('championnat', null, false);
   if (a === 'simuler') return commencerMatch('championnat', null, true);
+  if (a === 'amical') return commencerMatch('amical', null, false);
+  if (a === 'amical-sim') return commencerMatch('amical', null, true);
   if (a === 'reprendre-match') return reprendreMatch();
   if (a === 'defi-live') { const ps = SOC.defi; cacherOverlay(); return pvpInviter(ps); }
   if (a === 'pvp-chercher') { pvpChercher(); return route(true); }
@@ -4195,6 +4234,7 @@ document.addEventListener('click', e => {
   if (a === 'pvp-inv-annuler') { arreterInv(true); return toast('Invitation annulée'); }
   if (a === 'pvp-reprendre') return reprendrePvp();
   if (d.pvpInv) { const [id, oui] = d.pvpInv.split(':'); return repondreInvitation(id, oui === '1'); }
+  if (a === 'masquer-ultime') { masquerUltime = !masquerUltime; try { localStorage.setItem('mhc-fus-ult', masquerUltime ? '1' : '0'); } catch (er) {} return route(true); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
     const r = Son.reglages; Compte.reglerSon?.(r.musique, r.effets).catch(() => {}); return fenetreCompte(); }
   if (a === 'jet7m') return ouvrirJet7m();
@@ -4634,7 +4674,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=108').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=109').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

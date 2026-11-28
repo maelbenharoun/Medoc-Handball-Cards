@@ -28,7 +28,7 @@ insert into parametres values (1, '{
   "entrainement_cout": {"bronze": 40, "argent": 80, "or": 150, "ultime": 300},
   "entrainement_xp": 50,
   "xp_par_point": {"bronze": 100, "argent": 150, "or": 200, "ultime": 300},
-  "vente": {"bronze": 10, "argent": 40, "or": 150, "ultime": 600},
+  "vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200},
   "niveau_xp_base": 100, "niveau_xp_pas": 40,
   "niveau_pieces": 100, "niveau_pieces_max": 2000, "niveau_or_tous": 5,
   "xp_fusion": 20, "xp_entrainement": 5,
@@ -85,7 +85,7 @@ insert into parametres values (1, '{
   "booster_semaine_chances": {"bronze": 45, "argent": 35, "or": 17, "ultime": 3},
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
-  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3,
+  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
   "ligue_matchs_jour": 5, "ligue_taille": 10, "ligue_divisions": 8, "ligue_montee": 3, "ligue_descente": 3, "ligue_meme_adversaire": 2,
@@ -97,7 +97,7 @@ insert into parametres values (1, '{
   "marche_prix": {"bronze": [50, 300], "argent": [200, 1000], "or": [750, 4000], "ultime": [3000, 15000]}, "marche_taxe": 0.1,
   "marche_ventes_max": 0, "marche_jours": 3, "marche_achats_par_jour": 5,
   "boite_par_jour": 5, "boite_nouveau": true, "boite_attente_minutes": 60,
-  "club_demande_heures": 8, "club_demande_duree_heures": 24, "club_demande_nombre": {"bronze": 4, "argent": 2, "or": 1}, "club_demande_or_jours": 7,
+  "club_demande_heures": 4, "club_demande_duree_heures": 24, "club_demande_nombre": {"bronze": 4, "argent": 2, "or": 1}, "club_demande_or_jours": 7,
   "pvp_arenes": [{"nom": "Départemental", "min": 0}, {"nom": "Régional", "min": 300, "recompense": {"pieces": 500, "bonus": 1}},
     {"nom": "National", "min": 700, "recompense": {"pieces": 1000, "bonus": 2}}, {"nom": "Championnat d’Europe", "min": 1200, "recompense": {"pieces": 2000, "or": 1}},
     {"nom": "Championnat du monde", "min": 1800, "recompense": {"pieces": 3000, "or": 1}}, {"nom": "Jeux olympiques", "min": 2500, "recompense": {"pieces": 5000, "or": 2}},
@@ -682,6 +682,7 @@ create table if not exists choix_coach (user_id uuid primary key references prof
   cartes jsonb not null, places int[] not null, le timestamptz not null default now());
 alter table choix_coach enable row level security;
 revoke all on choix_coach from anon, authenticated;
+alter table choix_coach add column if not exists melange jsonb;   -- les mouvements montrés (jeu des gobelets), voir coach_melange
 
 -- Semaine affichée : la dernière semaine finie qui a des joueurs (jusqu'à 3 semaines en arrière, si le site tarde à être republié)
 create or replace function semaine_actuelle() returns date language sql stable security definer set search_path = public as $$
@@ -1169,7 +1170,10 @@ create or replace function etat_de(p_uid uuid) returns jsonb language sql stable
       'transferts', (select count(*) from transferts_faits t where t.b = p.user_id and t.le > coalesce(p.transferts_vus, '-infinity'))
         + (select count(*) from ventes v where v.vendeur = p.user_id and v.statut = 'vendue' and v.fini_le > coalesce(p.transferts_vus, '-infinity'))
         + (select count(*) from club_dons d where d.pour = p.user_id and d.le > coalesce(p.transferts_vus, '-infinity'))
-        + (select count(*) from boite_faits b where b.user_id = p.user_id and b.fini_le > b.le + interval '2 seconds' and b.fini_le > coalesce(p.transferts_vus, '-infinity')),
+        + (select count(*) from boite_faits b where b.user_id = p.user_id and b.fini_le > b.le + interval '2 seconds' and b.fini_le > coalesce(p.transferts_vus, '-infinity'))
+        + (select count(*) from ventes v where v.vendeur = p.user_id and v.statut = 'expiree' and v.fini_le > coalesce(p.transferts_vus, '-infinity')),
+      -- ventes du marché expirées pas encore vues : la carte est revenue au club (retour de Rémi, 27 nov. 2026 : « mes cartes ne sont plus dans transferts »)
+      'expirees', (select count(*) from ventes v where v.vendeur = p.user_id and v.statut = 'expiree' and v.fini_le > coalesce(p.transferts_vus, '-infinity')),
       -- échanges de la boîte faits après coup (un autre joueur a déposé, ou l'heure est passée) : le jeu le dit au retour
       'boite', (select count(*) from boite_faits b where b.user_id = p.user_id and b.fini_le > b.le + interval '2 seconds' and b.fini_le > coalesce(p.transferts_vus, '-infinity')),
       -- demandes de mon club que je peux remplir (un doublon libre de ce joueur à ce palier)
@@ -1330,6 +1334,7 @@ begin
     perform quetes_du_jour(auth.uid());
     perform quetes_de_la_semaine(auth.uid());
     perform boite_servir();
+    perform marche_expirer();   -- une vente expirée rend sa carte tout de suite (et le jeu le dit)
     update profils set parcours = parcours_nouveau(1, null, pseudo) where user_id = auth.uid() and parcours is null;
     update profils set vu_le = now() where user_id = auth.uid();   -- en ligne
   end if;
@@ -2634,6 +2639,7 @@ declare x text; y text; eqx jsonb; eqy jsonb; t int; duree int; p numeric; ps nu
   mmax numeric := coalesce((param('momentum_max') #>> '{}')::numeric, 100); meff numeric := coalesce((param('momentum_effet') #>> '{}')::numeric, 0);
   mom numeric; mlock boolean;
 begin
+  if e ->> 'type' = 'amical' then pbl := 0; end if;   -- pas de blessure en match amical
   t := (e ->> 't')::int; sc := e -> 'score';
   while t < p_fin loop
     x := e ->> 'balle'; y := case x when 'a' then 'b' else 'a' end; eqx := e -> x; eqy := e -> y;
@@ -3079,6 +3085,31 @@ begin
   return jsonb_build_object('nom', adv, 'f', fadv, 'equipe', fb || jsonb_build_object('nom', adv), 'domicile', dom);
 end $$;
 
+-- fin d'un match amical : rien ne change au parcours ni aux derniers matchs ; les gains d'un match de championnat du même niveau
+-- (mêmes calculs que championnat_conclure : simulé, Manager, victoires des plus hauts niveaux), XP × amical_xp, pièces × amical_pieces
+create or replace function amical_conclure(p_uid uuid, p_tactique text, fa jsonb, fb jsonb, r jsonb, p_gain numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare p profils; niv int; mult numeric; res text := r ->> 'resultat'; cg numeric := coalesce((param('championnat_gain') #>> '{}')::numeric, 1);
+  kx numeric := coalesce((param('amical_xp') #>> '{}')::numeric, 2); kp numeric := coalesce((param('amical_pieces') #>> '{}')::numeric, .5);
+  man numeric; xp int; xpc int; v_pieces int; progres jsonb; niveaux jsonb;
+begin
+  select * into p from profils where user_id = p_uid;
+  niv := coalesce((p.parcours ->> 'niveau')::int, 1); mult := 1 + (niv - 1) / 4.0; man := 1 + staff_val(p_uid, 'manager') / 100.0;
+  xp := round((param('pve_xp') ->> res)::int * p_gain * cg * kx); xpc := round((param('pve_xp_carte') ->> res)::int * p_gain * cg * kx);
+  v_pieces := round((param('pve_pieces') ->> res)::int * mult * p_gain * cg * man * kp);
+  if res = 'gagne' and param('championnat_victoire') ? niv::text then
+    v_pieces := round((param('championnat_victoire') ->> niv::text)::int * p_gain * man * kp);
+  end if;
+  update profils set tactique = p_tactique, pieces = pieces + v_pieces where user_id = p_uid;
+  progres := xp_equipe(p.equipe || coalesce((select jsonb_object_agg('banc_' || b.key, b.value) from jsonb_each(coalesce(p.remplacants, '{}')) b
+    where b.value #>> '{}' <> all (array(select jsonb_array_elements_text(jsonb_path_query_array(p.equipe, '$.*'))))), '{}'), xpc);
+  niveaux := gagner_xp(p_uid, xp);
+  return jsonb_build_object('match', r, 'adversaire', fb ->> 'nom', 'niveauAdversaire', round((fb ->> 'note')::numeric), 'note', fa -> 'note',
+    'niveau', niv, 'type', 'amical', 'etape', '{}'::jsonb,
+    'gains', jsonb_build_object('xp', xp, 'xpCarte', xpc, 'pieces', v_pieces), 'progres', progres,
+    'niveaux', niveaux, 'etat', etat_de(p_uid));
+end $$;
+
 -- fin du match : les gains et la suite (parcours, défi entre ami(e)s), puis le match en cours est effacé
 drop function if exists match_conclure(uuid, jsonb, numeric);
 create or replace function match_conclure(p_uid uuid, e jsonb, p_gain numeric, p_auto boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -3094,6 +3125,12 @@ begin
     end if;
   end if;
   delete from matchs_direct where user_id = p_uid;   -- avant : l'état renvoyé n'a plus de match en cours
+  if e ->> 'type' = 'amical' then   -- un amical ne compte pas pour les blessures ni la protection (et n'en donne pas)
+    s := amical_conclure(p_uid, e #>> '{a,tactique}', e -> 'a', e -> 'b', r, p_gain);
+    perform noter(p_uid, 'match', jsonb_build_object('type', 'amical', 'score', e -> 'score', 'gain', p_gain, 'simules', e -> 'simules'));
+    return s || jsonb_build_object('direct', (e ->> 'simules')::int < 12, 'gain', p_gain, 'resume', match_resume(e),
+      'match', (s -> 'match') || jsonb_build_object('stats', r -> 'stats', 'evenements', e -> 'ev'));
+  end if;
   -- blessures : chaque match joué (championnat, défi) compte pour les absences en cours ; puis celles de ce match, sur la carte
   update exemplaires set blessure = blessure - 1, blessure_g = case when blessure > 1 then blessure_g end where proprietaire = p_uid and blessure > 0;
   update exemplaires set protection = protection - 1 where proprietaire = p_uid and protection > 0;
@@ -3308,12 +3345,12 @@ begin
   end if;
   -- l'ancien défi contre l'équipe d'un(e) ami(e) coachée par l'ordinateur est retiré (demande de Maël, 23 nov. 2026) : on se défie en direct (pvp_inviter) ;
   -- un défi déjà commencé se termine normalement
-  if p_type <> 'championnat' then raise exception 'Match inconnu'; end if;
+  if p_type not in ('championnat', 'amical') then raise exception 'Match inconnu'; end if;
   if coalesce(p_consigne, 'normal') not in ('normal', 'prudent', 'pression') then raise exception 'Consigne inconnue'; end if;
   perform verifier_tactique(p_tactique);
   perform verifier_equipe(p.user_id, p.equipe);
   fa := force_equipe(p.equipe, p_tactique) || jsonb_build_object('nom', p.pseudo) || match_banc_init(p.user_id, p.equipe, p.remplacants, p_tactique);
-  if p_type = 'championnat' then
+  if p_type in ('championnat', 'amical') then
     perform matchs_a_jour(p.user_id);
     if (select matchs from profils where user_id = p.user_id) < 1 then
       raise exception 'Plus de match pour l’instant : un nouveau arrive toutes les % minutes', parami('match_minutes');
@@ -3321,11 +3358,20 @@ begin
     update profils set matchs = matchs - 1, matchs_maj = case when matchs >= parami('match_stock_max') then now() else matchs_maj end
       where user_id = p.user_id;
     if p.parcours is null then update profils set parcours = parcours_nouveau(1, null, p.pseudo) where user_id = p.user_id returning * into p; end if;
-    adv := championnat_adversaire(p.parcours);
-    fb := adv -> 'equipe';
+    if p_type = 'amical' then
+      -- match amical (demande de Maël, 28 nov. 2026, idée de Rémi : faire progresser ses cartes sans risque) : un match de la réserve,
+      -- contre une équipe de l'ordinateur à la force de la nôtre (moyenne de notre attaque et de notre défense), sans blessure, sans
+      -- effet sur le parcours ni sur les derniers matchs ; amical_xp (2) fois l'XP et amical_pieces (0,5) fois les pièces d'un match
+      -- de championnat du même niveau (amical_conclure)
+      fb := equipe_ordi(round((((fa ->> 'att')::numeric + (fa ->> 'def')::numeric) / 2), 1)) || jsonb_build_object('nom', 'Équipe d’entraînement');
+      ctx := jsonb_build_object('domicile', true);
+    else
+      adv := championnat_adversaire(p.parcours);
+      fb := adv -> 'equipe';
+      ctx := jsonb_build_object('domicile', adv -> 'domicile');
+    end if;
     batt := (array['duels', 'enclenchement', 'rapide'])[1 + floor(random() * 3)::int];
     bdef := (array['06', '15', '33'])[1 + floor(random() * 3)::int];
-    ctx := jsonb_build_object('domicile', adv -> 'domicile');
   else
     a := ami_de(p_cible);
     if not sont_amis(p.user_id, a.user_id) then raise exception 'Vous n’êtes pas ami(e)s'; end if;
@@ -4806,8 +4852,11 @@ end $$;
 create or replace function classement_poules() returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi();
 begin
-  return jsonb_build_object('joueurs', coalesce((select jsonb_agg(t order by t.niveau desc, t.pts desc, lower(t.pseudo)) from (
-      select pr.pseudo, coalesce((pr.parcours ->> 'niveau')::int, 1) niveau,
+  -- trophées du Classé sur chaque ligne ; au niveau des Légendes (tous à égalité de poule), le classement se fait aux trophées
+  -- (demande de Maël, 28 nov. 2026, après Rémi : « pour ceux qui sont en légende »)
+  return jsonb_build_object('joueurs', coalesce((select jsonb_agg(t order by t.niveau desc,
+      case when t.groupe = 'Légendes' then t.trophees else t.pts end desc, t.trophees desc, lower(t.pseudo)) from (
+      select pr.pseudo, coalesce((pr.parcours ->> 'niveau')::int, 1) niveau, coalesce(pr.trophees, 0) trophees,
         param('parcours') -> (coalesce((pr.parcours ->> 'niveau')::int, 1) - 1) ->> 'nom' nom,
         param('parcours') -> (coalesce((pr.parcours ->> 'niveau')::int, 1) - 1) ->> 'groupe' groupe,
         coalesce((select (x ->> 'pts')::int from jsonb_array_elements(pr.parcours -> 'equipes') x where (x ->> 'moi')::boolean), 0) pts,
@@ -5438,14 +5487,36 @@ begin
 end $$;
 
 -- Choix du coach (dans l'esprit du « choix miracle » de Pokémon TCG Pocket) : 3 joueurs d'un poste (poste principal) sont
--- montrés, puis mélangés face cachée ; on en retourne un et on le garde. Le mélange est tiré ici et gardé secret (table illisible
--- par le jeu) : le jeu ne peut pas savoir où est la meilleure carte. Payé à la préparation ; un choix commencé reste en attente
--- (on ne peut pas relancer le tirage en quittant).
+-- montrés, puis mélangés face cachée ; on en retourne un et on le garde. Payé à la préparation ; un choix commencé reste en attente
+-- (on ne peut pas relancer le tirage en quittant). Depuis le 28 nov. 2026 (demande de Maël : « un mélange compliqué à suivre mais
+-- réel, comme le jeu des gobelets »), le mélange montré est le vrai : le serveur tire les mouvements, le jeu les joue tels quels, et
+-- qui suit la bonne carte des yeux la retrouve.
+-- Les mouvements : chacun est une permutation des 3 places, [où va la carte de la place 0, de la place 1, de la place 2] (échange de
+-- deux voisines, des deux bouts, ou les trois qui tournent) ; choix_coach_melanges (14) à 17 mouvements, jamais deux fois le même de
+-- suite ; un dernier mouvement amène les cartes là où places les a mises (places[p + 1] = la carte montrée qui finit à la place p).
+create or replace function coach_melange(p_places int[]) returns jsonb language plpgsql volatile set search_path = public as $$
+declare mvs constant jsonb := '[[1, 0, 2], [0, 2, 1], [2, 1, 0], [1, 2, 0], [2, 0, 1]]';
+  n int := coalesce(parami('choix_coach_melanges'), 14) + floor(random() * 4)::int; pos int[] := array[0, 1, 2]; res jsonb := '[]';
+  m jsonb; k int; der int := -1; i int; j int; c int[] := array[0, 1, 2];
+begin
+  for i in 1 .. n loop
+    k := floor(random() * 5)::int; if k = der then k := (k + 1 + floor(random() * 4)::int) % 5; end if; der := k;
+    m := mvs -> k; res := res || jsonb_build_array(m);
+    for j in 1 .. 3 loop pos[j] := (m ->> pos[j])::int; end loop;
+  end loop;
+  -- le dernier mouvement : la carte places[i + 1], à la place pos[places[i + 1] + 1], va à la place i
+  for i in 0 .. 2 loop c[pos[p_places[i + 1] + 1] + 1] := i; end loop;
+  if c <> array[0, 1, 2] then res := res || jsonb_build_array(to_jsonb(c)); end if;
+  return res;
+end $$;
 create or replace function choix_coach_preparer(p_poste text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi(); prix int := parami('choix_coach_prix'); x choix_coach; tir jsonb := '[]'; c record;
 begin
-  select * into x from choix_coach where user_id = p.user_id;
-  if found then return jsonb_build_object('poste', x.poste, 'cartes', x.cartes, 'etat', etat_de(p.user_id)); end if;
+  select * into x from choix_coach where user_id = p.user_id for update;
+  if found then
+    if x.melange is null then x.melange := coach_melange(x.places); update choix_coach set melange = x.melange where user_id = p.user_id; end if;
+    return jsonb_build_object('poste', x.poste, 'cartes', x.cartes, 'melange', x.melange, 'etat', etat_de(p.user_id));
+  end if;
   if p_poste is null or p_poste not in ('AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB') then raise exception 'Poste inconnu'; end if;
   if (select count(*) from mouvements m where m.user_id = p.user_id and m.quoi = 'choix-coach' and m.le >= debut_du_jour()) >= parami('choix_coach_par_jour') then
     raise exception 'Tu as fait tes % choix du coach du jour : reviens demain', parami('choix_coach_par_jour');
@@ -5456,10 +5527,11 @@ begin
     tir := tir || jsonb_build_object('carte', c.id, 'palier', tirer_palier(param('booster_chances')));
   end loop;
   insert into choix_coach (user_id, poste, cartes, places)
-    values (p.user_id, p_poste, tir, (select array_agg(k order by random()) from generate_series(0, 2) k));
+    values (p.user_id, p_poste, tir, (select array_agg(k order by random()) from generate_series(0, 2) k)) returning * into x;
+  x.melange := coach_melange(x.places); update choix_coach set melange = x.melange where user_id = p.user_id;
   update profils set pieces = pieces - prix where user_id = p.user_id;
   perform noter(p.user_id, 'choix-coach', jsonb_build_object('poste', p_poste, 'prix', prix, 'cartes', tir));
-  return jsonb_build_object('poste', p_poste, 'cartes', tir, 'etat', etat_de(p.user_id));
+  return jsonb_build_object('poste', p_poste, 'cartes', tir, 'melange', x.melange, 'etat', etat_de(p.user_id));
 end $$;
 -- p_i : la place touchée après le mélange (0 à 2, de gauche à droite) ; places[i] = la carte montrée qui y était
 create or replace function choix_coach_choisir(p_i int) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -5495,6 +5567,11 @@ update parametres set valeurs = valeurs || '{"match_simule_lecture": 1}' where (
 update parametres set valeurs = valeurs || '{"match_simule_gain": 0.85}' where (valeurs ->> 'match_simule_gain')::numeric = 0.95;
 -- mises en vente au marché sans limite (demande de Maël, 26 nov. 2026)
 update parametres set valeurs = valeurs || '{"marche_ventes_max": 0}' where (valeurs ->> 'marche_ventes_max')::int = 5;
+-- 28 nov. 2026 (demande de Maël, retours de Rémi et Guilhem) : prix de revente au jeu doublés (« aberrants ») ; une demande de carte au
+-- club toutes les 4 h au lieu de 8 (Guilhem : « trop long »). Seulement si les valeurs sont encore les anciennes.
+update parametres set valeurs = valeurs || '{"vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200}}'
+  where valeurs -> 'vente' = '{"bronze": 10, "argent": 40, "or": 150, "ultime": 600}'::jsonb;
+update parametres set valeurs = valeurs || '{"club_demande_heures": 4}' where (valeurs ->> 'club_demande_heures')::int = 8;
 -- 20 nov. 2026 (fatigue de chaque joueur) : au plus 1 blessure par match (Maël : « 2 blessures par match c'est trop ») ; seulement si
 -- la valeur est encore l'ancienne
 update parametres set valeurs = valeurs || '{"blessures_max": 1}' where (valeurs ->> 'blessures_max')::int = 2;
@@ -6031,6 +6108,8 @@ begin
         select jsonb_build_object('type', 'vente', 'avec', (select pseudo from profils where user_id = v.acheteur), 'carte', v.carte, 'palier', v.palier,
           'prix', floor(v.prix * (1 - coalesce((param('marche_taxe') #>> '{}')::numeric, 0)))::int, 'le', v.fini_le, 'nouveau', v.fini_le > vus) h
           from ventes v where v.vendeur = p_uid and v.statut = 'vendue'
+        union all select jsonb_build_object('type', 'expiree', 'carte', v.carte, 'palier', v.palier, 'prix', v.prix, 'le', v.fini_le, 'nouveau', v.fini_le > vus)
+          from ventes v where v.vendeur = p_uid and v.statut = 'expiree'
         union all select jsonb_build_object('type', 'achat', 'avec', (select pseudo from profils where user_id = v.vendeur), 'carte', v.carte, 'palier', v.palier,
           'prix', v.prix, 'le', v.fini_le, 'nouveau', false) from ventes v where v.acheteur = p_uid and v.statut = 'vendue'
         union all select jsonb_build_object('type', 'don', 'avec', (select pseudo from profils where user_id = d.pour), 'carte', d.carte, 'palier', d.palier,

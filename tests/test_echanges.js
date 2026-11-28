@@ -138,7 +138,7 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
   await rpcJoueur(db, U.bo, 'club_rejoindre', [club]);
   verif('demande Ultime : refusée', erreur(await rpcJoueur(db, U.al, 'club_demander', [X, 'ultime']), 'Bronze, Argent ou Or'));
   r = await rpcJoueur(db, U.al, 'club_demander', [X, 'bronze']);
-  verif('demande Bronze : 4 cartes attendues ; la suivante dans 8 h', !r.erreur && r.club.demandes[0].voulu === 4 && r.club.prochaine > 7 * 3600, r.erreur);
+  verif('demande Bronze : 4 cartes attendues ; la suivante dans 4 h (8 h avant le 28 nov. 2026)', !r.erreur && r.club.demandes[0].voulu === 4 && r.club.prochaine > 3.5 * 3600 && r.club.prochaine <= 4 * 3600, r.erreur);
   verif('deuxième demande tout de suite : refusée', erreur(await rpcJoueur(db, U.al, 'club_demander', [Y, 'bronze']), 'Prochaine demande'));
   const idd = (await q('select id from club_demandes where user_id = $1', [U.al]))[0].id;
   verif('donner à sa propre demande : refusé', erreur(await rpcJoueur(db, U.al, 'club_donner', [idd]), 'propre'));
