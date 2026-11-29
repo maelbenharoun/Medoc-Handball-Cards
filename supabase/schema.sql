@@ -85,7 +85,7 @@ insert into parametres values (1, '{
   "booster_semaine_chances": {"bronze": 45, "argent": 35, "or": 17, "ultime": 3},
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
-  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "amical_xp": 2, "amical_pieces": 0.5,
+  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
   "ligue_matchs_jour": 5, "ligue_taille": 10, "ligue_divisions": 8, "ligue_montee": 3, "ligue_descente": 3, "ligue_meme_adversaire": 2,
@@ -112,7 +112,7 @@ insert into parametres values (1, '{
   "momentum_max": 100, "momentum_effet": 0.10,
   "sept_chance": 0.34, "sept_max_mi_temps": 1, "sept_tir_secondes": 12, "sept_gardien_secondes": 8,
   "en_ligne_minutes": 2, "salon_longueur": 300, "salon_intervalle_secondes": 3, "salon_par_jour": 200, "salon_jours": 7,
-  "match_pause_max_secondes": 180,
+  "match_pause_max_secondes": 0,
   "club_chat_longueur": 300, "club_chat_intervalle_secondes": 3, "club_chat_par_jour": 200, "club_chat_jours": 7,
   "momentum_ia": {"hasard": 0.3, "lent": 0.5, "reflechi": 0.75, "rapide": 0.9, "legende": 1},
   "club_dons_par_jour": 10, "club_don_pieces": {"bronze": 20, "argent": 60, "or": 250}, "club_don_xp": {"bronze": 5, "argent": 15, "or": 50}
@@ -941,7 +941,7 @@ create or replace function debut_semaine() returns timestamptz language sql stab
 -- ── staff
 create or replace function staff_catalogue() returns table (id text, nom text, role text, effet text, valeurs int[]) language sql immutable as $$
   -- effet : {v} = la valeur du palier (Bronze, Argent, Or, Ultime)
-  values ('prepa', 'Préparateur physique', 'Entraînement', '+{v} % d’XP à chaque entraînement d’un joueur', array[25, 50, 75, 100]),
+  values ('prepa', 'Préparateur physique', 'Entraînement', '+{v} % d’XP pour tes cartes : entraînements et matchs', array[25, 50, 75, 100]),
          ('kine', 'Kiné', 'Récupération', 'Matchs de championnat rechargés {v} % plus vite', array[10, 20, 30, 40]),
          ('ailiers', 'Coach des ailiers', 'Ailes', '+{v} de note à tes ailiers (AG, AD) en match', array[1, 2, 3, 4]),
          ('manager', 'Manager', 'Finances', '+{v} % de pièces gagnées en championnat et en ligue', array[5, 10, 15, 20]),
@@ -1742,11 +1742,15 @@ begin
 end $$;
 
 -- Les 7 cartes alignées gagnent de l'expérience
+-- l'XP des cartes après un match (titulaires et remplaçants) ; le préparateur physique s'applique aussi ici (demande de Maël,
+-- 29 nov. 2026, retour de Guilhem : « pas d'XP supplémentaire avec la carte préparateur physique après un match »)
 create or replace function xp_equipe(p_equipe jsonb, p_xp int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare l record; avant int; apres int; progres jsonb := '[]';
+declare l record; avant int; apres int; progres jsonb := '[]'; uid uuid; x int := p_xp;
 begin
+  select e.proprietaire into uid from jsonb_each_text(p_equipe) j join exemplaires e on e.id::text = j.value limit 1;
+  if uid is not null then x := round(p_xp * (1 + staff_val(uid, 'prepa') / 100.0))::int; end if;
   for l in select e.id, e.note, c.nom from jsonb_each_text(p_equipe) j join exemplaires e on e.id::text = j.value join cartes c on c.id = e.carte_id loop
-    perform xp_carte(l.id, p_xp);
+    perform xp_carte(l.id, x);
     select note into apres from exemplaires where id = l.id;
     if apres > l.note then progres := progres || jsonb_build_object('nom', l.nom, 'avant', l.note, 'apres', apres); end if;
   end loop;
@@ -2950,6 +2954,7 @@ begin
   if b + 1 = 6 then
     e := jsonb_set(e, '{ev}', (e -> 'ev') || jsonb_build_object('t', 1800, 'ty', 'mi-temps', 's', e -> 'score'));
     e := match_mom_casser(e, null, 'mi-temps');
+    e := jsonb_set(e, '{a,fp_mt}', coalesce(e #> '{a,fp}', '{}'));   -- la fatigue à 30', avant la récupération (match_vue)
     e := e || jsonb_build_object('a', case when e -> 'a' ? 'fcfg' then match_fat(e -> 'a', 0, 0, 1, (e #>> '{a,fcfg,mt}')::numeric) else match_fat(e -> 'a', 0, 0, .5) end,
       'b', case when e -> 'b' ? 'fcfg' then match_fat(e -> 'b', 0, 0, 1, (e #>> '{b,fcfg,mt}')::numeric) when e -> 'b' ? 'fo' then match_fat(e -> 'b', 0, 0, 0) else match_fat(e -> 'b', 0, 0, .5) end);
     if not e ? 'pvp' then e := match_ordi(e, true); end if;   -- en match à deux, chaque équipe a son entraîneur humain
@@ -3026,8 +3031,14 @@ create or replace function match_vue(e jsonb, p_depuis int default 0) returns js
       'effectif', case when jsonb_typeof(e -> 'a' -> 'banc') = 'object' then (select jsonb_object_agg(k, jsonb_build_object(
         'n', e -> 'a' -> 'joueurs' ->> k, 'note', e -> 'a' -> 'notes' -> k, 'f', e -> 'a' -> 'fp' -> (e -> 'a' -> 'equipe' ->> k),
         'r', e -> 'a' -> 'bn' ->> k, 'rnote', e -> 'a' -> 'nb' -> k, 'rf', e -> 'a' -> 'fp' -> (e -> 'a' -> 'banc' ->> k),
+        -- la fatigue au début de la tranche jouée (f0, rf0) et, à la mi-temps, juste avant la pause (f1, rf1) : le jeu affiche celle de la
+        -- seconde racontée, pas celle de la fin de la tranche (retour de Rémi, 29 nov. 2026 : « la fatigue correspond à la tranche d'après »)
+        'f0', e -> 'debut' -> 'a' -> 'fp' -> (e -> 'a' -> 'equipe' ->> k), 'rf0', e -> 'debut' -> 'a' -> 'fp' -> (e -> 'a' -> 'banc' ->> k),
+        'f1', case when (e ->> 't')::int = 1800 then e -> 'a' -> 'fp_mt' -> (e -> 'a' -> 'equipe' ->> k) end,
+        'rf1', case when (e ->> 't')::int = 1800 then e -> 'a' -> 'fp_mt' -> (e -> 'a' -> 'banc' ->> k) end,
         'bl', coalesce(e -> 'a' -> 'blesses', '[]') ? (e -> 'a' -> 'equipe' ->> k), 'rbl', coalesce(e -> 'a' -> 'blesses', '[]') ? (e -> 'a' -> 'banc' ->> k)))
-        from unnest(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB']) k) end),
+        from unnest(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB']) k) end,
+      'ft', jsonb_build_array(coalesce((e #>> '{debut,t}')::int, (e ->> 't')::int), (e ->> 't')::int)),
     'eux', jsonb_build_object('nom', e #>> '{b,nom}', 'note', e -> 'b' -> 'note', 'joueurs', e -> 'b' -> 'joueurs', 'defense', e #>> '{b,defense}',
       'entraineur', coalesce(e #>> '{ia,nom}', 'réfléchi'),
       -- Légendes : ce qu'il a remarqué de notre façon de jouer (l'indice du panneau Tactique), à partir de 2 tranches comptées
@@ -3239,7 +3250,11 @@ end $$;
 create or replace function match_recit(e jsonb) returns int language plpgsql stable security definer set search_path = public as $$
 declare maint numeric := extract(epoch from clock_timestamp()); mx numeric := coalesce(parami('match_pause_max_secondes'), 180);
 begin
+  -- match_pause_max_secondes = 0 : pas de limite (retour de Rémi, 29 nov. 2026 : plus de 3 minutes dans « Tactique » pour ses captures,
+  -- et le changement tombait à la fin de la tranche, « Le match est fini » à 56') ; la pause ne permet jamais de revenir avant ce
+  -- qui a été montré, elle ne sert à rien d'autre
   if jsonb_typeof(e -> 'pause') = 'object' then
+    if mx <= 0 then return (e #>> '{pause,t}')::int; end if;
     return (e #>> '{pause,t}')::int + floor(greatest(0, maint - (e #>> '{pause,le}')::numeric - mx) * 25)::int;
   end if;
   return (e ->> 'servi_t')::int + floor((maint - (e ->> 'servi')::numeric) * 25)::int;
@@ -4370,8 +4385,14 @@ begin
     raise exception 'Tu as joué tes % essais du jour : reviens demain', mini_limite(p_jeu);
   end if;
   if p_jeu = 'contre' then   -- 2 contre 1 : le défenseur sortira sur le porteur (A) ou sur le partenaire (B), à un moment donné
+    -- durci le 29 nov. 2026 (retour de Rémi : on préparait la passe et on ne relâchait le doigt qu'en voyant le défenseur monter) :
+    -- une fois sur trois il feinte (contre_feinte : il part d'abord vers l'autre, puis bascule contre_feinte_ms plus tard) et la passe
+    -- doit partir au plus contre_fenetre_ms après que son vrai choix se voit (900 ms après sa sortie avant)
     insert into mini_attente (user_id, colonne, hauteur, info) values (p.user_id, 'contre', '-',
-      jsonb_build_object('defenseur', case when random() < .8 then 'A' else 'B' end, 'engage', 800 + floor(random() * 600)::int))   -- 80 % sur le porteur
+      (select x || jsonb_build_object('feinte', f, 'bascule', (x ->> 'engage')::int + case when f then parami('contre_feinte_ms') else 0 end,
+        'fenetre', coalesce(parami('contre_fenetre_ms'), 400))
+       from (select jsonb_build_object('defenseur', case when random() < .8 then 'A' else 'B' end, 'engage', 800 + floor(random() * 600)::int) x,
+         random() < coalesce((param('contre_feinte') #>> '{}')::numeric, 0) f) z))   -- 80 % sur le porteur
       on conflict (user_id) do update set colonne = excluded.colonne, hauteur = excluded.hauteur, info = excluded.info, le = now();
     return (select info from mini_attente where user_id = p.user_id);
   end if;
@@ -4414,8 +4435,10 @@ begin
       if x < 0 or x > 1 then raise exception 'Essai invalide'; end if;
       -- pas de gardien (demande de Maël) : une passe dans la course, ou le ballon gardé au bon moment, c'est le but
       if (p_entrees ->> 'passe')::boolean then
-        if y > (a ->> 'engage')::numeric + 900 then res := 'neutralise';                    -- trop tard : il est déjà sur toi
-        elsif a ->> 'defenseur' = 'A' then                                                 -- bonne lecture : il sort sur toi
+        if y > coalesce((a ->> 'bascule')::numeric, (a ->> 'engage')::numeric) + coalesce((a ->> 'fenetre')::numeric, 900) then
+          res := 'neutralise';                                                             -- trop tard : il est déjà sur toi
+        elsif (case when coalesce((a ->> 'feinte')::boolean, false) and y >= (a ->> 'engage')::numeric and y < (a ->> 'bascule')::numeric
+                then a ->> 'defenseur' <> 'A' else a ->> 'defenseur' = 'A' end) then   -- bonne lecture : il sort sur toi (pendant sa feinte : là où il part)
           res := case when x < .35 and random() < .75 then 'interception' when random() < (1 - x) * .3 then 'interception' else 'but' end;
         else                                                                               -- il couvrait ton partenaire
           res := case when random() < .7 then 'interception' else 'but' end;
@@ -5572,6 +5595,8 @@ update parametres set valeurs = valeurs || '{"match_simule_lecture": 1}' where (
 update parametres set valeurs = valeurs || '{"match_simule_gain": 0.85}' where (valeurs ->> 'match_simule_gain')::numeric = 0.95;
 -- mises en vente au marché sans limite (demande de Maël, 26 nov. 2026)
 update parametres set valeurs = valeurs || '{"marche_ventes_max": 0}' where (valeurs ->> 'marche_ventes_max')::int = 5;
+-- 29 nov. 2026 (demande de Maël, retour de Rémi) : la pause du récit (panneau « Tactique » ouvert) n'a plus de limite (180 s avant)
+update parametres set valeurs = valeurs || '{"match_pause_max_secondes": 0}' where (valeurs ->> 'match_pause_max_secondes')::int = 180;
 -- 28 nov. 2026 (demande de Maël, retours de Rémi et Guilhem) : prix de revente au jeu doublés (« aberrants ») ; une demande de carte au
 -- club toutes les 4 h au lieu de 8 (Guilhem : « trop long »). Seulement si les valeurs sont encore les anciennes.
 update parametres set valeurs = valeurs || '{"vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200}}'

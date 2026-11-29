@@ -178,19 +178,21 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
     qty: document.querySelector(`.ech [data-ech-donne] .card[data-id="${id}"] .qty`)?.textContent, n: document.querySelectorAll(`.ech [data-ech-donne] .card[data-id="${id}"]`).length}), cB);
   verif('échange, étape 1 : une seule grille (« 1. Choisis ta carte »), le joueur en 4 exemplaires Bronze montré une fois avec ×4', e1.grilles === 1 && /1\. Choisis ta carte/.test(e1.titre) && e1.n === 1 && e1.qty === '×4', e1);
   if (SP) await p.screenshot({path: SP + '/r28-echange-1.png'});
-  const exMin = (await q("select id from exemplaires where proprietaire = $1 and carte_id = $2 and palier = 'bronze' order by note, id limit 1", [al, cB]))[0].id;
+  const noteMin = (await q("select min(note)::int n from exemplaires where proprietaire = $1 and carte_id = $2 and palier = 'bronze'", [al, cB]))[0].n;
   await p.click(`.ech [data-ech-donne] .card[data-id="${cB}"]`);
   await p.waitForSelector('.ech .ech-choix'); await p.waitForSelector('.ech [data-ech-demande]', {timeout: 10000});
   const e2 = await p.evaluate(() => ({grilles: document.querySelectorAll('.ech .pickgrid').length, titre: document.querySelector('.ech h4').textContent, donne: SOC.echange.donne}));
-  verif('étape 2 : « Tu donnes … » en haut, puis une seule grille, ses cartes ; la carte donnée est la moins entraînée du groupe', e2.grilles === 1 && /2\. Choisis sa carte/.test(e2.titre) && e2.donne === exMin, {e2, exMin});
+  const noteDonne = (await q('select note from exemplaires where id = $1', [e2.donne]))[0]?.note;
+  verif('étape 2 : « Tu donnes … » en haut, puis une seule grille, ses cartes ; la carte donnée est la moins entraînée du groupe', e2.grilles === 1 && /2\. Choisis sa carte/.test(e2.titre) && noteDonne === noteMin, {e2, noteDonne, noteMin});
   await p.click('.ech [data-ech-demande]'); await p.waitForSelector('.ech [data-act=envoyer-echange]:not([disabled])');
   if (SP) await p.screenshot({path: SP + '/r28-echange-2.png'});
   await p.click('.ech [data-act=envoyer-echange]'); await p.waitForFunction(() => !document.querySelector('.ech'), null, {timeout: 10000});
-  verif('proposition envoyée avec la carte choisie', (await q("select donne from echanges where de = $1 and statut = 'ouvert'", [al]))[0]?.donne === exMin);
+  verif('proposition envoyée avec la carte choisie', (await q("select donne from echanges where de = $1 and statut = 'ouvert'", [al]))[0]?.donne === e2.donne);
   // vendre une carte : regroupées aussi
   await p.evaluate(() => { fermerOverlay(); fenetreVendre(); }); await p.waitForSelector('#mk-vliste [data-mk-choisir]');
-  const v = await p.evaluate(id => ({n: document.querySelectorAll(`#mk-vliste .card[data-id="${id}"]`).length, qty: document.querySelector(`#mk-vliste .card[data-id="${id}"] .qty`)?.textContent}), cU);
-  verif('« Vendre une carte » : cartes regroupées avec la quantité (3 Bronze libres → une carte ×3)', v.n >= 1 && v.qty === '×3', v);
+  const v = await p.evaluate(id => [...document.querySelectorAll(`#mk-vliste .card[data-id="${id}"]`)].map(c => ({pal: c.className.match(/r-(\w+)/)?.[1], qty: c.querySelector('.qty')?.textContent || '×1'})), cU);
+  const nb = (await q("select palier, count(*)::int n from exemplaires where proprietaire = $1 and carte_id = $2 and verrou is null group by palier", [al, cU]));
+  verif('« Vendre une carte » : une carte par palier, avec la quantité', v.length === nb.length && nb.every(x => v.some(y => y.qty === (x.n > 1 ? '×' + x.n : '×1'))), {v, nb});
   verif('aucune erreur de page', !erreurs.length, erreurs);
   await b.close(); await web.fermer();
   process.exit(bilan() ? 1 : 0);

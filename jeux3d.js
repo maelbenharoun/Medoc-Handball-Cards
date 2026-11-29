@@ -669,13 +669,18 @@ export async function contre(sc, n) {
   const z = sc.querySelector('.t3'), S = await salle(z); if (!S) return;
   const q = s => z.querySelector(s);
   let prep;
-  try { prep = MJ.demo ? (MJ.secret = {defenseur: Math.random() < .8 ? 'A' : 'B', engage: 800 + Math.floor(Math.random() * 600)}) : await Compte.miniPreparer('contre'); }
+  // le défenseur feinte parfois : il part vers l'un, puis bascule sur l'autre (retour de Rémi, 29 nov. 2026 ; mêmes règles que mini_preparer)
+  const tirerContre = () => { const engage = 800 + Math.floor(Math.random() * 600), feinte = Math.random() < (A.PARAMS?.contre_feinte ?? .3);
+    return {defenseur: Math.random() < .8 ? 'A' : 'B', engage, feinte, bascule: engage + (feinte ? A.PARAMS?.contre_feinte_ms ?? 320 : 0), fenetre: A.PARAMS?.contre_fenetre_ms ?? 400}; };
+  try { prep = MJ.demo ? (MJ.secret = tirerContre()) : await Compte.miniPreparer('contre'); }
   catch (e) { toast(e.message); return fermerMini(); }
   if (!MJ.el) return;
   S.cacherJoueurs(['a', 'b', 'd']);
   const ja = S.joueur('a', 'medoc'), jb = S.joueur('b', 'medoc'), jd = S.joueur('d', 'adv');
   S.cam.fov = 60; S.cam.updateProjectionMatrix();
   const vite = Math.max(.85, 1 - n * .04), duree = 3100 / vite, engage = prep.engage / vite;
+  const bascule = (prep.bascule ?? prep.engage) / vite, limite = ((prep.bascule ?? prep.engage) + (prep.fenetre ?? 900)) / vite;
+  const cible = t => (prep.feinte && t < bascule) === (prep.defenseur === 'A') ? 'B' : 'A';   // pendant la feinte : l'autre
   const A0 = {x: -1.9, z: 12}, A1 = {x: -1.6, z: 31}, B0 = {x: 2.3, z: 11}, B1 = {x: 2, z: 32.5};
   const lp = (a, b, u) => ({x: lerp(a.x, b.x, u), z: lerp(a.z, b.z, u)});
   const posA = t => lp(A0, A1, cl(t / duree)), posB = t => lp(B0, B1, cl(t / duree));
@@ -693,13 +698,13 @@ export async function contre(sc, n) {
       const a = posA(t), b = posB(t);
       // défenseur : il recule entre les deux, puis sort sur sa cible (m/s réalistes : 1,8 puis 5)
       // il vise un peu devant sa cible, pour lui faire face
-      const c = t < engage ? {x: (a.x + b.x) / 2, z: Math.max(a.z, b.z) + 5} : prep.defenseur === 'A' ? posA(t + 450) : posB(t + 450), v = t < engage ? 1.8 : 5;
+      const c = t < engage ? {x: (a.x + b.x) / 2, z: Math.max(a.z, b.z) + 5} : cible(t) === 'A' ? posA(t + 450) : posB(t + 450), v = t < engage ? 1.8 : 5;
       const dx = c.x - D.x, dz = c.z - D.z, dist = Math.hypot(dx, dz), pas = Math.min(dist, v * dt);
       if (dist > .8) { D.x += dx / dist * pas; D.z += dz / dist * pas; }
       if (t >= engage && !jd.sorti) { jd.sorti = true; jd.jouer('course', .2, .85); }
       jd.mettre(D.x, 0, D.z); if (t < engage) jd.g.rotation.y = Math.PI; else jd.regarder(c.x, c.z);
       jd.pose('defense', t < engage ? 1 : .4);
-      if (!decision && t > engage + 900 / vite && prep.defenseur === 'A' && dist < 1.1) decider({passe: false, temps: Math.round(t * vite)}, null);
+      if (!decision && t > limite && prep.defenseur === 'A' && dist < 1.1) decider({passe: false, temps: Math.round(t * vite)}, null);
       if (!decision && t > duree) decider({passe: false, temps: Math.round(t * vite)}, null);
       ja.mettre(a.x, 0, a.z, Math.atan2(A1.x - A0.x, A1.z - A0.z)); jb.mettre(b.x, 0, b.z, Math.atan2(B1.x - B0.x, B1.z - B0.z));
       camera(a, b);

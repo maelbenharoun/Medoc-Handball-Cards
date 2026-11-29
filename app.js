@@ -1354,7 +1354,7 @@ window.addEventListener('resize', () => echelleScenes());
 const TUTOS = {
   '7m': ['<b>Touche</b> pour viser 🎯', '<b>Touche encore</b> pour la puissance 💥', 'Vise les coins, loin du gardien !'],
   gardien: ['Le tireur arrive… 👀', 'La trajectoire s’allume ✨', '<b>Touche vite</b> la bonne zone ✋'],
-  contre: ['Tu fonces, ton coéquipier aussi 🏃', '<b>Glisse le doigt</b> pour faire la passe ➜', 'Défenseur sur lui ? <b>Garde la balle</b> et marque !'],
+  contre: ['Tu fonces, ton coéquipier aussi 🏃', '<b>Glisse le doigt</b> pour faire la passe ➜', 'Défenseur sur lui ? <b>Garde la balle</b> et marque ! Attention : il feinte parfois 👀'],
   suspension: ['<b>Tape vite</b> pour prendre de l’élan ⚡', 'Le saut part tout seul 🚀', '<b>Touche au sommet</b> : but assuré ! 🔥'],
 };
 const CLE_TUTO = 'mhc-tuto';
@@ -2089,7 +2089,7 @@ function majMD() {
   const t = MD.vue.tempsMorts || {restants: 3}, [att, def] = MD.tac.split(':');
   const tc = MD.el.querySelector('.md-tac');
   // les changements se font depuis « Tactique » (retour de Guilhem, 21 nov. 2026) : le bouton prévient quand des joueurs sont dans le rouge
-  const ef = MD.vue.nous.effectif || {}, rouges = bancMD().length ? POSTES_MD.filter(k => ef[k]?.n && fraicheur(ef[k].f) < 40).length : 0;
+  const ef = MD.vue.nous.effectif || {}, rouges = bancMD().length ? POSTES_MD.filter(k => ef[k]?.n && fraicheur(fatigueVue(ef[k], 'f')) < 40).length : 0;
   tc.disabled = !!MD.fin; tc.classList.toggle('alerte', !!rouges && !MD.fin);
   tc.innerHTML = `Tactique<small>${rouges ? `🔁 ${rouges} dans le rouge` : bancMD().length ? 'et changements' : MD.vue.bloc > 0 && MD.vue.bloc < 12 ? `change à ${Math.min(60, MD.finBloc / 60)}'` : 'à tout moment'}</small>`;
   const bt = MD.el.querySelector('.md-tm');
@@ -2135,7 +2135,10 @@ function panneauMD(type) {
     pause: `Match en pause · ${Math.floor(MD.h / 60)}'`, blessure: `Blessure · ${Math.floor(MD.h / 60)}'`, erreur: 'Connexion perdue'}[type];
   const change = ['envoi', 'mi-temps', 'tm', 'tactique', 'pause', 'blessure'].includes(type), A = MD.adverse;
   // une tranche déjà demandée (elle part avec la tactique d'avant) : le choix s'applique à la suivante
-  const quand = MD.vue.bloc > 0 && MD.vue.bloc < 12 && type === 'tactique' ? ` Ton choix s’applique à <b>${Math.min(60, (MD.finBloc + (MD.enCours && !MD.pvp ? 300 : 0)) / 60)}'</b>.` : '';
+  // après un temps mort pris en milieu de tranche, finBloc n'est pas un multiple de 5 minutes : arrondi à la minute (retour de Rémi,
+  // 29 nov. 2026 : « s'applique à 41.916666666666664' »)
+  const qs = MD.enCours && !MD.pvp ? (Math.floor(MD.finBloc / 300) + 1) * 300 : MD.finBloc;
+  const quand = MD.vue.bloc > 0 && MD.vue.bloc < 12 && type === 'tactique' ? ` Ton choix s’applique à <b>${Math.min(60, Math.ceil(qs / 60))}'</b>.` : '';
   const PZ = MD.pvp?.pause;
   const intro = MD.pvp ? {envoi: `Match en direct contre <b>${nomEux()}</b> : vous choisissez en même temps. Ils commencent en <b>${NOM_DEF[MD.defB]}</b>.`,
     'mi-temps': `Ils défendent en <b>${NOM_DEF[MD.defB]}</b>. Change ce que tu veux 🔄`,
@@ -2178,9 +2181,16 @@ const bancMD = () => { const ef = MD.vue?.nous?.effectif; return ef ? POSTES_MD.
 // moins bien et risque de se blesser
 const fraicheur = f => Math.max(0, Math.min(100, Math.round(100 - 100 * (+f || 0))));
 const zoneFr = fr => fr < 40 ? ' rouge' : fr < 65 ? ' bas' : '';
+// la fatigue à la seconde racontée (retour de Rémi, 29 nov. 2026 : on voyait celle de la fin de la tranche, 5 minutes d'avance) : entre le
+// début de la tranche jouée (f0) et sa fin (f, ou f1 juste avant la récupération de la mi-temps), au prorata de MD.h ; k = 'f' ou 'rf'
+function fatigueVue(x, k) {
+  const ft = MD.vue?.nous?.ft, f = x?.[k], f0 = x?.[k + '0'], f1 = x?.[k + '1'] ?? f;
+  if (!ft || f0 == null || f == null || ft[1] <= ft[0] || MD.h >= ft[1]) return f;
+  return f0 + (f1 - f0) * Math.max(0, Math.min(1, (MD.h - ft[0]) / (ft[1] - ft[0])));
+}
 function resumeBancMD() {
-  const ef = MD.vue.nous.effectif, k = POSTES_MD.filter(k => ef[k]?.n).sort((a, b) => fraicheur(ef[a].f) - fraicheur(ef[b].f))[0];
-  return k ? `le plus fatigué : ${esc(nomCourt(ef[k].n))}, ${fraicheur(ef[k].f)} %` : '';
+  const ef = MD.vue.nous.effectif, k = POSTES_MD.filter(k => ef[k]?.n).sort((a, b) => fraicheur(fatigueVue(ef[a], 'f')) - fraicheur(fatigueVue(ef[b], 'f')))[0];
+  return k ? `le plus fatigué : ${esc(nomCourt(ef[k].n))}, ${fraicheur(fatigueVue(ef[k], 'f'))} %` : '';
 }
 // le banc s'ouvre par-dessus le match sans l'arrêter (demande de Maël, 20 nov. 2026 : « dès qu'on appuie, et le temps ne
 // s'arrête pas ») : un toucher sur un poste et le remplaçant entre à la seconde affichée (match_changer)
@@ -2201,7 +2211,7 @@ function majBancMD() {
     <div class="md-banc">${POSTES_MD.map(k => { const x = ef[k] || {};
       const bt = blesses.has(x.n), br = blesses.has(x.r);
       const prevu = MD.pvp && (MD.pvpPostes || []).includes(k);
-      return `<button class="md-bl${MD.chgPoste === k || prevu ? ' on' : ''}${bt ? ' blesse' : ''}" data-md-chg="${k}"${x.r && !br && !occupe && !MD.fin ? '' : ' disabled'}><em>${prevu ? k + ' ⏳' : k}</em>${jr(x.n, x.note, x.f, 't' + (bt ? ' md-blesse' : ''))}<span class="md-bfl" aria-hidden="true">⇄</span>${x.r ? jr(x.r, x.rnote, x.rf, 'r' + (br ? ' md-blesse' : '')) : '<span class="md-bj r vide"><small>pas de remplaçant</small></span>'}</button>`; }).join('')}</div>
+      return `<button class="md-bl${MD.chgPoste === k || prevu ? ' on' : ''}${bt ? ' blesse' : ''}" data-md-chg="${k}"${x.r && !br && !occupe && !MD.fin ? '' : ' disabled'}><em>${prevu ? k + ' ⏳' : k}</em>${jr(x.n, x.note, fatigueVue(x, 'f'), 't' + (bt ? ' md-blesse' : ''))}<span class="md-bfl" aria-hidden="true">⇄</span>${x.r ? jr(x.r, x.rnote, fatigueVue(x, 'rf'), 'r' + (br ? ' md-blesse' : '')) : '<span class="md-bj r vide"><small>pas de remplaçant</small></span>'}</button>`; }).join('')}</div>
     ${(() => { const n = postesBancTous().length;
       return n > 1 ? `<button class="btn ghost md-tous${MD.chgPoste === 'tous' ? ' on' : ''}" data-md-chg="tous"${occupe || MD.fin ? ' disabled' : ''}>⇄ Changer les ${n} joueurs de champ d’un coup<small>le gardien reste</small></button>` : ''; })()}
     <div class="md-p-b"><button class="btn gold" data-md-go="banc-fermer">Fermer</button></div></div>`;
@@ -4697,7 +4707,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=110').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=111').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
@@ -4721,8 +4731,10 @@ const JEUX = {
     essai: essai3d('contre'),
     demo(ent) {
       const s = MJ.secret || {defenseur: 'A', engage: 1000}, x = ent.qualite || 0;
+      // mêmes règles que mini_jouer : la passe doit partir au plus « fenetre » ms après son vrai choix ; pendant sa feinte, il va vers l'autre
+      const bonne = s.feinte && ent.temps >= s.engage && ent.temps < s.bascule ? s.defenseur !== 'A' : s.defenseur === 'A';
       let resultat;
-      if (ent.passe) resultat = ent.temps > s.engage + 900 ? 'neutralise' : s.defenseur === 'A'
+      if (ent.passe) resultat = ent.temps > (s.bascule ?? s.engage) + (s.fenetre ?? 900) ? 'neutralise' : bonne
         ? (x < .35 && Math.random() < .75 ? 'interception' : Math.random() < (1 - x) * .3 ? 'interception' : 'but')
         : (Math.random() < .7 ? 'interception' : 'but');
       else resultat = s.defenseur === 'B' ? 'but' : Math.random() < .9 ? 'neutralise' : 'but';
