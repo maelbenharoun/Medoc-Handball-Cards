@@ -1,0 +1,208 @@
+{
+  "fps": 30,
+  "framesAreZeroBased": true,
+  "axes": "+Y haut, +Z avant, +X gauche anatomique en pose neutre",
+  "timeRule": "secondes = frame / fps",
+  "pointRule": "…WorldM : mètres avec rig à l’origine, …OffsetLocal : espace local de l’os glTF (sous Armature à 0,01), à convertir dans le monde par la matrice de l’os.",
+  "clips": {
+    "gardien_but_encaisse": {
+      "file": "gardien_but_encaisse.glb",
+      "matchId": 38,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 94,
+      "durationSeconds": 3.1333333333333333,
+      "horizontalTravelM": 0.0,
+      "turnStartFrame": 10,
+      "turnEndFrame": 36,
+      "ballPickupFrame": 59,
+      "ballHandBone": "RightHand",
+      "supportHandBone": "LeftHand",
+      "ballPickupWorldM": [
+        -0.00010492652654647827,
+        0.11288806796073914,
+        -0.4824584126472473
+      ],
+      "finalFacingDeltaDeg": 180,
+      "palmOffsetLocal": {
+        "LeftHand": [
+          0.318133,
+          11.835608,
+          -1.474213
+        ],
+        "RightHand": [
+          -1.26755,
+          11.774901,
+          -0.100271
+        ]
+      },
+      "carryAnchor": "midpointBetweenWorldPalms"
+    },
+    "deception_mains_tete": {
+      "file": "deception_mains_tete.glb",
+      "matchId": 41,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 64,
+      "durationSeconds": 2.1333333333333333,
+      "horizontalTravelM": 0.0,
+      "handsOnHeadFrame": 22
+    },
+    "exclusion_marche": {
+      "file": "exclusion_marche.glb",
+      "matchId": 43,
+      "fps": 30,
+      "loop": true,
+      "durationFrames": 42,
+      "durationSeconds": 1.4,
+      "horizontalTravelM": 0.0,
+      "controllerDriven": true
+    },
+    "blessure_chute_jambe": {
+      "file": "blessure_chute_jambe.glb",
+      "matchId": 44,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 96,
+      "durationSeconds": 3.2,
+      "horizontalTravelM": 0.0,
+      "stumbleFrame": 12,
+      "groundContactFrame": 44,
+      "legHoldFrame": 63,
+      "injuredLeg": "Left"
+    },
+    "boiterie": {
+      "file": "boiterie.glb",
+      "matchId": 45,
+      "fps": 30,
+      "loop": true,
+      "durationFrames": 48,
+      "durationSeconds": 1.6,
+      "horizontalTravelM": 0.0,
+      "inPlace": true,
+      "injuredLeg": "Left"
+    },
+    "attente_coach": {
+      "file": "attente_coach.glb",
+      "matchId": 47,
+      "fps": 30,
+      "loop": true,
+      "durationFrames": 120,
+      "durationSeconds": 4.0,
+      "horizontalTravelM": 0.0,
+      "formationInGame": true
+    },
+    "engagement_droite": {
+      "file": "engagement_droite.glb",
+      "matchId": 48,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 31,
+      "durationSeconds": 1.0333333333333334,
+      "horizontalTravelM": 0.0,
+      "ballReleaseFrame": 15,
+      "ballHandBone": "RightHand",
+      "ballReleaseNormalized": 0.4838709677419355,
+      "ballReleaseWorldM": [
+        -0.3004853129386902,
+        1.418117880821228,
+        0.42468562722206116
+      ],
+      "palmOffsetLocal": {
+        "RightHand": [
+          -1.26755,
+          11.774901,
+          -0.100271
+        ]
+      }
+    },
+    "engagement_gauche": {
+      "file": "engagement_gauche.glb",
+      "matchId": 48,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 31,
+      "durationSeconds": 1.0333333333333334,
+      "horizontalTravelM": 0.0,
+      "ballReleaseFrame": 15,
+      "ballHandBone": "LeftHand",
+      "ballReleaseNormalized": 0.4838709677419355,
+      "ballReleaseWorldM": [
+        0.30406591296195984,
+        1.4181030988693237,
+        0.42466121912002563
+      ],
+      "palmOffsetLocal": {
+        "LeftHand": [
+          0.318133,
+          11.835608,
+          -1.474213
+        ]
+      }
+    },
+    "victoire_saut": {
+      "file": "victoire_saut.glb",
+      "matchId": 49,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 52,
+      "durationSeconds": 1.7333333333333334,
+      "horizontalTravelM": 0.0,
+      "takeoffFrame": 14,
+      "apexFrame": 21,
+      "landingFrame": 28,
+      "jumpClearanceM": 0.2533,
+      "horizontalJumpDisplacementM": [
+        0.0,
+        0.0
+      ]
+    },
+    "defaite_tete_basse": {
+      "file": "defaite_tete_basse.glb",
+      "matchId": 49,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 76,
+      "durationSeconds": 2.533333333333333,
+      "horizontalTravelM": 0.0,
+      "headDownFrame": 32
+    },
+    "attente_banc_assis": {
+      "file": "attente_banc_assis.glb",
+      "matchId": 50,
+      "fps": 30,
+      "loop": true,
+      "durationFrames": 132,
+      "durationSeconds": 4.4,
+      "horizontalTravelM": 0.0,
+      "benchInGame": true,
+      "benchSeatTopReferenceM": 0.401
+    },
+    "sifflet_bras_tendu": {
+      "file": "sifflet_bras_tendu.glb",
+      "matchId": 51,
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 58,
+      "durationSeconds": 1.9333333333333333,
+      "horizontalTravelM": 0.0,
+      "whistleFrame": 17,
+      "signalStartFrame": 18,
+      "signalEndFrame": 43,
+      "whistleHandBone": "RightHand",
+      "signalHandBone": "LeftHand",
+      "whistleWorldM": [
+        0.06127684563398361,
+        1.4957807064056396,
+        0.1076379045844078
+      ],
+      "palmOffsetLocal": {
+        "RightHand": [
+          -1.26755,
+          11.774901,
+          -0.100271
+        ]
+      }
+    }
+  }
+}

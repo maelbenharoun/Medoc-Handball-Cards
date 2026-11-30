@@ -100,8 +100,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<!-- le modèle 3D en texte (joueur.glb ne peut pas être publié tel quel avec la page) ; absent : jeux3d.js charge modeles/joueur.glb -->
-<script src="modeles/joueur-glb.js"></script>
+<!-- les personnages 3D (modeles/joueur/, modeles/joueuse/) sont chargés par jeux3d.js : les publier avec la page -->
 <script src="cartes.js"></script>
 <script src="sons.js"></script>
 <script src="duel.js"></script>
@@ -109,6 +108,7 @@
 <script>
 'use strict';
 window.MHC_SANS_VERSION = true;   // les fichiers de modeles/ sont demandés sans « ?v= »
+window.MHC_GLB = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) ? '' : '.wasm';   // page publiée : les .glb y sont servis sous le nom « ….glb.wasm »
 const $ = s => document.querySelector(s);
 const STATS = [['vit', 'VIT', 'course et démarrage'], ['phy', 'PHY', 'hauteur du saut, tenir au contact'], ['tir', 'TIR', 'vitesse du ballon'],
   ['pas', 'PAS', 'précision du tir'], ['men', 'MEN', 'largeur du « tir parfait »'], ['def', 'DÉF', 'contre, réaction, neutralisation']];
@@ -184,14 +184,14 @@ $('#dt-eq').addEventListener('change', () => garder('mhc-match-test', $('#dt-eq'
 $('#dt-m-note').addEventListener('input', () => { $('#dt-m-note-v').textContent = $('#dt-m-note').value; garder('mhc-match-test-note', $('#dt-m-note').value); });
 $('#dt-match').addEventListener('click', () => {
   const n = +$('#dt-m-note').value, na = Math.max(50, Math.min(99, n + +$('#dt-m-adv').value)), a = $('#dt-eq').value, b = $('#dt-eq-adv').value;
-  const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
+  const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], genres: [genreEquipe(a), genreEquipe(b)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
   ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
 });
 function config() {
   const moi = carte(), n = note(), nAdv = Math.max(50, Math.min(99, n + +$('#dt-adv').value));
   const hasard = t => t[Math.floor(Math.random() * t.length)], sGb = x => ({ref: x, pla: x, rel: x, men: x, phy: x, vit: x});
   const adv = hasard(CARTES.filter(c => !c.estGB && prenom(c) !== prenom(moi))), gbs = CARTES.filter(c => c.estGB), gb = hasard(gbs), advGb = hasard(gbs.filter(c => c !== gb));
-  return {manches: 5, moi: {nom: prenom(moi), s: {...stats}}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? statsCarte(gb, n) : sGb(n)},
+  return {manches: 5, genre: genreEquipe(moi.equipe), moi: {nom: prenom(moi), s: {...stats}}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? statsCarte(gb, n) : sGb(n)},
     adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, nAdv) : sGb(nAdv)}, advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, nAdv) : sGb(nAdv)}};
 }
 $('#dt-jouer').addEventListener('click', () => { const cfg = config(); ouvrirJeu('', 'mj-duel', (m, sc) => m.duel(sc, cfg)); });

@@ -1,0 +1,286 @@
+{
+  "fps": 30,
+  "frameIndexBase": 0,
+  "skeletonBinding": "nodeName",
+  "assetFiles": [
+    "joueur-ballon.glb",
+    "joueuse-ballon.glb"
+  ],
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z"
+  },
+  "eventMeaning": {
+    "lacher": "Detach ball from ballHandBone; start engine bounce.",
+    "reprise": "Attach bounced ball to ballHandBone.",
+    "reception": "Attach incoming ball to ballHandBone; support hand guides only."
+  },
+  "clips": {
+    "dribble_trot_droite": {
+      "id": 7,
+      "fps": 30,
+      "loop": true,
+      "intervals": 54,
+      "sampleCount": 55,
+      "lastFrame": 54,
+      "durationSeconds": 1.8,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "RightHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 1,
+          "type": "reprise"
+        },
+        {
+          "frame": 5,
+          "type": "lacher"
+        },
+        {
+          "frame": 19,
+          "type": "reprise"
+        },
+        {
+          "frame": 23,
+          "type": "lacher"
+        },
+        {
+          "frame": 37,
+          "type": "reprise"
+        },
+        {
+          "frame": 41,
+          "type": "lacher"
+        }
+      ],
+      "ballReleaseFrames": [
+        5,
+        23,
+        41
+      ],
+      "ballRecaptureFrames": [
+        1,
+        19,
+        37
+      ]
+    },
+    "dribble_trot_gauche": {
+      "id": 7,
+      "fps": 30,
+      "loop": true,
+      "intervals": 54,
+      "sampleCount": 55,
+      "lastFrame": 54,
+      "durationSeconds": 1.8,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "LeftHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 1,
+          "type": "reprise"
+        },
+        {
+          "frame": 5,
+          "type": "lacher"
+        },
+        {
+          "frame": 19,
+          "type": "reprise"
+        },
+        {
+          "frame": 23,
+          "type": "lacher"
+        },
+        {
+          "frame": 37,
+          "type": "reprise"
+        },
+        {
+          "frame": 41,
+          "type": "lacher"
+        }
+      ],
+      "ballReleaseFrames": [
+        5,
+        23,
+        41
+      ],
+      "ballRecaptureFrames": [
+        1,
+        19,
+        37
+      ]
+    },
+    "dribble_sprint_droite": {
+      "id": 8,
+      "fps": 30,
+      "loop": true,
+      "intervals": 48,
+      "sampleCount": 49,
+      "lastFrame": 48,
+      "durationSeconds": 1.6,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "RightHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 1,
+          "type": "reprise"
+        },
+        {
+          "frame": 4,
+          "type": "lacher"
+        },
+        {
+          "frame": 17,
+          "type": "reprise"
+        },
+        {
+          "frame": 20,
+          "type": "lacher"
+        },
+        {
+          "frame": 33,
+          "type": "reprise"
+        },
+        {
+          "frame": 36,
+          "type": "lacher"
+        }
+      ],
+      "ballReleaseFrames": [
+        4,
+        20,
+        36
+      ],
+      "ballRecaptureFrames": [
+        1,
+        17,
+        33
+      ]
+    },
+    "dribble_sprint_gauche": {
+      "id": 8,
+      "fps": 30,
+      "loop": true,
+      "intervals": 48,
+      "sampleCount": 49,
+      "lastFrame": 48,
+      "durationSeconds": 1.6,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "LeftHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 1,
+          "type": "reprise"
+        },
+        {
+          "frame": 4,
+          "type": "lacher"
+        },
+        {
+          "frame": 17,
+          "type": "reprise"
+        },
+        {
+          "frame": 20,
+          "type": "lacher"
+        },
+        {
+          "frame": 33,
+          "type": "reprise"
+        },
+        {
+          "frame": 36,
+          "type": "lacher"
+        }
+      ],
+      "ballReleaseFrames": [
+        4,
+        20,
+        36
+      ],
+      "ballRecaptureFrames": [
+        1,
+        17,
+        33
+      ]
+    },
+    "repos_ballon_droite": {
+      "id": 9,
+      "fps": 30,
+      "loop": true,
+      "intervals": 120,
+      "sampleCount": 121,
+      "lastFrame": 120,
+      "durationSeconds": 4.0,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "RightHand",
+      "initialBallState": "held",
+      "events": []
+    },
+    "repos_ballon_gauche": {
+      "id": 9,
+      "fps": 30,
+      "loop": true,
+      "intervals": 120,
+      "sampleCount": 121,
+      "lastFrame": 120,
+      "durationSeconds": 4.0,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "LeftHand",
+      "initialBallState": "held",
+      "events": []
+    },
+    "reception_droite": {
+      "id": 12,
+      "fps": 30,
+      "loop": false,
+      "intervals": 34,
+      "sampleCount": 35,
+      "lastFrame": 34,
+      "durationSeconds": 1.1333333333333333,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "RightHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 12,
+          "type": "reception"
+        }
+      ],
+      "ballReceiveFrame": 12,
+      "supportHandBone": "LeftHand"
+    },
+    "reception_gauche": {
+      "id": 12,
+      "fps": 30,
+      "loop": false,
+      "intervals": 34,
+      "sampleCount": 35,
+      "lastFrame": 34,
+      "durationSeconds": 1.1333333333333333,
+      "frameIndexBase": 0,
+      "horizontalTravelM": 0,
+      "ballHandBone": "LeftHand",
+      "initialBallState": "free",
+      "events": [
+        {
+          "frame": 12,
+          "type": "reception"
+        }
+      ],
+      "ballReceiveFrame": 12,
+      "supportHandBone": "RightHand"
+    }
+  }
+}

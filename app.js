@@ -1316,7 +1316,7 @@ function duelConfig() {
   const gb = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB);
   const adv = auHasard(CARTES.filter(c => !c.estGB && !c.legende && prenom(c) !== prenom(moi))), advGb = auHasard(CARTES.filter(c => c.estGB && !c.legende && c.id !== gb?.id));
   const note = Math.max(50, Math.min(99, moi.ovr)), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
-  return {manches: 5, moi: {nom: prenom(moi), s: moi.s, c: moi}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? gb.s : sGb(note)},
+  return {manches: 5, genre: genreCarte(moi) || genre3d(), moi: {nom: prenom(moi), s: moi.s, c: moi}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? gb.s : sGb(note)},
     adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, note) : moi.s, note},
     advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, gb?.ovr || note) : sGb(note)}};
 }
@@ -4784,7 +4784,14 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=117').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), get PARAMS() { return PARAMS; }}); return m; })
+// Personnages 3D : un joueur ou une joueuse (modèles de Maël, 30 nov. 2026). Le duel prend le genre de la carte jouée (duelConfig) ;
+// les autres scènes celui de l'équipe alignée (la majorité des titulaires ; à égalité ou sans équipe : joueur)
+const genreCarte = c => c ? (c.legende ? genreLegende(c) : genreEquipe(c.equipe)) : null;
+function genre3d() {
+  const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
+  return n.F > n.M ? 'F' : 'M';
+}
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=118').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
