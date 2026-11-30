@@ -5,7 +5,8 @@
 //  - animations : modeles/<genre>/anims/ (79 clips par genre), repères dans modeles/index-clips.json (images du lâcher du ballon,
 //    de l'appel, de la réception, du contact…). Aucun geste n'est calculé : un personnage joue une boucle de fond (repos, course,
 //    dribble, position de défense, attente du gardien…) et, par-dessus, un geste du pack (tir, passe, parade, contre…) dont le jeu
-//    règle l'avancement pour que ses repères tombent aux instants du jeu (le lâcher du clip = l'instant où le ballon part) ;
+//    règle l'avancement pour que ses repères tombent aux instants du jeu (le lâcher du clip = l'instant où le ballon part) ; les
+//    clips sont joués tels quels : le jeu n'ajoute ni regard ni corps penché ;
 //  - salle : le COSEC (modeles/cosec/ : salle, supporters, cages, filets, ballon) ; le filet réagit avec le module du pack
 //    (physique-filet.js : ressort amorti, déformation des mailles, ballon qui meurt dans le filet).
 // Le serveur décide toujours du résultat (mini_jouer) : ce fichier ne fait que montrer et mesurer le geste.
@@ -97,21 +98,9 @@ function chargerDecor() {
 }
 
 // ── un personnage : une boucle de fond et des gestes du pack par-dessus ────────────────────────────────────────────
-// Les clips du pack ont des os qui ne bougent pas d'une image à l'autre : three.js ne les réécrit alors pas, et une rotation
-// ajoutée par le jeu (regard, corps penché) s'accumulerait à chaque image. Chaque os tourné ici est donc noté avec sa valeur
-// d'avant (RETOUR, le registre du joueur en cours de mise à jour) et remis à cette valeur au début de l'image suivante.
-const qa = new THREE.Quaternion(), qp = new THREE.Quaternion(), qr = new THREE.Quaternion(), ax = new THREE.Vector3(), qm = new THREE.Quaternion(), vt = new THREE.Vector3();
-const AXES = {x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1)};
-let RETOUR = null;
-function tourner(perso, os, axe, deg) {   // autour d'un axe du repère du joueur (X = sa gauche, Y = haut, Z = devant)
-  if (RETOUR && !RETOUR.has(os)) RETOUR.set(os, os.quaternion.clone());
-  perso.getWorldQuaternion(qr); ax.copy(AXES[axe]).applyQuaternion(qr);
-  os.parent.getWorldQuaternion(qp);
-  qa.setFromAxisAngle(ax, deg * Math.PI / 180);
-  qm.copy(qp).invert().multiply(qa).multiply(qp);
-  os.quaternion.premultiply(qm);
-  os.updateMatrixWorld(true);
-}
+// Les clips sont joués tels quels (demande de Maël, 30 nov. 2026 : « ne corrige pas le regard et le corps penché des animations
+// de base ») : le jeu n'ajoute aucune rotation aux os, ni tête qui suit le ballon, ni corps penché dans la course.
+const vt = new THREE.Vector3();
 // boucles de fond : le nom court que les scènes utilisent → le clip du pack. La course du jeu (sprint) prend le clip « trot » du
 // pack et le trot du jeu le clip « course_rapide » : mesurés au sol, le premier avance de 1,9 m/s et le second de 1,1 m/s.
 const FONDS = {repos: 'repos_debout', marche: 'marche', trot: 'course_rapide', course: 'trot', arriere: 'course_arriere', pasG: 'pas_chasses_gauche', pasD: 'pas_chasses_droite',
@@ -128,11 +117,10 @@ class Joueur {
     this.o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; n.material = n.material.name === 'tete' ? R.matTete : R.mat[kit]; } });
     this.mixer = new THREE.AnimationMixer(this.o);
     const os = n => this.o.getObjectByName(n);
-    this.os = {mainD: os('RightHand'), mainG: os('LeftHand'), piedG: os('LeftToeBase'), piedD: os('RightToeBase'), tete: os('Head'), cou: os('neck'), dos: os('Spine01'), bassin: os('Spine02')};
-    this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.retour = new Map(); this.ancre = false;
-    // fluidité : vitesse mesurée, cap qui tourne en douceur, corps penché selon la course et les virages, tête qui suit le ballon
-    this.vit = new THREE.Vector3(); this.pp = null; this.capCible = null; this.penche = {av: 0, cote: 0}; this.teteAng = {y: 0, x: 0};
-    this.cibleTete = null; this.frais = true;
+    this.os = {mainD: os('RightHand'), mainG: os('LeftHand'), piedG: os('LeftToeBase'), piedD: os('RightToeBase')};
+    this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.ancre = false;
+    // vitesse mesurée (cadence des jambes), cap qui tourne en douceur
+    this.vit = new THREE.Vector3(); this.pp = null; this.capCible = null; this.frais = true;
     this.aller('repos', 0); this.fonds.repos.a.time = Math.random() * 3;
   }
   action(clip) { const a = this.actions[clip] ||= this.mixer.clipAction(this.R.clips[clip]); return a; }
@@ -169,11 +157,10 @@ class Joueur {
     else this.vit.set(0, 0, 0);
     (this.pp ||= new THREE.Vector3()).copy(p);
     const v = Math.hypot(this.vit.x, this.vit.z);
-    // cap : rotation douce vers la cible, plus vive en courant ; on garde la vitesse de rotation pour pencher dans les virages
-    let rot = 0;
+    // cap : rotation douce vers la cible, plus vive en courant
     if (this.capCible !== null && !this.frais) {
       let d = this.capCible - this.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const pas = d * k(v > 2 ? .09 : .14); this.g.rotation.y += pas; rot = dt > 0 ? pas / dt : 0;
+      this.g.rotation.y += d * k(v > 2 ? .09 : .14);
     } else if (this.capCible !== null) { this.g.rotation.y = this.capCible; }
     // gestes : leur poids monte tant qu'on les demande, redescend sinon ; leur temps est celui que le jeu a fixé
     let wg = 0;
@@ -193,35 +180,10 @@ class Joueur {
       wf += f.w;
     }
     for (const f of Object.values(this.fonds)) f.a.setEffectiveWeight(f.w / (wf || 1) * (1 - wg) + 1e-4);
-    for (const [os, q] of this.retour) os.quaternion.copy(q);   // les os tournés à l'image d'avant reprennent la valeur du clip
-    this.retour.clear();
     this.mixer.update(dt);
-    RETOUR = this.retour;
     this.o.position.y = 0;
     this.g.updateMatrixWorld(true);
-    // corps penché : en avant selon la vitesse, vers l'intérieur dans les virages (comme un vrai coureur)
-    const cap0 = this.g.rotation.y, vAvant = this.vit.x * Math.sin(cap0) + this.vit.z * Math.cos(cap0);   // vitesse vers l'avant seulement
-    const av = Math.max(-3, Math.min(9, vAvant * 1.4)), cote = Math.max(-11, Math.min(11, -rot * v * 2.2));
-    this.penche.av += (av - this.penche.av) * k(.2); this.penche.cote += (cote - this.penche.cote) * k(.15);
-    if (Math.abs(this.penche.av) > .2 || Math.abs(this.penche.cote) > .2) {
-      tourner(this.o, this.os.bassin, 'x', this.penche.av * .5); tourner(this.o, this.os.dos, 'x', this.penche.av * .5);
-      tourner(this.o, this.os.bassin, 'z', this.penche.cote * .6); tourner(this.o, this.os.dos, 'z', this.penche.cote * .4);
-    }
-    // tête : suit le ballon (ou un point), sans se dévisser (±65° de côté, ±30° en hauteur), le cou en prend une part
-    // (le guide du pack : « le repos ne pilote ni la tête ni le cou : le jeu peut diriger le regard »)
-    let ty = 0, tx = 0;
-    if (this.cibleTete?.visible !== false && this.cibleTete) {
-      const c = this.cibleTete.position || this.cibleTete, t = this.os.tete.getWorldPosition(vt);
-      const dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z, cap = this.g.rotation.y, porte = Math.hypot(dx, dy, dz) < 1.1;   // ballon en main : il regarde devant
-      const lx = dx * Math.cos(cap) - dz * Math.sin(cap), lz = dx * Math.sin(cap) + dz * Math.cos(cap);
-      if (lz > -.5 && !porte) { ty = Math.max(-65, Math.min(65, Math.atan2(lx, Math.max(.2, lz)) * 180 / Math.PI)); tx = Math.max(-30, Math.min(30, -Math.atan2(dy, Math.hypot(lx, lz)) * 180 / Math.PI)); }
-    }
-    this.teteAng.y += (ty - this.teteAng.y) * k(.12); this.teteAng.x += (tx - this.teteAng.x) * k(.12);
-    if (Math.abs(this.teteAng.y) > .3 || Math.abs(this.teteAng.x) > .3) {
-      tourner(this.o, this.os.cou, 'y', this.teteAng.y * .35); tourner(this.o, this.os.tete, 'y', this.teteAng.y * .65);
-      tourner(this.o, this.os.cou, 'x', this.teteAng.x * .4); tourner(this.o, this.os.tete, 'x', this.teteAng.x * .6);
-    }
-    this.frais = false; RETOUR = null;
+    this.frais = false;
     if (this.ancre) {   // pieds au sol malgré les genoux pliés
       const bas = Math.min(this.os.piedG.getWorldPosition(vt).y, this.os.piedD.getWorldPosition(vt).y) - this.g.position.y;
       this.o.position.y = .04 - bas;
@@ -326,7 +288,14 @@ class Salle {
     const f = new THREE.DirectionalLight('#e4ecff', .3); f.position.set(-8, 10, -6); sc.add(f);
     // le COSEC : son origine est au centre du terrain ; dans le jeu, le but que l'on attaque est en z = 0 et l'autre en z = 40
     const salle = this.decor = D.salle.clone(); salle.position.z = 20; sc.add(salle);
-    salle.traverse(o => { if (o.isMesh) { o.receiveShadow = /^(sol|terrain|surface_zone|lignes)__/.test(o.name); o.matrixAutoUpdate = false; o.updateMatrix(); } });
+    // On doit toujours voir le terrain (Maël, 30 nov. 2026 : dans le match, « on ne voit que le toit ») : quand la caméra est au-dessus
+    // de la charpente ou derrière un mur du fond, ce qui se trouve entre elle et le terrain n'est pas dessiné (plans de coupe sur les
+    // murs et le toit, jamais sur le sol ; regarder() les règle à chaque image)
+    this.coupes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 1e3), new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e3), new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e3)];
+    r.localClippingEnabled = true;
+    const mats = new Map();
+    salle.traverse(o => { if (!o.isMesh) return; const sol = /^(sol|terrain|surface_zone|lignes)__/.test(o.name); o.receiveShadow = sol; o.matrixAutoUpdate = false; o.updateMatrix();
+      if (!sol) { if (!mats.has(o.material)) { const m = o.material.clone(); m.clippingPlanes = this.coupes; mats.set(o.material, m); } o.material = mats.get(o.material); } });
     this.buts = [new But(sc, D, 0, 1), new But(sc, D, 40, -1)];
     const ballon = this.ballon = D.ballon.clone(); ballon.traverse(o => { if (o.isMesh) o.castShadow = true; }); sc.add(ballon);
     this.pb = new THREE.Vector3(); this.axe = new THREE.Vector3();
@@ -357,7 +326,7 @@ class Salle {
     if (this.joueurs[role] && this.joueurs[role].R !== R) { this.sc.remove(this.joueurs[role].g); delete this.joueurs[role]; }
     const j = this.joueurs[role] ||= (() => { const j = new Joueur(R, kit); this.sc.add(j.g); return j; })();
     j.g.visible = true; j.sansGestes(); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
-    j.capCible = null; j.pp = null; j.vit.set(0, 0, 0); j.cibleTete = this.ballon;   // nouvel essai : rien d'hérité ; la tête suit le ballon
+    j.capCible = null; j.pp = null; j.vit.set(0, 0, 0);   // nouvel essai : rien d'hérité
     return j;
   }
   // compile les matériaux et fait un premier rendu avant de lancer l'horloge du jeu (sinon le premier affichage saute)
@@ -398,7 +367,11 @@ class Salle {
     this.points.count = n; this.points.instanceMatrix.needsUpdate = true;
   }
   cacherTrajectoire() { this.points.count = 0; }
-  regarder(px, py, pz, cx, cy, cz) { this.cam.position.set(px, py, pz); this.cam.lookAt(cx, cy, cz); this.cam.updateMatrixWorld(); }
+  regarder(px, py, pz, cx, cy, cz) {
+    this.cam.position.set(px, py, pz); this.cam.lookAt(cx, cy, cz); this.cam.updateMatrixWorld();
+    // caméra derrière un mur du fond (les buts sont en z = 0 et 40, les murs 3 m derrière) ou au-dessus de la charpente : on coupe ce qui la gêne
+    this.coupes[0].constant = pz < -1.9 ? 1.9 : 1e3; this.coupes[1].constant = pz > 41.9 ? 41.9 : 1e3; this.coupes[2].constant = py > 5.8 ? Math.max(4.2, Math.min(5.8, py - 1.5)) : 1e3;
+  }
   detruire() { this.detruite = true; this.ro?.disconnect(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
 }
 
