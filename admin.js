@@ -220,6 +220,14 @@ function connexionAdmin(msg) {
     <p class="sub petit">Même compte que dans le jeu. Il devient administrateur dans Supabase (docs/SERVEUR.md).</p></div>`;
 }
 
+// Stats au-delà de 99 (demande de Maël, 30 nov. 2026 : il rééquilibre à la main les cartes qui perdent des points à la note maximale) :
+// le jeu bloque chaque stat à 99, l'outil montre la vraie valeur et les points perdus. Seulement dans l'outil.
+const NOTE_MAX = 99;
+const brut99 = (c, note = c.legende ? NOTE_LEGENDE : NOTE_MAX) => { const m = moyenneExacte(note);
+  return Object.fromEntries(statsDu(c.poste).map(([k]) => [k, Math.max(1, Math.round(m * (1 + (c.ecarts?.[k] || 0) / 40)))])); };
+const perteStats = s => Object.values(s).reduce((t, v) => t + Math.max(0, v - 99), 0);
+const perte99 = c => perteStats(brut99(c));
+
 // ── liste des cartes ────────────────────────────────────────────────────────────
 function vue() {
   const toutes = cartes(), sansPoste = toutes.filter(c => !c.postes.length).length;
@@ -232,7 +240,7 @@ function vue() {
       .map(([k, l]) => `<button data-filtre="${k}" class="${filtre === k ? 'on' : ''}">${l || k}</button>`).join('')}</div>
     <div class="filters">${[['tous', 'Tous les postes'], ...POSTES_JEU.map(p => [p, `${p} (${parPoste(p)})`]), ['sans', `Sans poste (${sansPoste})`]]
       .map(([k, l]) => `<button data-fposte="${k}" class="${filtrePoste === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="filters tri"><span>Trier :</span>${[['nom', 'Nom'], ['poste', 'Poste']]
+    <div class="filters tri"><span>Trier :</span>${[['nom', 'Nom'], ['poste', 'Poste'], ['perte', 'Points perdus à 99']]
       .map(([k, l]) => `<button data-tri="${k}" class="${tri === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="rows" id="rows"></div>`;
   majListe();
@@ -249,7 +257,7 @@ function majListe() {
   const liste = cartes().filter(c => (filtre === 'tous' || (filtre === 'legendes' ? c.legende : !c.legende && equipesDe(c).includes(filtre)))
     && (filtrePoste === 'tous' || (filtrePoste === 'sans' ? !c.postes.length : c.postes.includes(filtrePoste)))
     && (!q || c.nom.toLowerCase().includes(q)))
-    .sort((a, b) => (tri === 'poste' ? rang(a) - rang(b) : 0) || a.nom.localeCompare(b.nom, 'fr'));
+    .sort((a, b) => (tri === 'poste' ? rang(a) - rang(b) : tri === 'perte' ? perte99(b) - perte99(a) : 0) || a.nom.localeCompare(b.nom, 'fr'));
   let groupe = null;
   $('#rows').innerHTML = liste.map(c => {
       const g = c.postes.length ? POSTE_NOM[c.postes[0]] : 'Sans poste';
@@ -257,7 +265,9 @@ function majListe() {
       groupe = g;
       const principal = filtrePoste !== 'tous' && filtrePoste !== 'sans' && c.postes.length > 1
         ? (c.postes[0] === filtrePoste ? ' · principal' : ` · principal ${c.postes[0]}`) : '';
-      const etat = (c.legende ? '<span class="tag leg">légende</span>' : '') + (c.cree ? '<span class="tag cree">créée</span>' : '')
+      const pp = perte99(c);
+      const etat = (pp ? `<span class="tag perte" title="points au-delà de 99, perdus en jeu à la note maximale">−${pp} à ${c.legende ? NOTE_LEGENDE : 99}</span>` : '')
+        + (c.legende ? '<span class="tag leg">légende</span>' : '') + (c.cree ? '<span class="tag cree">créée</span>' : '')
         + (c.id in BROUILLON ? '<span class="tag br">brouillon</span>' : PERSO[c.id] ? '<span class="tag">réglée</span>' : '');
       return `${titre}<button class="row" data-ed="${c.id}">${carteHTML(c)}<div><b>${esc(c.nom)}</b>
         <small>${c.postes.length ? nomsPostes(c) : 'Poste non défini'}${principal} · ${c.legende ? 'équipes ' + libelleEquipes(c).toLowerCase() : libelleEquipes(c)}</small>
@@ -427,7 +437,7 @@ function majEditeur() {
     + (c.postes.length > 1 ? `Principal : ${c.postes[0]} (le seul qui compte pour les boosters par poste). ` : '')
     + 'Pas de malus à chacun de ses postes, −5 ailleurs. ' + (bonus ? `Bonus de ses postes sur les stats : ${bonus}.` : '');
   // points à répartir : le total des 6 stats au palier choisi (le même pour tous les joueurs, selon le palier)
-  const st = statsDu(poste), B = budgetPalier(ed.palier), reste = B - st.reduce((t, [k]) => t + ed.vals[k], 0), P = PALIER[ed.palier];
+  const st = statsDu(poste), B = budgetPalier(ed.palier), reste = B - st.reduce((t, [k]) => t + ed.vals[k], 0), P = PALIER[ed.palier], cj = carteJeu();
   $('#stats').innerHTML = `<div class="pts${reste === 0 ? ' ok' : reste < 0 ? ' trop' : ''}"><b>${reste > 0 ? reste : reste < 0 ? -reste : '0'}</b>
       <span>${reste > 0 ? `point${reste > 1 ? 's' : ''} restant${reste > 1 ? 's' : ''}` : reste < 0 ? `point${reste < -1 ? 's' : ''} en trop` : 'Tous les points sont placés'}
       <small>${ed.legende ? 'Légende' : P.nom} ${noteEd(ed.palier)} : ${B} points à répartir sur les 6 stats</small></span>
@@ -438,8 +448,10 @@ function majEditeur() {
       <button class="pm-b" data-pm="${k}:1" aria-label="${nom} plus 1">+</button>
       <input class="champ" type="number" min="1" max="99" value="${ed.vals[k]}" data-stat="${k}" inputmode="numeric"></div>`).join('')
     + `<div class="pal-tab" role="table" aria-label="Stats à chaque palier"><div class="pt-l pt-t" role="row"><span></span>${st.map(([, l]) => `<b>${l}</b>`).join('')}<b>Total</b></div>
-      ${PALIERS.filter(p => !ed.legende || p.id === 'ultime').map(p => { const s = statsPalier(p.id);
-        return `<div class="pt-l t-${p.id}${p.id === ed.palier ? ' on' : ''}" role="row"><span>${ed.legende ? 'Légende' : p.nom} ${noteEd(p.id)}</span>${st.map(([k]) => `<i>${s[k]}</i>`).join('')}<i>${st.reduce((t, [k]) => t + s[k], 0)}</i></div>`; }).join('')}</div>
+      ${[...PALIERS.filter(p => !ed.legende || p.id === 'ultime').map(p => [p, noteEd(p.id)]), ...(ed.legende ? [] : [[PALIER.ultime, NOTE_MAX, true]])].map(([p, n, max]) => {
+        const s = brut99(cj, n), perte = perteStats(s);
+        return `<div class="pt-l t-${p.id}${p.id === ed.palier && !max ? ' on' : ''}${max ? ' pt-max' : ''}" role="row"><span>${ed.legende ? 'Légende' : p.nom} ${n}${max ? '<small>max</small>' : ''}</span>${st.map(([k]) => `<i${s[k] > 99 ? ' class="au-dela"' : ''}>${s[k]}</i>`).join('')}<i>${st.reduce((t, [k]) => t + s[k], 0)}${perte ? `<em class="perte">−${perte}</em>` : ''}</i></div>`; }).join('')}</div>
+    ${(p99 => p99 ? `<p class="sub petit warn">À ${ed.legende ? NOTE_LEGENDE : NOTE_MAX}, <b>${p99} point${p99 > 1 ? 's' : ''}</b> dépasse${p99 > 1 ? 'nt' : ''} 99 (en rouge) : le jeu bloque chaque stat à 99, ces points sont perdus. Baisse les stats en rouge et monte les autres pour les garder.</p>` : '')(perteStats(brut99(cj, ed.legende ? NOTE_LEGENDE : NOTE_MAX)))}
     <p class="sub petit">${ed.stats ? 'Réglées à la main.' : 'Par défaut, tirées des stats du site.'} Change les stats à un palier : les autres paliers suivent en proportion
       (une stat qui vaut 25 % du total le vaut à tous les paliers). Poids du poste ${poste || 'non défini'} : ${st.map(([k, l]) => `${l} ${Math.round(POIDS[poste || 'JDC'][k] * 100)} %`).join(' · ')}</p>`;
   $('#titre-photo').textContent = `Photo ${R_LABEL[ed.palier]}`;
@@ -463,6 +475,14 @@ function statsPalier(p) {
   const f = moyenneExacte(noteEd(p)) / moyenneExacte(noteEd(ed.palier));
   return Object.fromEntries(statsDu(posteEd()).map(([k]) => [k, borne(ed.vals[k] * f, 1, 99)]));
 }
+// les stats à la note n sans le blocage à 99 (l'outil montre la vraie valeur), d'après la forme de la carte telle qu'elle est réglée,
+// recentrée sur tout le catalogue comme dans le jeu (equilibrerEcarts) : les mêmes chiffres que la liste
+function carteJeu() {
+  const perso = {...persoCourant()}, e = entree();
+  if (e) perso[ed.id] = e; else delete perso[ed.id];
+  return fusionner(SITE, perso).find(x => x.id === ed.id) || carteEd();
+}
+const statsPalierBrut = n => brut99(carteJeu(), n);
 function valsVersStats() {
   const m = moyenneExacte(noteEd(ed.palier)), b = carteEd().bonus || {};
   ed.stats = Object.fromEntries(statsDu(posteEd()).map(([k]) => [k, Math.max(1, Math.round((ed.vals[k] - (b[k] || 0) * m / 40) * 10) / 10)]));

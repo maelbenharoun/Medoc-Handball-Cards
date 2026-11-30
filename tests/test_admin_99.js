@@ -1,0 +1,41 @@
+// Outil admin (demande de Maël, 30 nov. 2026) : les stats au-delà de 99 et les points perdus à la note maximale, pour qu'il rééquilibre
+// les cartes à la main. Rien ne change dans le jeu.   node tests/test_admin_99.js [dossier des captures]
+const {chromium} = require('playwright');
+const FS = require('./fauxsupabase');
+const {rpc, lignesCatalogue, servir, verifs} = require('./base');
+const {verif, bilan} = verifs();
+const SP = process.argv[2];
+
+(async () => {
+  const web = await servir(8795), sb = await FS.demarrer(), db = sb.db;
+  const q = async (sql, p = []) => (await db.query(sql, p)).rows;
+  const ad = await sb.creerUtilisateur('mael@test.fr', 'x-admin-123');
+  await q("insert into profils (user_id, pseudo, pieces, role) values ($1, 'Mael', 1000, 'admin')", [ad.id]);
+  await rpc(db, ad.id, 'admin_publier_cartes', [JSON.stringify(lignesCatalogue()), true]);
+  const b = await chromium.launch();
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SP ? 2 : 1}); await sb.brancher(ctx);
+  const p = await ctx.newPage(); const erreurs = []; p.on('pageerror', x => erreurs.push(x.message));
+  await p.goto(web.url + 'admin.html'); await p.waitForSelector('#rows .row', {timeout: 20000});
+  if (await p.$('form[data-form=admin]') || true) {
+    await p.evaluate(() => document.querySelector('[data-act=reglages]')?.click()); await p.waitForTimeout(300);
+    if (await p.$('form[data-form=admin]')) { await p.fill('form[data-form=admin] [name=email]', 'mael@test.fr'); await p.fill('form[data-form=admin] [name=mdp]', 'x-admin-123');
+      await p.click('form[data-form=admin] button[type=submit]'); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('[data-act=fermer]')?.click()); }
+  }
+  // la liste : tri par points perdus, étiquette « −N à 99 »
+  await p.click('[data-tri=perte]'); await p.waitForSelector('#rows .row');
+  const l = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].slice(0, 40).map(r => ({nom: r.querySelector(':scope > div > b').textContent, perte: +(r.querySelector('.tag.perte')?.textContent.match(/−(\d+)/)?.[1] || 0)})));
+  verif('liste triée par points perdus à 99, avec l’étiquette « −N à 99 »', l[0].perte > 0 && l.every((x, i) => !i || x.perte <= l[i - 1].perte), l.slice(0, 5));
+  if (SP) await p.screenshot({path: SP + '/admin-99-liste.png'});
+  // l'éditeur de la carte qui perd le plus : la ligne « Ultime 99 max », les stats en rouge, les points perdus
+  await p.click('#rows .row'); await p.waitForSelector('.pal-tab .pt-max');
+  const e = await p.evaluate(() => { const m = document.querySelector('.pal-tab .pt-max');
+    return {rouges: [...m.querySelectorAll('i.au-dela')].map(i => +i.textContent), perte: +(m.querySelector('.perte')?.textContent.match(/−(\d+)/)?.[1] || 0),
+      alerte: document.querySelector('#stats .warn')?.textContent || '', lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
+      deborde: document.documentElement.scrollWidth > innerWidth}; });
+  verif(`éditeur : ligne « Ultime 99 » (5 lignes), stats au-delà de 99 en rouge (${e.rouges.join(', ')}), ${e.perte} points perdus, et l’explication`,
+    e.lignes === 5 && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /dépasse/.test(e.alerte) && !e.deborde, e);
+  if (SP) { await p.evaluate(() => document.querySelector('.pal-tab').scrollIntoView({block: 'center'})); await p.screenshot({path: SP + '/admin-99-editeur.png'}); }
+  verif('aucune erreur de page', !erreurs.length, erreurs);
+  await b.close(); await web.fermer();
+  process.exit(bilan() ? 1 : 0);
+})();
