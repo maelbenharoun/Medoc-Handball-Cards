@@ -30,11 +30,15 @@ const SP = process.argv[2];
   await p.click('#rows .row'); await p.waitForSelector('.pal-tab .pt-max');
   const e = await p.evaluate(() => { const m = document.querySelector('.pal-tab .pt-max');
     return {rouges: [...m.querySelectorAll('i.au-dela')].map(i => +i.textContent), perte: +(m.querySelector('.perte')?.textContent.match(/−(\d+)/)?.[1] || 0),
-      alerte: document.querySelector('#stats .warn')?.textContent || '', lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
+      alerte: document.querySelector('#stats .warn')?.textContent || '', titre: document.querySelector('.pal-tab .pt-l.on > span')?.textContent, lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
       deborde: document.documentElement.scrollWidth > innerWidth}; });
-  verif(`éditeur : ligne « Ultime 99 » (5 lignes), stats au-delà de 99 en rouge (${e.rouges.join(', ')}), ${e.perte} points perdus, et l’explication`,
-    e.lignes === 5 && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /dépasse/.test(e.alerte) && !e.deborde, e);
+  verif(`éditeur : réglage en Ultime seulement (Ultime 90 et Ultime 99 max), stats au-delà de 99 en rouge (${e.rouges.join(', ')}), ${e.perte} points perdus, et l’explication`,
+    e.lignes === 2 && e.titre === 'Ultime 90' && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /dépasse/.test(e.alerte) && !e.deborde, e);
   if (SP) { await p.evaluate(() => document.querySelector('.pal-tab').scrollIntoView({block: 'center'})); await p.screenshot({path: SP + '/admin-99-editeur.png'}); }
+  // changer de palier (pour la photo) ne change pas le réglage des stats
+  const avant = await p.evaluate(() => document.querySelector('#stats .pts small').textContent);
+  await p.click('[data-palier=bronze]'); await p.waitForTimeout(200);
+  verif('palier Bronze choisi (photo) : les stats se règlent toujours en Ultime 90', await p.evaluate(() => document.querySelector('#stats .pts small').textContent) === avant && /Ultime 90/.test(avant), avant);
   verif('aucune erreur de page', !erreurs.length, erreurs);
   await b.close(); await web.fermer();
   process.exit(bilan() ? 1 : 0);

@@ -1177,7 +1177,7 @@ function forceEquipe(eq, tac = tactiqueActuelle()) {
     const mo = moyenneExacte(noteAuPoste(c, slot)), s = k => borne(mo * (1 + (c.ecarts?.[k] || 0) / 40), 1, 99);
     if (slot === 'GB') { arr = .30 * s('ref') + .20 * s('pla') + .15 * s('men') + .15 * s('rel') + .10 * s('phy') + .10 * s('vit'); continue; }
     att += (.25 * s('tir') + .20 * s('pas') + .15 * s('vit') + .15 * s('men') + .15 * s('phy') + .10 * s('def')) / 6;
-    def += (.25 * s('def') + .20 * s('phy') + .15 * s('men') + .15 * s('vit') + .15 * s('pas') + .10 * s('tir')) / 6;
+    def += (10 * s('def') + 7 * s('phy') + 7 * s('men') + 7 * s('vit') + 4 * s('pas') + s('tir')) / 36 / 6;   // poids égaux (30 nov. 2026), = force_equipe
     for (const k of champ) m[k] += s(k) / 6;
   }
   const coll = collectifDe(Object.values(eq)), nds = x => 50 + (x - 40) * 49 / 40;
@@ -4707,7 +4707,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=112').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=113').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

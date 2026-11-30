@@ -1689,7 +1689,10 @@ begin
       s_pas := stat_note(ne, (l.ecarts ->> 'pas')::numeric);
       s_def := stat_note(ne, (l.ecarts ->> 'def')::numeric);
       att := att + (.25 * s_tir + .20 * s_pas + .15 * s_vit + .15 * s_men + .15 * s_phy + .10 * s_def) / 6;
-      def := def + (.25 * s_def + .20 * s_phy + .15 * s_men + .15 * s_vit + .15 * s_pas + .10 * s_tir) / 6;
+      -- poids égaux (demande de Maël, 30 nov. 2026 : « un joueur 94 peut être plus fort qu'un joueur 99 ») : chaque stat compte autant dans
+      -- attaque + 0,6 × défense (4/15) ; l'attaque ne change pas, la défense = (10 DÉF + 7 PHY + 7 MEN + 7 VIT + 4 PAS + TIR) / 36
+      -- (avant : 0,25 DÉF + 0,20 PHY + 0,15 MEN + 0,15 VIT + 0,15 PAS + 0,10 TIR : un profil tireur valait plus qu'un profil rapide)
+      def := def + (10 * s_def + 7 * s_phy + 7 * s_men + 7 * s_vit + 4 * s_pas + s_tir) / 36.0 / 6;
       m_tir := m_tir + s_tir / 6; m_pas := m_pas + s_pas / 6; m_def := m_def + s_def / 6;
       m_men := m_men + s_men / 6; m_phy := m_phy + s_phy / 6; m_vit := m_vit + s_vit / 6;
       tireurs := tireurs || jsonb_build_object('n', l.nom, 'p', greatest(1, s_tir - 25));
