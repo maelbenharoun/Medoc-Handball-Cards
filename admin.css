@@ -105,9 +105,10 @@
 .editeur-staff .lab { display: block; margin: 8px 0; }
 
 /* stats au-delà de 99 (30 nov. 2026) : la vraie valeur en rouge, les points perdus dans le total, la ligne de la note maximale */
-.pt-l i.au-dela { color: #ff7a7a; font-weight: 800; }
-.pt-l .perte { display: block; font-style: normal; font-size: .68rem; color: #ff7a7a; font-weight: 800; }
+.pt-l i.au-dela { color: #ffd257; font-weight: 800; }
+.pt-l i.recoit { color: #8be38b; font-weight: 800; } .pt-l i.recoit small { display: block; font-size: .62rem; font-weight: 700; }
+.pt-l .perte { display: block; font-style: normal; font-size: .68rem; color: #ffd257; font-weight: 800; }
 .pt-l.pt-max { border-top: 1px dashed var(--line); }
 .pt-l > span small { display: block; font-size: .62rem; color: var(--muted); font-weight: 600; }
-.tag.perte { background: #3a1616; color: #ff9a9a; }
-.pal-tab + .warn { margin-top: 10px; }
+.tag.perte { background: #3b2f0c; color: #ffd257; }
+.pal-tab + .info99 { margin-top: 10px; color: #ffd257; }

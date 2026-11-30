@@ -2289,3 +2289,8 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .ech-choix { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 10px; border-radius: 14px; border: 1px solid var(--accent); background: #1d1b12; }
 .ech-choix .card { --w: 46px; box-shadow: none; flex: none; } .ech-choix > div:not(.card) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ech-choix small { color: var(--muted); font-size: .72rem; } .ech-choix .btn { flex: none; }
+
+/* choix d'un joueur : menu de tri (note générale, équipe, chaque stat du poste) */
+.tri-choix { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-weight: 700; font-size: .85rem; color: var(--muted); }
+.tri-choix select { flex: 1; min-width: 0; padding: 9px 12px; }
+.pick .tri-v { display: inline; font-size: inherit; color: var(--accent); }

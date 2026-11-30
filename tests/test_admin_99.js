@@ -23,17 +23,20 @@ const SP = process.argv[2];
   }
   // la liste : tri par points perdus, étiquette « −N à 99 »
   await p.click('[data-tri=perte]'); await p.waitForSelector('#rows .row');
-  const l = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].slice(0, 40).map(r => ({nom: r.querySelector(':scope > div > b').textContent, perte: +(r.querySelector('.tag.perte')?.textContent.match(/−(\d+)/)?.[1] || 0)})));
-  verif('liste triée par points perdus à 99, avec l’étiquette « −N à 99 »', l[0].perte > 0 && l.every((x, i) => !i || x.perte <= l[i - 1].perte), l.slice(0, 5));
+  const l = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].slice(0, 40).map(r => ({nom: r.querySelector(':scope > div > b').textContent, perte: +(r.querySelector('.tag.perte')?.textContent.match(/↻(\d+)/)?.[1] || 0)})));
+  verif('liste triée par points répartis à 99, avec l’étiquette « ↻N à 99 »', l[0].perte > 0 && l.every((x, i) => !i || x.perte <= l[i - 1].perte), l.slice(0, 5));
   if (SP) await p.screenshot({path: SP + '/admin-99-liste.png'});
   // l'éditeur de la carte qui perd le plus : la ligne « Ultime 99 max », les stats en rouge, les points perdus
   await p.click('#rows .row'); await p.waitForSelector('.pal-tab .pt-max');
   const e = await p.evaluate(() => { const m = document.querySelector('.pal-tab .pt-max');
-    return {rouges: [...m.querySelectorAll('i.au-dela')].map(i => +i.textContent), perte: +(m.querySelector('.perte')?.textContent.match(/−(\d+)/)?.[1] || 0),
-      alerte: document.querySelector('#stats .warn')?.textContent || '', titre: document.querySelector('.pal-tab .pt-l.on > span')?.textContent, lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
+    return {rouges: [...m.querySelectorAll('i.au-dela')].map(i => +i.title.match(/\d+/)[0]), bloques: [...m.querySelectorAll('i.au-dela')].map(i => i.textContent),
+      recoit: m.querySelectorAll('i.recoit').length, brut: [...m.querySelectorAll('i:not(:last-child)')].reduce((t, i) => t + (i.classList.contains('au-dela') ? +i.title.match(/\d+/)[0] : i.classList.contains('recoit') ? +i.firstChild.textContent - +i.querySelector('small').textContent.slice(1) : +i.textContent), 0), total: +m.querySelector('i:last-child').firstChild.textContent,
+      perte: +(m.querySelector('.perte')?.textContent.match(/↻(\d+)/)?.[1] || 0),
+      alerte: document.querySelector('#stats .info99')?.textContent || '', titre: document.querySelector('.pal-tab .pt-l.on > span')?.textContent, lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
       deborde: document.documentElement.scrollWidth > innerWidth}; });
-  verif(`éditeur : réglage en Ultime seulement (Ultime 90 et Ultime 99 max), stats au-delà de 99 en rouge (${e.rouges.join(', ')}), ${e.perte} points perdus, et l’explication`,
-    e.lignes === 2 && e.titre === 'Ultime 90' && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /dépasse/.test(e.alerte) && !e.deborde, e);
+  verif(`éditeur : réglage en Ultime seulement (Ultime 90 et Ultime 99 max) ; à 99, stats bloquées à 99 (avant : ${e.rouges.join(', ')}), ${e.perte} points répartis sur les autres (total ${e.total})`,
+    e.lignes === 2 && e.titre === 'Ultime 90' && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.bloques.every(x => x === '99') && e.recoit > 0
+    && Math.abs(e.total - e.brut) <= 3 && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /réparti automatiquement/.test(e.alerte) && !e.deborde, e);
   if (SP) { await p.evaluate(() => document.querySelector('.pal-tab').scrollIntoView({block: 'center'})); await p.screenshot({path: SP + '/admin-99-editeur.png'}); }
   // changer de palier (pour la photo) ne change pas le réglage des stats
   const avant = await p.evaluate(() => document.querySelector('#stats .pts small').textContent);

@@ -45,15 +45,15 @@ const STAFF = ['prepa', 'kine', 'ailiers', 'manager', 'gardiens', 'base', 'polyv
 
   // ── 2. les stats d'un joueur à chaque note : toutes les cartes, de 50 à 107 (99 + capitaine + staff)
   const notes = Array.from({length: 58}, (_, i) => 50 + i);
-  const srvStats = await q(`select c.id, n, jsonb_object_agg(k, stat_note(n, (c.ecarts ->> k)::numeric)) s
-    from cartes c, generate_series(50, 107) n, unnest($1::text[]) k group by c.id, n`, [`{${[...new Set([...C.statsDu('GB'), ...C.statsDu(null)].map(x => x[0]))].join(',')}}`]);
+  const srvStats = await q(`select c.id, n, stats_note(n, c.ecarts, case when c.poste = 'GB' then stats_gb() else stats_champ() end) s
+    from cartes c, generate_series(50, 107) n`);
   const parCle = Object.fromEntries(srvStats.map(r => [r.id + ':' + r.n, r.s]));
   const ecartsStats = [];
   for (const c of cartes) for (const n of notes) {
     const cli = C.statsAuNiveau({poste: c.poste, ecarts: c.ecarts}, n), srv = parCle[c.id + ':' + n];
     for (const k in cli) if (cli[k] !== srv[k]) ecartsStats.push({carte: c.id, note: n, stat: k, jeu: cli[k], serveur: srv[k], ecart: c.ecarts[k]});
   }
-  verif(`stats d’un joueur : ${cartes.length} cartes × ${notes.length} notes, aucune différence (statsAuNiveau / stat_note)`, !ecartsStats.length,
+  verif(`stats d’un joueur : ${cartes.length} cartes × ${notes.length} notes, aucune différence, surplus au-delà de 99 réparti (statsAuNiveau / stats_note)`, !ecartsStats.length,
     {differences: ecartsStats.length, exemples: ecartsStats.slice(0, 4)});
 
   // ── le jeu, dans le navigateur

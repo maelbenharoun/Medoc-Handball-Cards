@@ -1123,29 +1123,46 @@ function vueEquipe() {
 // seulement la meilleure carte de chaque joueur (demande de Maël, 26 nov. 2026 : proposer tous les exemplaires ne sert à rien) : la
 // liste est déjà triée de la meilleure à la moins bonne
 const unParJoueur = (c, i, l) => l.findIndex(x => x.id === c.id) === i;
+// Choix d'un joueur à un poste (titulaire ou remplaçant) : un menu trie la liste par note générale (note au poste), équipe ou une des
+// stats du poste (demande de Maël, 30 nov. 2026 ; gardé dans le téléphone, « mhc-tri-choix ») ; seule la liste est redessinée
+let triChoix = (() => { try { return localStorage.getItem('mhc-tri-choix') || 'note'; } catch (er) { return 'note'; } })();
+const familleP = poste => poste === 'GB' ? 'GB' : null;
+const statsPoste = (c, poste) => statsNote(noteAuPoste(c, poste), c.ecarts, familleP(poste));
+function candidatsPoste(poste, banc) {
+  const eq = S().equipe || {}, rp = S().remplacants || {};
+  // un même joueur ne joue qu'une fois : titulaire ailleurs (et, pour le banc, remplaçant ailleurs)
+  const pris = new Set((banc ? [...Object.values(eq), ...Object.entries(rp).filter(([k]) => k !== poste).map(([, id]) => id)]
+    : Object.entries(eq).filter(([k]) => k !== poste).map(([, id]) => id)).map(id => exParId(id)?.carte));
+  const l = EX().filter(e => !e.verrou && PAR_ID[e.carte] && !pris.has(e.carte) && peutJouer(PAR_ID[e.carte], poste))
+    .map(vue).sort((a, b) => noteAuPoste(b, poste) - noteAuPoste(a, poste)).filter(unParJoueur);   // la meilleure carte de chaque joueur
+  const note = c => noteAuPoste(c, poste), stat = statsDu(familleP(poste)).some(([k]) => k === triChoix) ? triChoix : null;
+  if (triChoix === 'equipe') l.sort((a, b) => (a.equipe || '').localeCompare(b.equipe || '', 'fr') || note(b) - note(a));
+  else if (stat) l.sort((a, b) => statsPoste(b, poste)[stat] - statsPoste(a, poste)[stat] || note(b) - note(a));
+  return {l, stat};
+}
+const menuTriChoix = poste => `<label class="tri-choix"><span>Trier par</span><select class="champ" data-tri-choix="${poste}" aria-label="Trier les joueurs">${
+  [['note', 'Note générale'], ['equipe', 'Équipe'], ...statsDu(familleP(poste)).map(([k, , nom]) => [k, nom])]
+    .map(([k, l]) => `<option value="${k}"${triChoix === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+function listeChoixHTML(poste, banc) {
+  const {l, stat} = candidatsPoste(poste, banc), lab = stat && statsDu(familleP(poste)).find(([k]) => k === stat)[1];
+  return l.length ? l.map(c => `<div class="pick-l"><button class="pick" ${banc ? 'data-banc-choix' : 'data-choix'}="${c.ex.id}" data-poste="${poste}">${carteHTML(c, {note: noteAuPoste(c, poste)})}<div><b>${esc(c.nom)}</b><small>${noteAuPoste(c, poste)} · ${R_LABEL[c.rarete]} · ${posteAffiche(c)} · ${c.equipe}${stat ? ` · <b class="tri-v">${lab} ${statsPoste(c, poste)[stat]}</b>` : ''}${horsPoste(c, poste) ? ` · hors poste −${MALUS_HORS_POSTE}` : ''}${!banc && remplacantEx(c.ex.id) ? ' · remplaçant' : ''}</small></div></button>
+      <button class="pick-f" data-voir-fiche="${c.id}" data-poste="${poste}" aria-label="Fiche de ${esc(c.nom)}"><span aria-hidden="true">⬡</span>Fiche</button></div>`).join('')
+    : banc ? `<p class="sub">Aucune carte libre pour ce poste : il faut un joueur qui n’est pas déjà dans ton équipe.</p>` : `<p class="sub">Aucune carte disponible pour ce poste. Ouvre des boosters !</p>`;
+}
 function choisir(poste) {
-  // un même joueur ne joue qu'une fois : on écarte ceux déjà alignés à un autre poste
-  const ailleurs = new Set(Object.entries(S().equipe || {}).filter(([k]) => k !== poste).map(([, id]) => exParId(id)?.carte));
-  const ok = EX().filter(e => !e.verrou && PAR_ID[e.carte] && !ailleurs.has(e.carte) && peutJouer(PAR_ID[e.carte], poste))
-    .map(vue).sort((a, b) => noteAuPoste(b, poste) - noteAuPoste(a, poste)).filter(unParJoueur);
   const exA = S().equipe?.[poste] && exParId(S().equipe[poste]), actuel = exA && PAR_ID[exA.carte] ? vue(exA) : null;
   ouvrirOverlay(`<div class="sheet"><h3>${poste === 'GB' ? 'Gardien(ne) de but' : 'Poste ' + poste}</h3>
     ${actuel ? `<div class="pick-actuel">${carteHTML(actuel, {note: noteAuPoste(actuel, poste)})}<div><small>Aligné(e)</small><b>${esc(actuel.nom)}</b></div>
       <button class="btn ghost petit" data-voir-fiche="${actuel.id}" data-poste="${poste}">Voir la fiche</button>
       ${S().capitaine === actuel.ex.id ? '<span class="cap-on">C · capitaine</span>' : `<button class="btn ghost petit" data-capitaine="${actuel.ex.id}">Nommer capitaine</button>`}</div>` : ''}
     ${(rb => `<button class="banc-lien" data-banc="${poste}"><span aria-hidden="true">🔁</span> Remplaçant : <b>${rb ? esc(rb.nom) : 'aucun'}</b><i aria-hidden="true">›</i></button>`)(remplacant(poste))}
-    <div class="picklist">${ok.length ? ok.map(c => `<div class="pick-l"><button class="pick" data-choix="${c.ex.id}" data-poste="${poste}">${carteHTML(c, {note: noteAuPoste(c, poste)})}<div><b>${esc(c.nom)}</b><small>${noteAuPoste(c, poste)} · ${R_LABEL[c.rarete]} · ${posteAffiche(c)} · ${c.equipe}${horsPoste(c, poste) ? ` · hors poste −${MALUS_HORS_POSTE}` : ''}${remplacantEx(c.ex.id) ? ' · remplaçant' : ''}</small></div></button>
-      <button class="pick-f" data-voir-fiche="${c.id}" data-poste="${poste}" aria-label="Fiche de ${esc(c.nom)}"><span aria-hidden="true">⬡</span>Fiche</button></div>`).join('')
-      : `<p class="sub">Aucune carte disponible pour ce poste. Ouvre des boosters !</p>`}</div>
+    ${menuTriChoix(poste)}
+    <div class="picklist" id="pick-liste">${listeChoixHTML(poste, false)}</div>
     <div style="display:flex;gap:10px">${S().equipe?.[poste] ? `<button class="btn ghost" style="flex:1" data-act="retirer" data-poste="${poste}">Retirer</button>` : ''}
     <button class="btn" style="flex:1" data-act="fermer">Fermer</button></div></div>`);
 }
 // le remplaçant d'un poste : un joueur qui n'est ni titulaire ni remplaçant ailleurs, qui peut jouer à ce poste
 function choisirBanc(poste) {
-  const eq = S().equipe || {}, rp = S().remplacants || {};
-  const pris = new Set([...Object.values(eq), ...Object.entries(rp).filter(([k]) => k !== poste).map(([, id]) => id)].map(id => exParId(id)?.carte));
-  const ok = EX().filter(e => !e.verrou && PAR_ID[e.carte] && !pris.has(e.carte) && peutJouer(PAR_ID[e.carte], poste))
-    .map(vue).sort((a, b) => noteAuPoste(b, poste) - noteAuPoste(a, poste)).filter(unParJoueur);
   const actuel = remplacant(poste), tit = aligne(poste), nomP = poste === 'GB' ? 'gardien(ne)' : 'poste ' + poste;
   ouvrirOverlay(`<div class="sheet"><h3>Remplaçant · ${nomP}</h3>
     <p class="sub petit">Il entre pendant les matchs (bouton « Banc ») quand ton titulaire fatigue ou pour changer de jeu. Il ne compte pas dans la note d’équipe.</p>
@@ -1153,9 +1170,8 @@ function choisirBanc(poste) {
       <button class="btn ghost petit" data-voir-fiche="${actuel.id}" data-poste="${poste}">Voir la fiche</button>
       ${tit ? `<button class="btn ghost petit" data-banc-titulaire="${poste}">⇄ Titulaire</button>` : ''}</div>` : ''}
     ${tit ? `<p class="sub petit">Titulaire : <b>${esc(tit.nom)}</b> (${noteAuPoste(tit, poste)})</p>` : ''}
-    <div class="picklist">${ok.length ? ok.map(c => `<div class="pick-l"><button class="pick" data-banc-choix="${c.ex.id}" data-poste="${poste}">${carteHTML(c, {note: noteAuPoste(c, poste)})}<div><b>${esc(c.nom)}</b><small>${noteAuPoste(c, poste)} · ${R_LABEL[c.rarete]} · ${posteAffiche(c)} · ${c.equipe}${horsPoste(c, poste) ? ` · hors poste −${MALUS_HORS_POSTE}` : ''}</small></div></button>
-      <button class="pick-f" data-voir-fiche="${c.id}" data-poste="${poste}" aria-label="Fiche de ${esc(c.nom)}"><span aria-hidden="true">⬡</span>Fiche</button></div>`).join('')
-      : `<p class="sub">Aucune carte libre pour ce poste : il faut un joueur qui n’est pas déjà dans ton équipe.</p>`}</div>
+    ${menuTriChoix(poste)}
+    <div class="picklist" id="pick-liste" data-banc-liste>${listeChoixHTML(poste, true)}</div>
     <div style="display:flex;gap:10px">${actuel ? `<button class="btn ghost" style="flex:1" data-banc-retirer="${poste}">Retirer du banc</button>` : ''}
     <button class="btn" style="flex:1" data-act="fermer">Fermer</button></div></div>`);
 }
@@ -1174,7 +1190,7 @@ function forceEquipe(eq, tac = tactiqueActuelle()) {
   const champ = ['tir', 'pas', 'def', 'men', 'phy', 'vit'], m = Object.fromEntries(champ.map(k => [k, 0]));
   let att = 0, def = 0, arr = 0;
   for (const [slot, c] of Object.entries(eq)) {
-    const mo = moyenneExacte(noteAuPoste(c, slot)), s = k => borne(mo * (1 + (c.ecarts?.[k] || 0) / 40), 1, 99);
+    const st = statsNote(noteAuPoste(c, slot), c.ecarts, slot === 'GB' ? 'GB' : null), s = k => st[k];   // surplus au-delà de 99 réparti, = force_equipe
     if (slot === 'GB') { arr = .30 * s('ref') + .20 * s('pla') + .15 * s('men') + .15 * s('rel') + .10 * s('phy') + .10 * s('vit'); continue; }
     att += (.25 * s('tir') + .20 * s('pas') + .15 * s('vit') + .15 * s('men') + .15 * s('phy') + .10 * s('def')) / 6;
     def += (10 * s('def') + 7 * s('phy') + 7 * s('men') + 7 * s('vit') + 4 * s('pas') + s('tir')) / 36 / 6;   // poids égaux (30 nov. 2026), = force_equipe
@@ -4396,6 +4412,10 @@ document.addEventListener('submit', e => {
 // annonce : recherche du joueur voulu ; pari : mise et gain possible
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.triChoix !== undefined) {   // tri du choix d'un joueur : seule la liste est redessinée
+    triChoix = t.value; try { localStorage.setItem('mhc-tri-choix', triChoix); } catch (er) {}
+    const l = $('#pick-liste'); if (l) l.innerHTML = listeChoixHTML(t.dataset.triChoix, l.hasAttribute('data-banc-liste')); return;
+  }
   if (t.dataset.clubRecherche !== undefined) {   // recherche d'un club : la liste se recharge, le champ garde le clavier
     SOC.rechClub = t.value; clearTimeout(SOC.tRech);
     SOC.tRech = setTimeout(() => Compte.monClub(SOC.rechClub).then(d => { SOC.clubs = d; route(true);
@@ -4707,7 +4727,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=113').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=114').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

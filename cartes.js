@@ -158,10 +158,21 @@ function ficheHTML(fi) {
 const moyenneExacte = note => 40 + (note - 50) * 40 / 49;
 const moyenneStats = note => Math.round(moyenneExacte(note));
 // Les 6 stats d'un joueur à une note : la moyenne × (1 + écart / 40), de 1 à 99 (la forme reste proportionnelle à chaque palier)
-function statsAuNiveau(c, note) {
-  const m = moyenneExacte(note);
-  return Object.fromEntries(statsDu(c.poste).map(([k]) => [k, borne(m * (1 + (c.ecarts?.[k] || 0) / 40), 1, 99)]));
+// Les 6 stats à une note. Une stat qui dépasserait 99 est bloquée à 99 et ce qui dépasse est réparti sur les autres, en proportion de
+// leur valeur (demande de Maël, 30 nov. 2026 : avant, ces points étaient perdus et un 94 pouvait valoir plus qu'un 99) : à note égale,
+// toujours le même total. stats_note dans schema.sql fait exactement le même calcul (tests/test_parite.js) : ne pas changer l'un sans l'autre.
+function statsNote(note, ecarts, poste) {
+  const ks = statsDu(poste).map(([k]) => k), m = 40 + (note - 50) * 40 / 49;
+  const s = ks.map(k => m * (1 + (ecarts?.[k] || 0) / 40));
+  for (let it = 0; it < 6; it++) {
+    let exc = 0, libre = 0;
+    for (const v of s) { if (v > 99) exc += v - 99; else if (v < 99) libre += v; }
+    if (exc <= 0 || libre <= 0) break;
+    for (let i = 0; i < s.length; i++) { if (s[i] > 99) s[i] = 99; else if (s[i] < 99) s[i] = s[i] + exc * s[i] / libre; }
+  }
+  return Object.fromEntries(ks.map((k, i) => [k, Math.max(1, Math.min(99, Math.floor(s[i] + .5)))]));
 }
+function statsAuNiveau(c, note) { return statsNote(note, c.ecarts, c.poste); }
 // Équipes (demande de Maël, 21 nov. 2026) : un joueur peut en avoir 2 (equipes, la première = la principale, aussi dans equipe) ;
 // une légende fait partie de toutes les équipes. Réglages de l'outil : equipes (sinon equipe, sinon celle du site)
 function equipesCarte(p, c0) {

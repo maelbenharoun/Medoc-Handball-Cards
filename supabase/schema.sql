@@ -143,6 +143,25 @@ $$;
 create or replace function stat_note(p_note numeric, p_ecart numeric) returns int language sql immutable as $$
   select greatest(1, least(99, round((40 + (p_note - 50) * 40 / 49.0) * (1 + coalesce(p_ecart, 0) / 40.0))))::int
 $$;
+-- Les 6 stats d'une carte à une note (p_ks : la famille, champ ou gardien) : une stat qui dépasserait 99 est bloquée à 99 et ce qui dépasse
+-- est réparti sur les autres, en proportion de leur valeur (demande de Maël, 30 nov. 2026 : ces points étaient perdus, un 94 pouvait valoir
+-- plus qu'un 99) ; à note égale, toujours le même total. Calcul en double précision, arrondi floor(x + 0,5) : exactement statsNote de
+-- cartes.js (tests/test_parite.js).
+create or replace function stats_note(p_note numeric, p_ecarts jsonb, p_ks text[]) returns jsonb language plpgsql immutable as $$
+declare m float8 := 40 + (p_note::float8 - 50) * 40 / 49; s float8[]; i int; it int; exc float8; libre float8; r jsonb := '{}'; n int := cardinality(p_ks);
+begin
+  s := array(select m * (1 + coalesce((p_ecarts ->> k)::float8, 0) / 40) from unnest(p_ks) with ordinality u(k, o) order by o);
+  for it in 1 .. 6 loop
+    exc := 0; libre := 0;
+    for i in 1 .. n loop if s[i] > 99 then exc := exc + (s[i] - 99); elsif s[i] < 99 then libre := libre + s[i]; end if; end loop;
+    exit when exc <= 0 or libre <= 0;
+    for i in 1 .. n loop if s[i] > 99 then s[i] := 99; elsif s[i] < 99 then s[i] := s[i] + exc * s[i] / libre; end if; end loop;
+  end loop;
+  for i in 1 .. n loop r := r || jsonb_build_object(p_ks[i], greatest(1, least(99, floor(s[i] + 0.5)))::int); end loop;
+  return r;
+end $$;
+create or replace function stats_champ() returns text[] language sql immutable as $$ select array['tir', 'pas', 'def', 'men', 'phy', 'vit'] $$;
+create or replace function stats_gb() returns text[] language sql immutable as $$ select array['ref', 'pla', 'rel', 'men', 'phy', 'vit'] $$;
 -- et l'inverse : une moyenne de stats ramenée sur l'échelle des notes (pour comparer à une équipe de l'ordinateur)
 create or replace function note_depuis_stat(p_stat numeric) returns numeric language sql immutable as $$
   select 50 + (p_stat - 40) * 49 / 40.0
@@ -1649,7 +1668,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare l record; att numeric := 0; def numeric := 0; arr numeric := 0; notes numeric := 0; n int := 0;
   tireurs jsonb := '[]'; joueurs jsonb := '{}'; eqs jsonb := '{}'; maxi int; coll int; moy jsonb; b_att numeric; b_def numeric;
   m_tir numeric := 0; m_pas numeric := 0; m_def numeric := 0; m_men numeric := 0; m_phy numeric := 0; m_vit numeric := 0;
-  s_tir numeric; s_pas numeric; s_vit numeric; s_def numeric; s_phy numeric; s_men numeric; s_ref numeric; s_pla numeric; s_rel numeric; ne int;
+  s_tir numeric; s_pas numeric; s_vit numeric; s_def numeric; s_phy numeric; s_men numeric; s_ref numeric; s_pla numeric; s_rel numeric; ne int; ss jsonb;
   proprio uuid; cap uuid; st text; sv int := 0; nts jsonb := '{}'; nleg_m int := 0; nleg_f int := 0; nleg_x int := 0; t text;
 begin
   -- l'équipe d'un joueur : son capitaine et son staff comptent
@@ -1672,22 +1691,17 @@ begin
       if l.genre = 'M' then nleg_m := nleg_m + 1; elsif l.genre = 'F' then nleg_f := nleg_f + 1; else nleg_x := nleg_x + 1; end if;
     else foreach t in array equipes_de(l.equipe, l.equipes) loop eqs := jsonb_set(eqs, array[t], to_jsonb(coalesce((eqs ->> t)::int, 0) + 1)); end loop;
     end if;
-    s_men := stat_note(ne, (l.ecarts ->> 'men')::numeric);
-    s_phy := stat_note(ne, (l.ecarts ->> 'phy')::numeric);
-    s_vit := stat_note(ne, (l.ecarts ->> 'vit')::numeric);
+    ss := stats_note(ne, l.ecarts, case when l.slot = 'GB' then stats_gb() else stats_champ() end);   -- le surplus au-delà de 99 réparti
+    s_men := (ss ->> 'men')::int; s_phy := (ss ->> 'phy')::int; s_vit := (ss ->> 'vit')::int;
     -- chaque stat compte en attaque ET en défense (demande de Maël, 20 nov. 2026 : avant, l'attaque ne venait que de TIR, PAS,
     -- VIT et la défense que de DÉF, PHY, MEN ; un joueur au profil extrême valait bien plus qu'un autre de même note). Les stats
     -- « d'attaque » pèsent un peu plus en attaque, celles « de défense » un peu plus en défense ; sur attaque + défense, chaque stat
     -- pèse presque autant (0,30 à 0,35) : à note égale, les joueurs se valent beaucoup plus (écart entre cartes divisé par 2 à 4)
     if l.slot = 'GB' then
-      s_ref := stat_note(ne, (l.ecarts ->> 'ref')::numeric);
-      s_pla := stat_note(ne, (l.ecarts ->> 'pla')::numeric);
-      s_rel := stat_note(ne, (l.ecarts ->> 'rel')::numeric);
+      s_ref := (ss ->> 'ref')::int; s_pla := (ss ->> 'pla')::int; s_rel := (ss ->> 'rel')::int;
       arr := .30 * s_ref + .20 * s_pla + .15 * s_men + .15 * s_rel + .10 * s_phy + .10 * s_vit;
     else
-      s_tir := stat_note(ne, (l.ecarts ->> 'tir')::numeric);
-      s_pas := stat_note(ne, (l.ecarts ->> 'pas')::numeric);
-      s_def := stat_note(ne, (l.ecarts ->> 'def')::numeric);
+      s_tir := (ss ->> 'tir')::int; s_pas := (ss ->> 'pas')::int; s_def := (ss ->> 'def')::int;
       att := att + (.25 * s_tir + .20 * s_pas + .15 * s_vit + .15 * s_men + .15 * s_phy + .10 * s_def) / 6;
       -- poids égaux (demande de Maël, 30 nov. 2026 : « un joueur 94 peut être plus fort qu'un joueur 99 ») : chaque stat compte autant dans
       -- attaque + 0,6 × défense (4/15) ; l'attaque ne change pas, la défense = (10 DÉF + 7 PHY + 7 MEN + 7 VIT + 4 PAS + TIR) / 36
@@ -1934,8 +1948,8 @@ create or replace function match_tab_candidats(e jsonb) returns jsonb language p
 declare j jsonb; nb numeric := coalesce((e #>> '{b,note}')::numeric, ((e #>> '{b,att}')::numeric + (e #>> '{b,def}')::numeric) / 2, 75);
 begin
   select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'nom', c.nom, 'poste', s.poste, 'titulaire', s.tit,
-      'tir', stat_note(x.note, (c.ecarts ->> 'tir')::numeric),
-      'gb', case when 'GB' = any(c.postes) then round((stat_note(x.note, (c.ecarts ->> 'men')::numeric) + stat_note(x.note, (c.ecarts ->> 'ref')::numeric)) / 2.0) end)
+      'tir', (stats_note(x.note, c.ecarts, stats_champ()) ->> 'tir')::int,
+      'gb', case when 'GB' = any(c.postes) then round(((stats_note(x.note, c.ecarts, stats_gb()) ->> 'men')::int + (stats_note(x.note, c.ecarts, stats_gb()) ->> 'ref')::int) / 2.0) end)
     order by s.tit desc, s.ord), '[]') into j
   from (select q.value id, q.key poste, true tit, array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], q.key) ord from jsonb_each_text(coalesce(e -> 'a' -> 'equipe', '{}')) q
         union all select q.value, q.key, false, 7 + array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], q.key) from jsonb_each_text(coalesce(e -> 'a' -> 'banc', '{}')) q) s
@@ -2808,8 +2822,8 @@ end $$;
 -- gardien ; une équipe de l'ordinateur (sans exemplaires) tire et garde à sa note (stat moyenne à cette note)
 create or replace function sept_stat(eq jsonb, p_poste text, p_gardien boolean) returns numeric language sql stable security definer set search_path = public as $$
   select coalesce(
-    (select case when p_gardien then (stat_note(x.note, (c.ecarts ->> 'men')::numeric) + stat_note(x.note, (c.ecarts ->> 'ref')::numeric)) / 2.0
-       else stat_note(x.note, (c.ecarts ->> 'tir')::numeric) end
+    (select case when p_gardien then ((stats_note(x.note, c.ecarts, stats_gb()) ->> 'men')::int + (stats_note(x.note, c.ecarts, stats_gb()) ->> 'ref')::int) / 2.0
+       else (stats_note(x.note, c.ecarts, stats_champ()) ->> 'tir')::int end
      from exemplaires x join cartes c on c.id = x.carte_id where x.id::text = eq -> 'equipe' ->> p_poste),
     stat_note(coalesce((eq ->> 'note')::numeric, ((eq ->> 'att')::numeric + (eq ->> 'def')::numeric) / 2, 75), 0))
 $$;
