@@ -11,7 +11,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = '31';
 const DOSSIER = new URL('./modeles/', import.meta.url);
-const fichier = f => new URL(f + '?v=' + V, DOSSIER).href;
+const fichier = f => new URL(f + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href;   // duel-test.html : adresses sans « ?v= »
 let A = null;            // fonctions du jeu (app.js) : MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte
 export function init(api) { A = api; }
 
@@ -22,7 +22,7 @@ function charger() {
   return ressources ||= (async () => {
     const tl = new THREE.TextureLoader();
     const tex = (f, couleur = true) => tl.loadAsync(fichier(f)).then(t => { if (couleur) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
-    const [g, tete, teteN, corpsN, corpsNgb, ...kits] = await Promise.all([new GLTFLoader().loadAsync(fichier('joueur.glb')),
+    const [g, tete, teteN, corpsN, corpsNgb, ...kits] = await Promise.all([globalThis.MHC_MODELE ? new GLTFLoader().parseAsync(globalThis.MHC_MODELE, '') : new GLTFLoader().loadAsync(fichier('joueur.glb')),   // MHC_MODELE : duel-test.html
       tex('tete.jpg'), tex('tete-n.jpg', false), tex('corps-n.jpg', false), tex('corps-n-gb.jpg', false), ...KITS.map(k => tex(`corps-${k}.jpg`))]);
     const matTete = new THREE.MeshStandardMaterial({map: tete, normalMap: teteN, roughness: .62});
     const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: k.startsWith('gb') ? corpsNgb : corpsN, roughness: .86})]));

@@ -1,0 +1,151 @@
+<meta charset="utf-8">
+<title>Duel 1 contre 1 (test)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0b0d10">
+<!-- Version de test du duel (demande de Maël, 30 nov. 2026) : le duel seul, sans compte ni serveur, pour l'essayer sur un téléphone
+     sans rien pousser sur main. Mêmes fichiers que le jeu (duel.js, jeux3d.js, cartes.js, style.css) ; catalogue de data/cartes.json
+     (formes par défaut : les réglages de l'outil sont sur le serveur). Des curseurs règlent les 6 stats pour sentir leur effet. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* une colonne de réglages, puis le jeu en plein écran ; couleurs et boutons du jeu (style.css) */
+  :root { color-scheme: dark; --dt-fond: #0b0d10; --dt-carte: #14171c; --dt-trait: #262a31; --dt-encre: #f2f3f5; --dt-doux: #8b919b; --dt-or: #ffd257; --dt-eau: #46b8c6; }
+  html, body { height: 100%; }
+  body { background: var(--dt-fond); color: var(--dt-encre); }
+  .dt { max-width: 560px; margin: 0 auto; padding-block: 22px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+  .dt h1 { margin: 0; font-size: 1.9rem; font-weight: 900; letter-spacing: -.02em; text-wrap: balance; }
+  .dt h1 em { font-style: normal; font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; padding: 3px 9px; border-radius: 99px; background: var(--dt-or); color: #1a1405; vertical-align: middle; margin-left: 6px; }
+  .dt p { margin: 0; color: var(--dt-doux); line-height: 1.5; font-size: .92rem; }
+  .dt h2 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; }
+  .dt-bloc { background: var(--dt-carte); border: 1px solid var(--dt-trait); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+  .dt label { display: grid; gap: 5px; font-size: .78rem; font-weight: 700; color: var(--dt-doux); text-transform: uppercase; letter-spacing: .04em; }
+  .dt select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--dt-trait); background: var(--dt-fond); color: var(--dt-encre); font: 600 1rem var(--f, system-ui); }
+  .dt input[type=range] { width: 100%; accent-color: var(--dt-or); min-width: 0; }
+  .dt select:focus-visible, .dt input:focus-visible, .dt button:focus-visible { outline: 2px solid var(--dt-or); outline-offset: 2px; }
+  .dt-note { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+  .dt-note b { font: 700 1.9rem "Barlow Condensed", system-ui, sans-serif; color: var(--dt-or); min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .dt-stats { display: grid; gap: 8px; }
+  .dt-stat { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 10px; align-items: center; }
+  .dt-stat b { font: 700 1.15rem "Barlow Condensed", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .dt-stat small { grid-column: 2; color: var(--dt-doux); font-size: .74rem; }
+  .dt-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .dt-ligne button { background: none; border: 0; color: var(--dt-eau); font: 700 .82rem var(--f, system-ui); padding: 4px 0; cursor: pointer; }
+  .dt ol { margin: 0; padding-left: 20px; color: var(--dt-doux); font-size: .88rem; line-height: 1.45; display: grid; gap: 6px; }
+  .dt ol b { color: var(--dt-encre); }
+  #dt-msg { color: #ff9b8f; }
+</style>
+
+<main class="dt">
+  <div>
+    <h1>Duel 1 contre 1 <em>Test</em></h1>
+    <p>Le duel seul, sans compte : rien n’est enregistré, rien n’est gagné. Choisis un joueur, règle sa note ou ses stats, et joue 5 attaques chacun contre l’ordinateur.</p>
+  </div>
+
+  <section class="dt-bloc" aria-label="Ton joueur">
+    <label for="dt-joueur">Ton joueur<select id="dt-joueur"></select></label>
+    <label for="dt-note">Note de la carte
+      <span class="dt-note"><input type="range" id="dt-note" min="50" max="99" step="1" value="75"><b id="dt-note-v">75</b></span></label>
+    <div>
+      <div class="dt-ligne"><h2>Ses 6 stats</h2><button type="button" id="dt-raz">Revenir à la carte</button></div>
+      <div class="dt-stats" id="dt-stats"></div>
+    </div>
+  </section>
+
+  <section class="dt-bloc" aria-label="L’adversaire">
+    <label for="dt-adv">L’adversaire (joueur et gardien)
+      <select id="dt-adv"><option value="-15">Bien plus faible (−15)</option><option value="-5">Un peu plus faible (−5)</option><option value="0" selected>Même note</option>
+        <option value="5">Un peu plus fort (+5)</option><option value="15">Bien plus fort (+15)</option></select></label>
+    <button type="button" class="btn gold large" id="dt-jouer">Jouer le duel</button>
+    <p id="dt-msg" hidden></p>
+  </section>
+
+  <section>
+    <h2>Comment jouer</h2>
+    <ol>
+      <li><b>Joystick</b> (pouce gauche, où tu veux sur l’écran) : tu cours. Change d’appui pour prendre le défenseur à contre-pied.</li>
+      <li><b>Maintiens SAUT</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
+      <li><b>En l’air</b>, le joystick vise (tout en bas : tir à rebond) et <b>TIR</b> déclenche. Anneau doré au sommet du saut : tir parfait.</li>
+      <li>Zone interdite au sol : saute par-dessus et tire avant de retomber. Collé trop longtemps au défenseur : neutralisé. 14 secondes par attaque.</li>
+      <li><b>En défense</b> : reste entre lui et le but, saute bras levés pour contrer.</li>
+    </ol>
+    <p style="margin-top:10px">Sur PC : flèches ou ZQSD, et la barre d’espace.</p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<!-- le modèle 3D en texte (joueur.glb ne peut pas être publié tel quel avec la page) ; absent : jeux3d.js charge modeles/joueur.glb -->
+<script src="modeles/joueur-glb.js"></script>
+<script src="cartes.js"></script>
+<script src="sons.js"></script>
+<script src="duel.js"></script>
+<script>
+'use strict';
+window.MHC_SANS_VERSION = true;   // les fichiers de modeles/ sont demandés sans « ?v= »
+const $ = s => document.querySelector(s);
+const STATS = [['vit', 'VIT', 'course et démarrage'], ['phy', 'PHY', 'hauteur du saut, tenir au contact'], ['tir', 'TIR', 'vitesse du ballon'],
+  ['pas', 'PAS', 'précision du tir'], ['men', 'MEN', 'largeur du « tir parfait »'], ['def', 'DÉF', 'contre, réaction, neutralisation']];
+const lire = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
+const garder = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+let CARTES = [], stats = {}, regle = false;   // regle : stats réglées à la main (les curseurs ne suivent plus la carte)
+const carte = () => CARTES.find(c => c.id === $('#dt-joueur').value) || CARTES.find(c => !c.estGB);
+const note = () => +$('#dt-note').value;
+const prenom = c => c.nom.split(' ')[0];
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function majStats(depuisCarte) {
+  if (depuisCarte) { stats = {...statsCarte(carte(), note())}; regle = false; }
+  $('#dt-note-v').textContent = note();
+  $('#dt-stats').innerHTML = STATS.map(([k, n, t]) => `<div class="dt-stat"><b>${n} <span id="dt-v-${k}">${stats[k]}</span></b>
+    <input type="range" id="dt-s-${k}" data-stat="${k}" min="25" max="99" value="${stats[k]}" aria-label="${n} : ${t}"><small>${t}</small></div>`).join('');
+  $('#dt-raz').hidden = !regle;
+}
+$('#dt-stats').addEventListener('input', e => { const k = e.target.dataset.stat; if (!k) return; stats[k] = +e.target.value; regle = true; $('#dt-v-' + k).textContent = stats[k]; $('#dt-raz').hidden = false; });
+$('#dt-joueur').addEventListener('change', () => { garder('mhc-duel-test', $('#dt-joueur').value); majStats(true); });
+$('#dt-note').addEventListener('input', () => { garder('mhc-duel-test-note', note()); majStats(true); });
+$('#dt-raz').addEventListener('click', () => majStats(true));
+
+fetch('data/cartes.json').then(r => r.json()).then(d => {
+  CARTES = fusionner(d.cartes || d, {}).filter(c => !c.legende);
+  const champ = CARTES.filter(c => !c.estGB).sort((a, b) => (a.equipe || '').localeCompare(b.equipe || '') || a.nom.localeCompare(b.nom, 'fr'));
+  const equipes = [...new Set(champ.map(c => c.equipe))];
+  $('#dt-joueur').innerHTML = equipes.map(eq => `<optgroup label="${eq}">${champ.filter(c => c.equipe === eq).map(c => `<option value="${c.id}">${c.nom}</option>`).join('')}</optgroup>`).join('');
+  const choix = lire('mhc-duel-test', ''); if (champ.some(c => c.id === choix)) $('#dt-joueur').value = choix;
+  $('#dt-note').value = Math.max(50, Math.min(99, +lire('mhc-duel-test-note', 75) || 75));
+  majStats(true);
+}).catch(() => { $('#dt-msg').textContent = 'Impossible de charger les joueurs : recharge la page.'; $('#dt-msg').hidden = false; });
+
+// ── le jeu : le même écran que dans Médoc Hand Cards (ouvrirDuel d'app.js), sans compte ──
+const MJ = {};
+const vibrer = v => { try { navigator.vibrate?.(v); } catch (e) {} };
+const miniAide = t => { if (MJ.el) MJ.el.querySelector('.j7-aide').textContent = t; };
+let J3 = null;
+const jeux3d = () => J3 ||= import('./jeux3d.js').then(m => { m.init({MJ, miniAide, fermerMini, toast, vibrer, moinsAnim: () => false, son: n => Son.jouer(n), PARAMS: {}}); return m; }).catch(e => { J3 = null; throw e; });
+function fermerMini() {
+  (MJ.timers || []).forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {});
+  MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); try { Son.discret(false); } catch (e) {}
+}
+function config() {
+  const moi = carte(), n = note(), nAdv = Math.max(50, Math.min(99, n + +$('#dt-adv').value));
+  const hasard = t => t[Math.floor(Math.random() * t.length)], sGb = x => ({ref: x, pla: x, rel: x, men: x, phy: x, vit: x});
+  const adv = hasard(CARTES.filter(c => !c.estGB && prenom(c) !== prenom(moi))), gbs = CARTES.filter(c => c.estGB), gb = hasard(gbs), advGb = hasard(gbs.filter(c => c !== gb));
+  return {manches: 5, moi: {nom: prenom(moi), s: {...stats}}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? statsCarte(gb, n) : sGb(n)},
+    adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, nAdv) : sGb(nAdv)}, advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, nAdv) : sGb(nAdv)}};
+}
+$('#dt-jouer').addEventListener('click', () => {
+  if (!CARTES.length || MJ.el) return;
+  const cfg = config(), el = document.createElement('div');
+  el.className = 'j7 mj mj-duel';
+  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>SAUT</span></button></div></div>
+    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+  document.body.appendChild(el); document.body.classList.add('avec-intro');
+  try { Son.discret(true); Son.theme('minijeux'); } catch (e) {}
+  Object.assign(MJ, {el, jeu: 'duel', demo: true, timers: [], raf: 0, toucher: null});
+  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
+  jeux3d().then(m => { if (MJ.el === el) m.duel(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le terrain : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
+});
+</script>
