@@ -1150,3 +1150,171 @@ export async function duel(sc, cfg) {
   };
   MJ.raf = requestAnimationFrame(boucle);
 }
+
+// ── 6. Le match 7 contre 7 (demande de Maël, 30 nov. 2026 : « un vrai match, comme un FIFA du handball »). Règles et physique :
+// match7.js (Match7) ; ici, les commandes et l'affichage. Mon équipe (0, en blanc) attaque vers le haut de l'écran (but z = 0),
+// caméra haute derrière le ballon. Joystick : le joueur que je dirige (anneau doré : le porteur en attaque, le défenseur le plus
+// proche en défense). Bouton A : saut chargé puis tir (attaque), contre (défense). Bouton B : passe vers le coéquipier dans la
+// direction du joystick (anneau blanc), ou changer de défenseur. cfg = {equipes: [moi, adversaire], noms: [..], duree}.
+export async function match7(sc, cfg) {
+  const {MJ, miniAide, fermerMini, vibrer, son} = A, M = Match7, D = Duel;   // match7.js et duel.js, chargés par la page
+  const z = sc.querySelector('.t3'), S = await salle(z); if (!S) return;
+  const el = MJ.el, q = s => z.querySelector(s), score = el.querySelector('.j7-score'), box = el.querySelector('.j7-resultat'), bas = el.querySelector('.j7-bas');
+  const joyEl = q('.du-joy'), bA = q('.du-btn'), bB = q('.du-btn2'), vis = q('.du-vis'), temps = q('.du-temps i'), accro = q('.du-accro i');
+  S.cam.fov = 58; S.cam.updateProjectionMatrix();
+  // commandes : joystick (hors des boutons), boutons A et B, clavier (flèches ou ZQSD, espace = A, Maj ou E = B)
+  const C = {mx: 0, mz: 0, a: false, b: false}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
+  const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+  z.addEventListener('pointerdown', e => {
+    const bt = e.target.closest('.du-btn, .du-btn2');
+    if (bt) { C[bt === bA ? 'a' : 'b'] = true; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    if (joy.id !== null) return;
+    const p = local(e); joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
+    joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.classList.add('on'); joyEl.firstElementChild.style.transform = '';
+  });
+  z.addEventListener('pointermove', e => {
+    if (e.pointerId !== joy.id) return;
+    const p = local(e); let dx = (p.x - joy.x0) / RJ, dy = (p.y - joy.y0) / RJ; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; }
+    C.mx = dx; C.mz = dy; joyEl.firstElementChild.style.transform = `translate(${dx * RJ}px, ${dy * RJ}px)`;
+  });
+  const lache = e => {
+    for (const [bt, k] of [[bA, 'a'], [bB, 'b']]) if (e.target === bt || bt.contains(e.target) || bt.hasPointerCapture?.(e.pointerId)) { C[k] = false; bt.classList.remove('on'); }
+    if (e.pointerId === joy.id) { joy.id = null; C.mx = C.mz = 0; joyEl.classList.remove('on'); }
+  };
+  z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
+  const clavier = e => {
+    if (MJ.el !== el) { removeEventListener('keydown', clavier); removeEventListener('keyup', clavier); return; }
+    const k = e.key.toLowerCase(), enfonce = e.type === 'keydown';
+    if (k === ' ') { C.a = enfonce; bA.classList.toggle('on', enfonce); e.preventDefault(); return; }
+    if (k === 'shift' || k === 'e' || k === 'enter') { C.b = enfonce; bB.classList.toggle('on', enfonce); e.preventDefault(); return; }
+    if (!['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'z', 'q', 's', 'd', 'w', 'a'].includes(k)) return;
+    enfonce ? touches.add(k) : touches.delete(k); e.preventDefault();
+    const t = (...l) => l.some(x => touches.has(x)) ? 1 : 0;
+    C.mx = t('arrowright', 'd') - t('arrowleft', 'q', 'a'); C.mz = t('arrowdown', 's') - t('arrowup', 'z', 'w');
+  };
+  addEventListener('keydown', clavier); addEventListener('keyup', clavier);
+
+  const noms = cfg.noms || ['Médoc', 'Visiteurs'];
+  let e = null, J3 = [], pars = [null, null], tDrib = 0, fini = false, aideVue = 0;
+  const cam = {x: 0, z: 31, cx: 0, cz: 15}, aim = {x: 0, y: 0};
+  // anneaux au sol : doré = le joueur que je dirige, blanc = celui qui recevrait la passe
+  const anneau = (c, r) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - .09, r, 28), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false})); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; S.sc.add(m); return m; };
+  const anMoi = S.anMoi ||= anneau('#ffd257', .62), anPasse = S.anPasse ||= anneau('#ffffff', .5);
+  const annonce = (titre, sous, cls, duree) => { box.hidden = true; void box.offsetWidth; box.innerHTML = `<b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}`; el.classList.remove('r-but', 'r-rate'); if (cls) el.classList.add(cls); box.hidden = false;
+    clearTimeout(annonce.t); if (duree) annonce.t = setTimeout(() => { box.hidden = true; }, duree); MJ.timers.push(annonce.t); };
+  const horloge = () => { const s = Math.max(0, e.duree - e.horloge) / e.duree * 1800 + (e.per - 1) * 1800, m = Math.floor(s / 60); return `${String(Math.min(60, m)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
+  const majScore = () => { score.innerHTML = `<span class="du-sc"><i>${noms[0]}</i><b>${e.score[0]} – ${e.score[1]}</b><i>${noms[1]}</i></span><small>${e.phase === 'fin' ? 'Match terminé' : `${e.per === 1 ? '1re' : '2e'} mi-temps · ${horloge()}`}</small>`; };
+  function nouveau() {
+    e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1});
+    const cles = e.J.map(j => `m${j.i}`); S.cacherJoueurs(cles);
+    J3 = e.J.map((j, i) => { const o = S.joueur(cles[i], j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc'); o.nomAnim = 'repos'; o.mettre(j.x, 0, j.z, j.cap); if (j.gb) { o.ancre = true; o.pose('pret', 1); } return o; });
+    pars = [null, null]; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
+    Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
+    majScore(); annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500);
+    miniAide('Joystick : ton joueur (anneau doré) · PASSE vers où tu pousses le joystick');
+  }
+  function evenements() {
+    for (const ev of e.ev.splice(0)) {
+      const [n, qui] = ev.split(':'), moi = qui === '0';
+      if (n === 'but') { S.buts[+qui].bosse(M.loc(+qui, {x: e.but.x, z: 0}).x, Math.min(1.9, e.but.y)); annonce(moi ? 'BUT !' : 'But encaissé', `${e.J[e.but.de].nom} · ${e.score[0]} – ${e.score[1]}`, moi ? 'r-but' : 'r-rate', 1800); son(moi ? 'but' : 'encaisse'); vibrer(moi ? [30, 40, 60] : 40); majScore(); }
+      else if (n === 'arret') { son(moi ? 'parade' : 'arret'); annonce(moi ? 'Arrêt !' : 'Arrêté !', '', moi ? 'r-but' : 'r-rate', 900); }
+      else if (n === 'contre') { son('arret'); annonce(moi ? 'Contre !' : 'Contré !', '', moi ? 'r-but' : 'r-rate', 900); }
+      else if (n === 'poteau') { son('poteau'); annonce('Poteau !', '', null, 900); }
+      else if (n === 'dehors') son('rate');
+      else if (n === 'interception') { annonce(moi ? 'Interception !' : 'Ballon perdu', '', moi ? 'r-but' : 'r-rate', 900); vibrer(20); }
+      else if (n === 'zone') annonce('Zone !', moi ? 'Ballon rendu' : 'Ballon pour toi', moi ? 'r-rate' : 'r-but', 900);
+      else if (n === 'passif') annonce('Jeu passif', moi ? 'Ballon rendu' : 'Ballon pour toi', moi ? 'r-rate' : 'r-but', 900);
+      else if (n === 'coup-franc') { son('sifflet'); miniAide(moi ? 'Coup franc : repars de plus loin' : 'Bien défendu : coup franc'); aideVue = e.t; }
+      else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
+      else if (n === 'tir') son('tap');
+      else if (n === 'saut' && e.poss === 0) { vibrer(12); miniAide('Vise au joystick · TIR au sommet !'); aideVue = e.t; }
+      else if (n === 'engagement') son('sifflet');
+      else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
+      else if (n === 'fin') bilan();
+    }
+  }
+  function bilan() {
+    fini = true; const [a, b] = e.score, g = a > b, nul = a === b, st = e.stats;
+    annonce(nul ? 'Match nul' : g ? 'Victoire !' : 'Défaite', `${noms[0]} ${a} – ${b} ${noms[1]}`, nul ? null : g ? 'r-but' : 'r-rate'); son(g ? 'but' : nul ? 'sifflet' : 'encaisse'); majScore();
+    bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets} · match d’essai, sans pièces</p><button class="btn gold large du-rejouer">Rejouer</button><button class="btn ghost large du-fin">Fermer</button>`;
+    bas.querySelector('.du-rejouer').addEventListener('click', ev => { ev.stopPropagation(); box.hidden = true; nouveau(); });
+    bas.querySelector('.du-fin').addEventListener('click', ev => { ev.stopPropagation(); fermerMini(); });
+    z.classList.add('du-fini'); miniAide('');
+  }
+  function montrer(dt) {
+    const b = e.b, por = b.porteur >= 0 ? e.J[b.porteur] : null, jeu = e.phase === 'jeu', moi = e.J[e.ctl[0]];
+    tDrib += dt * 1000;
+    const kd = Math.abs(Math.cos(Math.PI * tDrib / 470));
+    e.J.forEach((j, i) => {
+      const o = J3[i], v = Math.hypot(j.vx, j.vz);
+      if (j.gb) {   // gardien : il se décale, puis sa parade (dans le repère de l'équipe qui l'attaque)
+        let ky = 0; const p = j.plonge;
+        if (p) { const w = doux(cl((e.t - p.t0) / Math.max(.08, p.t1 - p.t0))); pars[j.eq] ||= parade(o, p.x < p.x0, Math.abs(p.x - p.x0) < .35, p.y);
+          o.pose('pret', 1 - w); o.pose(pars[j.eq].nom, w, pars[j.eq].miroir); ky = p.y > 1.5 ? .16 * Math.sin(Math.PI * w) : 0; }
+        else { if (pars[j.eq]) { o.pose(pars[j.eq].nom, 0, pars[j.eq].miroir); pars[j.eq] = null; } o.pose('pret', por === j ? 0 : 1); }
+        o.pose('porte', por === j ? 1 : 0); o.mettre(j.x, ky, j.z, j.eq === 0 ? Math.PI : 0); return;
+      }
+      const nom = j.air ? 'repos' : v > 3.4 ? 'course' : v > .5 ? 'trot' : 'repos';
+      if (o.nomAnim !== nom) { o.nomAnim = nom; o.jouer(nom, .2, nom === 'course' ? v / 6.5 : nom === 'trot' ? Math.max(.6, v / 3.4) : 1); }
+      o.mettre(j.x, j.y, j.z); o.ancre = false;
+      const but = j.eq === 0 ? 0 : 40, def = j.eq !== e.poss, a = por === j;
+      if (a) {   // le porteur : dribble en courant, ballon tenu à l'arrêt, armé en l'air
+        if (j.air || v < .6) o.regarder(0, but); else o.regarder(j.x + j.vx, j.z + j.vz);
+        const drib = !j.air && !j.btn && v > .8;
+        o.pose('dribble', drib ? .45 + .55 * kd : 0); o.pose('porte', !j.air && !drib ? 1 : 0); o.pose('saut', j.air ? Math.sin(Math.PI * cl(j.tAir / Math.max(.1, 2 * j.tApex))) : 0);
+        o.pose('arme', j.air ? 1 : 0); o.pose('tir', 0); o.pose('defense', 0); o.pose('contre', 0); o.drib = drib;
+      } else {
+        const tire = e.tir && e.tir.de === i && e.t - e.tir.t0 < .5;
+        o.pose('dribble', 0); o.pose('porte', 0); o.pose('arme', 0); o.pose('tir', tire ? 1 : 0); o.pose('saut', j.air ? Math.sin(Math.PI * cl(j.tAir / Math.max(.1, 2 * j.tApex))) : 0);
+        const pres = def && Math.hypot(j.x - b.x, j.z - b.z) < 9, leve = def && (j.air || j.btn || (por && por.air && Math.hypot(j.x - por.x, j.z - por.z) < 3));
+        o.pose('contre', leve ? 1 : 0); o.pose('defense', pres && !leve ? 1 : 0);
+        if (def) o.regarder(b.x, b.z); else if (v > .8) o.regarder(j.x + j.vx, j.z + j.vz); else o.regarder(tire ? 0 : b.x, tire ? but : b.z);
+      }
+    });
+    if (por) { const o = J3[por.i]; S.ballon.position.copy(!por.gb && o.drib ? o.g.localToWorld(v3(-.3, .11 + .82 * kd, .42)) : o.main()); }
+    else S.ballon.position.set(b.x, b.y, b.z);
+    // anneaux : mon joueur ; le receveur de la passe quand j'ai le ballon
+    anMoi.visible = !fini; anMoi.position.set(moi.x, .03, moi.z);
+    const cible = jeu && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
+    anPasse.visible = cible >= 0; if (cible >= 0) anPasse.position.set(e.J[cible].x, .03, e.J[cible].z);
+    // caméra : haute, derrière le ballon, tournée vers le but que j'attaque
+    // (en défense elle recule et regarde plus près du ballon : l'action reste au-dessus des boutons)
+    const att = e.poss === 0, c = 1 - Math.exp(-dt / .22), large = S.w > S.h, recul = large ? 8 : att ? 10.5 : 12.5;
+    cam.x += (b.x * .6 - cam.x) * c; cam.z += (Math.min(50.5, b.z + recul) - cam.z) * c; cam.cx += (b.x * .5 - cam.cx) * c; cam.cz += (b.z - (att ? 3.5 : 1) - cam.cz) * c;
+    cam.y = (cam.y || 10) + ((large ? 6.5 : att ? 10 : 11.5) - (cam.y || 10)) * c;
+    S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz);
+    // viseur (mon porteur près du but, à l'appel ou en l'air), boutons, chrono de l'attaque
+    const vise = jeu && por === moi && (moi.air || moi.btn) && moi.z < 18;
+    aim.x += (C.mx - aim.x) * (1 - Math.exp(-dt / .05)); aim.y += (-C.mz - aim.y) * (1 - Math.exp(-dt / .05));
+    z.classList.toggle('du-vise', vise); z.classList.toggle('du-air', vise && moi.air);
+    if (vise) {
+      const c2 = D.viser(aim.x, aim.y), p = S.ecran(c2.x, Math.max(.06, c2.y), 0), ecart = moi.air ? Math.min(1.6, Math.abs(moi.tAir - moi.tApex) / Math.max(.1, moi.tApex) * 1.6) : 1.6;
+      vis.style.transform = `translate(${p.x}px, ${p.y}px)`; vis.firstElementChild.style.transform = `scale(${1 + ecart})`;
+      vis.classList.toggle('or', moi.air && M.qualite(moi) >= 1); vis.classList.toggle('rebond', c2.y < .12);
+    }
+    bA.firstElementChild.style.transform = `scaleY(${moi.air ? 0 : moi.ch})`;
+    const la = att ? (por === moi && moi.air ? 'TIR' : 'SAUT') : 'CONTRE', lb = att ? 'PASSE' : 'CHANGER';
+    if (bA.lastElementChild.textContent !== la) bA.lastElementChild.textContent = la;
+    if (bB.lastElementChild.textContent !== lb) bB.lastElementChild.textContent = lb;
+    z.classList.toggle('du-def', !att);
+    temps.style.transform = `scaleX(${cl(1 - e.tPoss / M.PASSIF)})`;
+    accro.style.transform = `scaleX(${cl(e.accro / (e.seuil || 1))})`; z.classList.toggle('du-contact', e.accro > .05 && jeu && att);
+    S.maj(dt, v3(b.x, 0, b.z - 2));
+  }
+  nouveau(); montrer(0); S.prechauffer();
+  let tScore = 0;
+  const boucle = () => {
+    if (MJ.el !== el) return;
+    const dt = S.pas();
+    if (!fini) {
+      const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu';   // un peu de ralenti pendant ma suspension
+      let reste = dt * (suspendu ? .5 : 1);
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: aim.x, ay: aim.y}]); reste -= h; }
+      evenements();
+      if (e.t - tScore > .25 || e.t < tScore) { tScore = e.t; majScore(); if (aideVue && e.t - aideVue > 2.5) { miniAide(''); aideVue = 0; } if (!aideVue && e.t > 9 && e.t < 9.4) miniAide(''); }
+    }
+    montrer(dt);
+    MJ.raf = requestAnimationFrame(boucle);
+  };
+  MJ.raf = requestAnimationFrame(boucle);
+}

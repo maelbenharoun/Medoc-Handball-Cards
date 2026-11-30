@@ -39,9 +39,32 @@
 
 <main class="dt">
   <div>
-    <h1>Duel 1 contre 1 <em>Test</em></h1>
-    <p>Le duel seul, sans compte : rien n’est enregistré, rien n’est gagné. Choisis un joueur, règle sa note ou ses stats, et joue 5 attaques chacun contre l’ordinateur.</p>
+    <h1>Match de handball <em>Test</em></h1>
+    <p>Version d’essai, sans compte : rien n’est enregistré, rien n’est gagné. Un vrai match 7 contre 7 où tu diriges ton équipe, et plus bas le duel 1 contre 1.</p>
   </div>
+
+  <section class="dt-bloc" aria-label="Match 7 contre 7">
+    <h2>Match 7 contre 7</h2>
+    <label for="dt-eq">Ton équipe<select id="dt-eq"></select></label>
+    <label for="dt-eq-adv">L’équipe adverse<select id="dt-eq-adv"></select></label>
+    <label for="dt-m-note">Note de tes cartes
+      <span class="dt-note"><input type="range" id="dt-m-note" min="50" max="99" step="1" value="75"><b id="dt-m-note-v">75</b></span></label>
+    <label for="dt-m-adv">Niveau de l’adversaire
+      <select id="dt-m-adv"><option value="-15">Bien plus faible (−15)</option><option value="-5">Un peu plus faible (−5)</option><option value="0" selected>Même note</option>
+        <option value="5">Un peu plus fort (+5)</option><option value="15">Bien plus fort (+15)</option></select></label>
+    <label for="dt-m-duree">Durée
+      <select id="dt-m-duree"><option value="90">2 × 1 min 30</option><option value="150" selected>2 × 2 min 30</option><option value="240">2 × 4 min</option></select></label>
+    <button type="button" class="btn gold large" id="dt-match">Jouer le match</button>
+    <ol>
+      <li><b>Joystick</b> : le joueur à l’anneau doré. En attaque c’est le porteur du ballon, en défense le défenseur le plus proche.</li>
+      <li><b>PASSE</b> : vers le coéquipier dans la direction du joystick (anneau blanc). En défense, ce bouton <b>change de joueur</b>.</li>
+      <li><b>SAUT</b> maintenu puis relâché : tu sautes. En l’air, le joystick vise et <b>TIR</b> déclenche (anneau doré au sommet : tir parfait).</li>
+      <li>En défense : reste devant le porteur pour l’accrocher (coup franc), saute avec <b>CONTRE</b> quand il tire.</li>
+      <li>30 secondes par attaque, zone interdite au sol. Sur PC : flèches, espace (saut, tir), Maj (passe).</li>
+    </ol>
+  </section>
+
+  <h2 style="margin:6px 0 -8px">Duel 1 contre 1</h2>
 
   <section class="dt-bloc" aria-label="Ton joueur">
     <label for="dt-joueur">Ton joueur<select id="dt-joueur"></select></label>
@@ -81,6 +104,7 @@
 <script src="cartes.js"></script>
 <script src="sons.js"></script>
 <script src="duel.js"></script>
+<script src="match7.js"></script>
 <script>
 'use strict';
 window.MHC_SANS_VERSION = true;   // les fichiers de modeles/ sont demandés sans « ?v= »
@@ -115,6 +139,12 @@ fetch('data/cartes.json').then(r => r.json()).then(d => {
   const choix = lire('mhc-duel-test', ''); if (champ.some(c => c.id === choix)) $('#dt-joueur').value = choix;
   $('#dt-note').value = Math.max(50, Math.min(99, +lire('mhc-duel-test-note', 75) || 75));
   majStats(true);
+  // match : les équipes du catalogue qui ont au moins 6 joueurs de champ et un gardien
+  const eqs = equipes.filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB).length >= 6);
+  for (const id of ['#dt-eq', '#dt-eq-adv']) $(id).innerHTML = eqs.map(eq => `<option value="${eq}">${({SF1: 'Seniors filles 1', SF2: 'Seniors filles 2', SG1: 'Seniors garçons 1', SG2: 'Seniors garçons 2'})[eq] || eq}</option>`).join('');
+  const eq0 = lire('mhc-match-test', ''); if (eqs.includes(eq0)) $('#dt-eq').value = eq0;
+  $('#dt-eq-adv').value = eqs.find(x => x !== $('#dt-eq').value) || eqs[0];
+  $('#dt-m-note').value = Math.max(50, Math.min(99, +lire('mhc-match-test-note', 75) || 75)); $('#dt-m-note-v').textContent = $('#dt-m-note').value;
 }).catch(() => { $('#dt-msg').textContent = 'Impossible de charger les joueurs : recharge la page.'; $('#dt-msg').hidden = false; });
 
 // ── le jeu : le même écran que dans Médoc Hand Cards (ouvrirDuel d'app.js), sans compte ──
@@ -127,6 +157,35 @@ function fermerMini() {
   (MJ.timers || []).forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {});
   MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); try { Son.discret(false); } catch (e) {}
 }
+// une équipe pour le match : ses 6 joueurs de champ (chacun à son poste quand il est connu) et un gardien, tous à la même note
+function equipeMatch(eq, n) {
+  const champ = CARTES.filter(c => c.equipe === eq && !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set(), joueurs = [];
+  for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), s: statsCarte(c, n)}); } }
+  for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), s: statsCarte(c, n)}); }
+  const g = CARTES.find(c => c.estGB && c.equipe === eq) || CARTES.find(c => c.estGB);
+  return {joueurs, gb: {nom: g ? prenom(g) : 'Gardien', s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
+}
+function ouvrirJeu(html, classe, lancer) {
+  if (!CARTES.length || MJ.el) return;
+  const el = document.createElement('div');
+  el.className = 'j7 mj ' + classe;
+  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+      <b class="du-accro"><small>Accroché !</small><i></i></b>${html}<button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>SAUT</span></button></div></div>
+    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+  document.body.appendChild(el); document.body.classList.add('avec-intro');
+  try { Son.discret(true); Son.theme('minijeux'); } catch (e) {}
+  Object.assign(MJ, {el, jeu: 'duel', demo: true, timers: [], raf: 0, toucher: null});
+  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
+  jeux3d().then(m => { if (MJ.el === el) lancer(m, el.querySelector('.mj-scene')); }).catch(() => { toast('Impossible de charger le terrain : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
+}
+$('#dt-eq').addEventListener('change', () => garder('mhc-match-test', $('#dt-eq').value));
+$('#dt-m-note').addEventListener('input', () => { $('#dt-m-note-v').textContent = $('#dt-m-note').value; garder('mhc-match-test-note', $('#dt-m-note').value); });
+$('#dt-match').addEventListener('click', () => {
+  const n = +$('#dt-m-note').value, na = Math.max(50, Math.min(99, n + +$('#dt-m-adv').value)), a = $('#dt-eq').value, b = $('#dt-eq-adv').value;
+  const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
+  ouvrirJeu('<button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
+});
 function config() {
   const moi = carte(), n = note(), nAdv = Math.max(50, Math.min(99, n + +$('#dt-adv').value));
   const hasard = t => t[Math.floor(Math.random() * t.length)], sGb = x => ({ref: x, pla: x, rel: x, men: x, phy: x, vit: x});
@@ -134,18 +193,5 @@ function config() {
   return {manches: 5, moi: {nom: prenom(moi), s: {...stats}}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? statsCarte(gb, n) : sGb(n)},
     adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, nAdv) : sGb(nAdv)}, advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, nAdv) : sGb(nAdv)}};
 }
-$('#dt-jouer').addEventListener('click', () => {
-  if (!CARTES.length || MJ.el) return;
-  const cfg = config(), el = document.createElement('div');
-  el.className = 'j7 mj mj-duel';
-  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
-    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
-      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>SAUT</span></button></div></div>
-    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
-  document.body.appendChild(el); document.body.classList.add('avec-intro');
-  try { Son.discret(true); Son.theme('minijeux'); } catch (e) {}
-  Object.assign(MJ, {el, jeu: 'duel', demo: true, timers: [], raf: 0, toucher: null});
-  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
-  jeux3d().then(m => { if (MJ.el === el) m.duel(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le terrain : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
-});
+$('#dt-jouer').addEventListener('click', () => { const cfg = config(); ouvrirJeu('', 'mj-duel', (m, sc) => m.duel(sc, cfg)); });
 </script>

@@ -2340,3 +2340,10 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .du-accro small { display: block; font-size: .78rem; font-weight: 900; color: #ff9b8f; text-shadow: 0 2px 6px #000; }
 .du-accro i { display: block; height: 6px; margin-top: 3px; border-radius: 3px; transform-origin: 0 50%; background: #ff6a4d; }
 .du-parfait::before { content: "PARFAIT"; position: absolute; left: 0; right: 0; top: 40%; z-index: 2700; text-align: center; font: 900 1.6rem "Barlow Condensed", var(--f); letter-spacing: .12em; color: var(--accent); text-shadow: 0 3px 12px #000; pointer-events: none; animation: clue .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* match 7 contre 7 : second bouton (passe / changer), au-dessus à gauche du bouton de saut */
+.du-btn2 { position: absolute; right: 118px; bottom: calc(118px + env(safe-area-inset-bottom)); width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .85);
+  background: rgba(30, 110, 125, .6); color: #fff; font: 900 .82rem var(--f); letter-spacing: .03em; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.du-btn2 span { text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+.du-btn2.on { border-color: var(--accent); transform: scale(.93); }
+.du-fini .du-btn2 { display: none; }
+.mj-match .du-btn { font-size: .95rem; }
