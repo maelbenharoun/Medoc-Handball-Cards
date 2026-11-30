@@ -85,6 +85,7 @@ insert into parametres values (1, '{
   "booster_semaine_chances": {"bronze": 45, "argent": 35, "or": 17, "ultime": 3},
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
+  "tuto_pieces": {"base": 20, "combo": 50},
   "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
@@ -982,6 +983,7 @@ alter table profils add column if not exists perso jsonb not null default '{}'; 
 alter table profils add column if not exists remplacants jsonb not null default '{}';
 -- compos enregistrées (3 emplacements, compo_enregistrer / compo_charger)
 alter table profils add column if not exists compos jsonb not null default '[]';
+alter table profils add column if not exists tutos jsonb not null default '[]';   -- les tutos du match déjà réussis (identifiants des gestes)
 -- blessure d'une carte (demande de Maël, 20 nov. 2026 : « certaines prennent plusieurs matchs ») : matchs encore à manquer, gravité
 alter table exemplaires add column if not exists blessure int not null default 0;
 alter table exemplaires add column if not exists blessure_g text;
@@ -1271,6 +1273,8 @@ create or replace function etat_de(p_uid uuid) returns jsonb language sql stable
     'choixCoach', jsonb_build_object('prix', parami('choix_coach_prix'), 'parJour', parami('choix_coach_par_jour'),
       'faits', (select count(*) from mouvements m where m.user_id = p.user_id and m.quoi = 'choix-coach' and m.le >= debut_du_jour()),
       'attente', (select jsonb_build_object('poste', x.poste, 'cartes', x.cartes) from choix_coach x where x.user_id = p.user_id)))
+    -- (jsonb_build_object n'accepte pas plus de 100 arguments : les clés suivantes sont ajoutées par ||)
+    || jsonb_build_object('tutos', p.tutos)   -- les tutos du match déjà réussis
   from profils p where p.user_id = p_uid
 $$;
 
@@ -4122,6 +4126,26 @@ begin
   update profils set son = jsonb_build_object('musique', coalesce(p_musique, true), 'effets', coalesce(p_effets, true)) where user_id = p.user_id;
   return jsonb_build_object('ok', true);
 end $$;
+-- Tutos du match (demande de Maël, 30 nov. 2026 : « un tuto pour chaque geste (à la Street Fighter), chaque tuto rempli donnant des
+-- pièces ») : 27 gestes, ceux de touches.js (identifiant → 'base' ou 'combo' : garder les deux listes identiques, tests/test_tutos.js les
+-- compare). Le tuto se joue dans la page (match 7 contre 7 d'entraînement, sans serveur) : le serveur ne peut pas vérifier le geste, il ne
+-- donne donc qu'une petite récompense, une seule fois par geste (tuto_pieces : 20 pour une base, 50 pour un combo ; 1 170 pièces en tout).
+create or replace function tuto_gestes() returns jsonb language sql immutable as $$
+  select '{"courir": "base", "sauter": "base", "tirer": "base", "passer": "base", "contrer": "base", "changer": "base",
+    "debordement": "combo", "demi-tour-contact": "combo", "feinte-tir": "combo", "feinte-passe": "combo", "tir-appui": "combo", "tir-hanche": "combo",
+    "passe-dos": "combo", "passe-pivot": "combo", "croise": "combo", "passe-longue": "combo",
+    "roucoulette": "combo", "lob": "combo", "tir-desaxe": "combo", "chabala": "combo", "kung-fu": "combo", "tir-plongeant": "combo",
+    "stopper": "combo", "interception": "combo", "vol-ballon": "combo", "contre-un-bras": "combo", "dissuasion": "combo"}'::jsonb
+$$;
+create or replace function tuto_valider(p_geste text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); sorte text := tuto_gestes() ->> p_geste; gain int;
+begin
+  if sorte is null then raise exception 'Ce tuto n’existe pas'; end if;
+  if p.tutos ? p_geste then return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', 0, 'deja', true); end if;
+  gain := greatest(0, least(500, coalesce((param('tuto_pieces') ->> sorte)::int, case sorte when 'base' then 20 else 50 end)));
+  update profils set tutos = tutos || to_jsonb(p_geste), pieces = pieces + gain where user_id = p.user_id;
+  return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', gain);
+end $$;
 -- Avant le match (demande de Maël, 23 nov. 2026, comme dans LoL) : « Match trouvé ! » à accepter en 15 s, sans voir l'adversaire
 -- (propose) ; un refus ou un silence annule le match et remet dans la file celui qui avait accepté ; puis une présentation des deux
 -- équipes, 60 s au plus ou jusqu'à ce que les deux soient prêts (prepa) ; puis le match (direct). On peut faire autre chose pendant la file.
@@ -6539,7 +6563,7 @@ grant execute on function
   ouvrir_depart(), ouvrir_booster(text), fusionner(text, text), entrainer(uuid), vendre(uuid),
   aligner(text, uuid), aligner_equipe(jsonb), aligner_remplacants(jsonb, jsonb), reclamer_quete(text), mes_rencontres(),
   matchs_paris(), parier(text, text, int), tirer_7m(numeric, numeric, numeric), mini_preparer(text), mini_jouer(text, jsonb),
-  salon_lire(bigint), salon_ecrire(text, bigint), salon_supprimer(bigint), salon_muet(text, int), regler_presence(boolean), regler_son(boolean, boolean),
+  salon_lire(bigint), salon_ecrire(text, bigint), salon_supprimer(bigint), salon_muet(text, int), regler_presence(boolean), regler_son(boolean, boolean), tuto_valider(text),
   pvp_chercher(), pvp_annuler(), pvp_accepter(boolean), pvp_vue(int), pvp_choix(text, text, jsonb, int, boolean, int), pvp_temps_mort(), pvp_accueil(),
   pvp_inviter(text), pvp_attendre(uuid), pvp_repondre(uuid, boolean), pvp_annuler_invitation(uuid),
   mes_echanges(), marche_vendre(uuid, int), marche_retirer(uuid), marche_acheter(uuid), boite_echanger(text, text), club_demander(text, text), club_donner(uuid),

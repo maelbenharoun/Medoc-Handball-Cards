@@ -64,10 +64,10 @@ const Touches = (() => {
   };
   const jeton = j => j === 'ou' ? '<em class="t-ou">ou</em>' : `<i class="${JETONS[j][0]}" role="img" aria-label="${JETONS[j][2]}">${JETONS[j][1]}</i>`;
   const sequence = m => m.seq.map(jeton).join('');
-  // faits : les identifiants des tutos déjà réussis ; chaque geste est un bouton qui lance son tuto (data-tuto)
+  // faits : les identifiants des tutos déjà réussis ; chaque geste a un bouton qui lance son tuto (data-geste)
   const mouvement = (m, faits) => `<li class="tc${faits?.includes(m.id) ? ' fait' : ''}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
     <div class="tc-s">${sequence(m)}</div><p>${m.effet}</p>
-    <button type="button" class="tc-jouer" data-tuto="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
+    <button type="button" class="tc-jouer" data-geste="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
   const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2><ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
   const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);
   return {LISTE, TOUS, par, html, sequence};

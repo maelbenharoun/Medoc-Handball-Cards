@@ -183,7 +183,7 @@ function majTutos() {
   $('#t-bilan').textContent = txt; $('#dt-tutos-bilan').textContent = txt;
 }
 majTutos();
-$('#t-liste').addEventListener('click', e => { const b = e.target.closest('[data-tuto]'); if (b) lancerTuto(b.dataset.tuto); });
+$('#t-liste').addEventListener('click', e => { const b = e.target.closest('[data-geste]'); if (b) lancerTuto(b.dataset.geste); });
 function page() { const t = location.hash === '#touches'; $('#dt-touches').hidden = !t; $('#dt-accueil').hidden = t; scrollTo(0, 0); }
 addEventListener('hashchange', page); page();
 

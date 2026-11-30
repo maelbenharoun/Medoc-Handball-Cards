@@ -1276,8 +1276,8 @@ function vueJouer() {
       <small>${pv.match ? '<em class="md-porte">Match en direct en cours : reprends-le</em> · ' : ''}${nb(pv.trophees ?? e.trophees ?? 0)} 🏆 · en direct contre un vrai joueur, trophées et arènes</small></a>
     <a class="porte championnat" href="#championnat"><span class="porte-ic" aria-hidden="true">🏆</span><b>Championnat VS Ordi</b>
       <small>${e.matchDirect ? '<em class="md-porte">Match en cours : reprends-le</em> · ' : ''}${pc ? `${esc(pc.type === 'legendes' ? pc.nom : pc.groupe + ' · ' + pc.nom)} · ` : ''}${e.matchMax ? `${matchsDispo(e)}/${e.matchMax} match${matchsDispo(e) > 1 ? 's' : ''} en réserve (${rechargeMatch()})` : `${matchsDispo(e)} match${matchsDispo(e) > 1 ? 's' : ''} aujourd’hui`} · de la Promotion aux Légendes</small></a>
-    <a class="porte pieces" href="#pieces"><span class="porte-ic" aria-hidden="true"><i class="coin"></i></span><b>Gagner des pièces</b>
-      <small>Jet de 7 m, arrêt réflexe, contre-attaque, tir en suspension · ${essais} essai${essais > 1 ? 's' : ''} aujourd’hui</small></a>
+    <a class="porte pieces" href="#pieces"><span class="porte-ic" aria-hidden="true"><i class="coin"></i></span><b>Tutos et mini-jeux <em class="nouveau">Nouveau</em></b>
+      <small>${(S().tutos || []).length} tuto${(S().tutos || []).length > 1 ? 's' : ''} sur 27 : apprends les gestes du match, des pièces à chaque tuto · ${essais} essai${essais > 1 ? 's' : ''} de mini-jeux aujourd’hui</small></a>
     <a class="porte duel" href="#duel"><span class="porte-ic" aria-hidden="true">🤾</span><b>Duel 1 contre 1 <em class="nouveau">Nouveau</em></b>
       <small>Tu diriges ton joueur : cours, saute, tire, défends · ses 6 stats font la différence</small></a>
     <a class="porte defis" href="#defis"><span class="porte-ic" aria-hidden="true">🧩</span><b>Défis</b>
@@ -1351,6 +1351,43 @@ function ouvrirDuel() {
   el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
   jeux3d().then(m => { if (MJ.el === el) m.duel(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le duel : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
 }
+// Tutos du match : le match 7 contre 7 dans la situation d'un geste (match7.js, sans serveur), avec mes joueurs alignés contre une équipe
+// du catalogue ; réussi, le serveur donne ses pièces une seule fois (Compte.tutoValider). Les touches à faire viennent de touches.js.
+function equipeTuto() {   // mes 7 alignés (stats de leurs cartes) ; à défaut, mes meilleures cartes, puis le catalogue
+  const champ = EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set();
+  const prenom = c => c.nom.split(' ')[0], note = Math.max(50, Math.min(99, Math.round(champ.slice(0, 6).reduce((a, c) => a + c.ovr, 0) / Math.max(1, Math.min(6, champ.length))) || 75));
+  const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), s: c.s || statsCarte(c, note), c}; });
+  const g = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
+  // l'adversaire : une équipe du catalogue d'au moins 6 joueurs de champ, un peu moins forte
+  const eqs = [...new Set(CARTES.filter(c => !c.legende).map(c => c.equipe))].filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).length >= 6), eq = eqs[Math.floor(Math.random() * eqs.length)], na = Math.max(50, note - 5);
+  const adv = CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).slice(0, 6), ga = CARTES.find(c => c.estGB && c.equipe === eq && !c.legende) || CARTES.find(c => c.estGB && !c.legende);
+  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
+    {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', s: ga ? statsCarte(ga, na) : sGb(na)}}],
+    genres: [genre3d(), genreEquipe(eq)], noms: ['Toi', eq]};
+}
+function ouvrirTuto(id) {
+  if (typeof Match7 === 'undefined' || typeof Touches === 'undefined') return toast('Impossible de charger le tuto : recharge la page');
+  const m = Touches.par(id); if (!m) return;
+  if (!CARTES.some(c => !c.estGB && !c.legende)) return toast('Les cartes ne sont pas encore chargées');
+  const suite = Touches.TOUS[(Touches.TOUS.indexOf(m) + 1) % Touches.TOUS.length], cfg = equipeTuto();
+  cfg.duree = 600;
+  cfg.tuto = {geste: m.id, cote: m.tuto, role: m.role, nom: m.nom, sequence: Touches.sequence(m), pieces: m.pieces, fait: (S().tutos || []).includes(m.id),
+    // le serveur donne les pièces, une seule fois ; sans réponse, le tuto reste à refaire
+    reussi: () => Compte.tutoValider(m.id).then(r => { majEntete(); return r.deja ? 'Tuto déjà validé' : `+${r.pieces} pièces`; }).catch(er => `Pièces non reçues : ${er.message}`),
+    suivant: () => { fermerMini(); setTimeout(() => ouvrirTuto(suite.id), 60); }};
+  const el = document.createElement('div');
+  el.className = 'j7 mj mj-duel mj-match mj-tuto';
+  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+      <b class="du-accro"><small>Accroché !</small><i></i></b><svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg>
+      <button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button><button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>SAUT</span></button></div></div>
+    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
+  Object.assign(MJ, {el, jeu: 'tuto', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
+  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
+  jeux3d().then(mod => { if (MJ.el === el) mod.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le tuto : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
+}
 // Gagner des pièces : 4 grandes tuiles animées (une scène par jeu) ; « ? » pour revoir le tuto
 const NOMS_TUILE = {'7m': 'Jet de 7 mètres', gardien: 'Arrêt réflexe', contre: 'Passe en contre', suspension: 'Tir en suspension'};
 const seriesRestantes = (faits, lim) => Math.max(0, Math.ceil(lim / SERIE) - Math.ceil(faits / SERIE));   // une série commencée compte
@@ -1376,7 +1413,14 @@ function vuePieces() {
       <button class="jeu-aide" data-tuto="${t.k}" aria-label="Comment jouer : ${NOMS_TUILE[t.k]}">?</button>
       <button class="jeu-entr" data-mini-entr="${t.k}" aria-label="S’entraîner : ${NOMS_TUILE[t.k]}, sans pièces">🎯 S’entraîner</button></div>`;
   }).join('');
-  return `${retour('jouer', 'Jouer')}<h1>Gagner des pièces</h1>
+  // les tutos du match d'abord (demande de Maël, 30 nov. 2026 : « un menu tuto à la place des mini-jeux, un tuto pour chaque geste, chaque
+  // tuto rempli donnant des pièces ») ; les 4 mini-jeux du jour restent dessous (une quête de la semaine et les pièces du jour en dépendent)
+  const faits = e.tutos || [], T = typeof Touches !== 'undefined' ? Touches : null, gagne = T ? T.TOUS.filter(g => faits.includes(g.id)).reduce((a, g) => a + g.pieces, 0) : 0;
+  const tutos = T ? `<h1>Tutos du match</h1>
+    <p class="sub">Un joystick et deux boutons : apprends les 27 gestes du match. Chaque tuto réussi donne des pièces, une seule fois. 🪙</p>
+    <p class="pieces-tete t-bilan"><b>${faits.length}</b> tuto${faits.length > 1 ? 's' : ''} sur ${T.TOUS.length} · ${gagne} pièces gagnées</p>
+    <div class="tutos">${T.html(faits)}</div>` : '';
+  return `${retour('jouer', 'Jouer')}${tutos}<h1>${T ? 'Mini-jeux du jour' : 'Gagner des pièces'}</h1>
     <p class="sub">4 mini-jeux, chaque jour : gagne des pièces pour tes boosters ! 🪙 Entraîne-toi autant que tu veux avant : seuls les essais « Jouer » comptent.</p>
     <p class="pieces-tete"><b>${essais}</b> essai${essais > 1 ? 's' : ''} aujourd’hui</p>
     <div class="jeux">${html}</div>`;
@@ -4227,7 +4271,7 @@ document.addEventListener('click', e => {
   if (b && !b.disabled && !b.closest('.j7')) Son.jouer(b.closest('.tabs') ? 'onglet' : 'clic');
 }, true);
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-duel-j],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
+  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-geste],[data-duel-j],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
   if (!t) { if (e.target.id === 'overlay' && !$('.opening') && !$('.walk') && !$('.match')) { SOC.panneau = null; fermerOverlay(); } return; }
   if (t.closest('#pvp-pres') && !t.dataset.act) return;   // présentation d'un match à deux : rien à ouvrir derrière
   const a = t.dataset.act, d = t.dataset;
@@ -4344,6 +4388,7 @@ document.addEventListener('click', e => {
   if (d.mini) return ouvrirMini(d.mini);
   if (d.miniEntr) return d.miniEntr === '7m' ? ouvrirJet7m(true) : ouvrirMini(d.miniEntr, true);
   if (d.tuto) return tuto(d.tuto, null, true);
+  if (d.geste) return ouvrirTuto(d.geste);
   if (a === 'depart') return ouvrirBooster(Compte.ouvrirDepart(), 'Départ', 'pk-depart');
   if (a === 'boosters-tous') return ouvrirTousGratuits();
   if (a === 'legendes') return fenetreLegendes();
@@ -4791,7 +4836,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=118').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=119').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
