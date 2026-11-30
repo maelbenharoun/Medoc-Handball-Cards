@@ -4,43 +4,45 @@
 // Séquence : une suite de jetons. Joystick : h, b, g, d (haut = vers le but qu'on attaque, bas = vers son camp), tour, demi, quart,
 // cote (gauche ou droite maintenu), vers (vers le porteur ou la passe). Boutons : V (vert), R (rouge), V2 (vert tapé deux fois),
 // Vm et Rm (maintenu). « ou » sépare deux façons de faire le même geste.
-// etat : 'ok' = déjà dans le match ; 'bientot' = arrive avec ses animations. stat : la stat des cartes qui comptera (proposition).
+// id : le nom du geste dans le moteur (événement « geste:<id>:<joueur> » de match7.js). tuto : la situation de son tuto ('att' : j'ai le
+// ballon, 'def' : l'adversaire l'a) et role : le poste que j'y joue. pieces : la récompense du tuto réussi (une seule fois ; la même
+// valeur est écrite dans supabase/schema.sql, paramètre tutos : les garder identiques). stat : la stat des cartes qui compte.
 const Touches = (() => {
   const LISTE = [
     {groupe: 'Les bases', mouvements: [
-      {nom: 'Courir', seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur le plus proche en défense.', etat: 'ok'},
-      {nom: 'Sauter', seq: ['Vm'], effet: 'Maintiens pour charger, relâche pour sauter : plus tu charges, plus tu montes.', stat: 'PHY', etat: 'ok'},
-      {nom: 'Tirer', seq: ['air', 'V'], effet: 'En l’air, le joystick vise. Anneau doré au sommet du saut : tir parfait.', stat: 'TIR', etat: 'ok'},
-      {nom: 'Passer', seq: ['joy', 'R'], effet: 'Vers le coéquipier dans la direction du joystick (anneau blanc). Ou dessine la passe au doigt depuis ton porteur.', stat: 'PAS', etat: 'ok'},
-      {nom: 'Contrer', seq: ['V'], effet: 'En défense : saute bras levés devant le tireur.', stat: 'DÉF', etat: 'ok'},
-      {nom: 'Changer de joueur', seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.', etat: 'ok'},
+      {id: 'courir', nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur le plus proche en défense.'},
+      {id: 'sauter', nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['Vm'], effet: 'Maintiens pour charger, relâche pour sauter : plus tu charges, plus tu montes.', stat: 'PHY'},
+      {id: 'tirer', nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'V'], effet: 'En l’air, le joystick vise. Anneau doré au sommet du saut : tir parfait.', stat: 'TIR'},
+      {id: 'passer', nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Vers le coéquipier dans la direction du joystick (anneau blanc). Ou dessine la passe au doigt depuis ton porteur.', stat: 'PAS'},
+      {id: 'contrer', nom: 'Contrer', tuto: 'def', role: 'DC', pieces: 20, seq: ['V'], effet: 'En défense : saute bras levés devant le tireur.', stat: 'DÉF'},
+      {id: 'changer', nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
     ]},
     {groupe: 'En attaque, au sol', mouvements: [
-      {nom: 'Débordement', seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
-      {nom: 'Demi-tour contact', seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
-      {nom: 'Feinte de tir', seq: ['V2'], effet: 'Le défenseur et le gardien réagissent, tu gardes le ballon.', stat: 'MEN'},
-      {nom: 'Feinte de passe', seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
-      {nom: 'Tir en appui', seq: ['h', 'h', 'V'], effet: 'Tir sans saut, très rapide, moins précis : pour surprendre à 9 m.', stat: 'TIR'},
-      {nom: 'Tir à la hanche', seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
-      {nom: 'Passe dans le dos', seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
-      {nom: 'Passe au pivot', seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
-      {nom: 'Croisé', seq: ['g', 'd', 'R', 'ou', 'd', 'g', 'R'], effet: 'Course croisée avec ton voisin et remise : le défenseur doit choisir.', stat: 'MEN'},
-      {nom: 'Passe longue', seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
+      {id: 'debordement', nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
+      {id: 'demi-tour-contact', nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
+      {id: 'feinte-tir', nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['V2'], effet: 'Le défenseur et le gardien réagissent, tu gardes le ballon.', stat: 'MEN'},
+      {id: 'feinte-passe', nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
+      {id: 'tir-appui', nom: 'Tir en appui', tuto: 'att', role: 'ARG', pieces: 50, seq: ['h', 'h', 'V'], effet: 'Tir sans saut, très rapide, moins précis : pour surprendre à 9 m.', stat: 'TIR'},
+      {id: 'tir-hanche', nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
+      {id: 'passe-dos', nom: 'Passe dans le dos', tuto: 'att', role: 'DC', pieces: 50, seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
+      {id: 'passe-pivot', nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
+      {id: 'croise', nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'd', 'R', 'ou', 'd', 'g', 'R'], effet: 'Course croisée avec ton voisin et remise : le défenseur doit choisir.', stat: 'MEN'},
+      {id: 'passe-longue', nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
     ]},
     {groupe: 'En l’air, après un saut', mouvements: [
-      {nom: 'Roucoulette', seq: ['tour', 'V'], effet: 'Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
-      {nom: 'Lob', seq: ['b', 'V'], effet: 'Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
-      {nom: 'Tir désaxé', seq: ['cote', 'V'], effet: 'Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
-      {nom: 'Chabala', seq: ['V', 'b', 'V'], effet: 'Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
-      {nom: 'Kung-fu', seq: ['joy', 'R'], effet: 'Passe en suspension vers un partenaire qui saute dans la zone : il reprend avec le bouton vert.', stat: 'PAS'},
-      {nom: 'Tir en plongeant', seq: ['hm', 'V'], effet: 'Ailier ou pivot : tu gagnes de l’angle en plongeant vers la zone.', stat: 'VIT'},
+      {id: 'roucoulette', nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['tour', 'V'], effet: 'Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
+      {id: 'lob', nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
+      {id: 'tir-desaxe', nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['cote', 'V'], effet: 'Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
+      {id: 'chabala', nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['V', 'b', 'V'], effet: 'Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
+      {id: 'kung-fu', nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['joy', 'R'], effet: 'Passe en suspension vers un partenaire qui saute dans la zone : il reprend avec le bouton vert.', stat: 'PAS'},
+      {id: 'tir-plongeant', nom: 'Tir en plongeant', tuto: 'att', role: 'AD', pieces: 50, seq: ['hm', 'V'], effet: 'Ailier ou pivot : tu gagnes de l’angle en plongeant vers la zone.', stat: 'VIT'},
     ]},
     {groupe: 'En défense', mouvements: [
-      {nom: 'Stopper le porteur', seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
-      {nom: 'Interception', seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
-      {nom: 'Voler le ballon', seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
-      {nom: 'Contre à un bras', seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
-      {nom: 'Dissuasion', seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
+      {id: 'stopper', nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
+      {id: 'interception', nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
+      {id: 'vol-ballon', nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
+      {id: 'contre-un-bras', nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
+      {id: 'dissuasion', nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
     ]},
   ];
   // dessins : une flèche (tournée selon la direction), des arcs pour les tours de joystick
@@ -61,9 +63,13 @@ const Touches = (() => {
     V2: ['tb vert', 'V<small>×2</small>', 'bouton vert tapé deux fois'], Vm: ['tb vert', 'V<small>tenu</small>', 'bouton vert maintenu'], Rm: ['tb rouge', 'R<small>tenu</small>', 'bouton rouge maintenu'],
   };
   const jeton = j => j === 'ou' ? '<em class="t-ou">ou</em>' : `<i class="${JETONS[j][0]}" role="img" aria-label="${JETONS[j][2]}">${JETONS[j][1]}</i>`;
-  const mouvement = m => `<li class="tc${m.etat === 'ok' ? '' : ' bientot'}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}${m.etat === 'ok' ? '' : '<em class="tc-etat">Bientôt</em>'}</div>
-    <div class="tc-s">${m.seq.map(jeton).join('')}</div><p>${m.effet}</p></li>`;
-  const html = () => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.length}</small></h2><ul>${g.mouvements.map(mouvement).join('')}</ul></section>`).join('');
-  return {LISTE, html};
+  const sequence = m => m.seq.map(jeton).join('');
+  // faits : les identifiants des tutos déjà réussis ; chaque geste est un bouton qui lance son tuto (data-tuto)
+  const mouvement = (m, faits) => `<li class="tc${faits?.includes(m.id) ? ' fait' : ''}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
+    <div class="tc-s">${sequence(m)}</div><p>${m.effet}</p>
+    <button type="button" class="tc-jouer" data-tuto="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
+  const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2><ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
+  const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);
+  return {LISTE, TOUS, par, html, sequence};
 })();
 if (typeof module !== 'undefined') module.exports = Touches;

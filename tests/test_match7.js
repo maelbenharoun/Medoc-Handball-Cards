@@ -26,7 +26,9 @@ verif('une équipe bien plus forte gagne presque toujours', fort.filter(m => m.e
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 5}); let k = 0;
   while (e.phase !== 'jeu' && k++ < 600) M.pas(e, 1 / 120, [{}]);
   verif('coup d’envoi : mon demi-centre a le ballon, c’est lui que je dirige', e.b.porteur === 2 && e.ctl[0] === 2);
-  M.pas(e, 1 / 120, [{mx: -1, mz: 0, b: true}]);
+  // la passe part au relâché du bouton rouge (0,16 s au moins après l'appui : le temps d'une feinte de passe)
+  for (let i = 0; i < 12; i++) M.pas(e, 1 / 120, [{mx: -1, mz: 0, b: true}]);
+  for (let i = 0; i < 12 && !e.b.vol; i++) M.pas(e, 1 / 120, [{mx: -1, mz: 0}]);
   verif('PASSE + joystick à gauche : la passe part vers un coéquipier à gauche', e.b.vol?.type === 'passe' && e.J[e.b.vol.a].x < e.J[2].x, e.b.vol);
   const a = e.b.vol.a; k = 0; while (e.b.porteur !== a && k++ < 400) M.pas(e, 1 / 120, [{}]);
   verif('il reçoit le ballon, et c’est lui que je dirige', e.b.porteur === a && e.ctl[0] === a);

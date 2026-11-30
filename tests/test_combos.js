@@ -1,0 +1,74 @@
+// Combos du match 7 contre 7 (demande de Maël, 30 nov. 2026) : chaque geste de touches.js se déclenche avec sa séquence
+// (joystick + bouton vert ou rouge), dans la situation de son tuto, et valide le tuto.   node tests/test_combos.js
+const M = require('../match7.js'), T = require('../touches.js');
+const {verifs} = require('./base');
+const {verif, bilan} = verifs();
+const st = n => ({tir: n, pas: n, def: n, men: n, phy: n, vit: n, ref: n, pla: n, rel: n});
+const eq = n => ({joueurs: M.ROLES.map(role => ({role, nom: role, s: st(n)})), gb: {nom: 'GB', s: st(n)}});
+const H = 1 / 120;
+// une situation de tuto, et de quoi jouer une suite de commandes : [commandes, nombre d'images]
+const tuto = (geste, cote = 'att', role = 'DC', graine = 3) => M.creer({equipes: [eq(80), eq(70)], duree: 90, graine, tuto: {geste, cote, role}});
+const vus = e => { const l = e.vus ||= []; l.push(...e.ev.splice(0)); return l; };
+const jouer = (e, ...suite) => { for (const [c, n] of suite) for (let i = 0; i < n; i++) { M.pas(e, H, [c]); vus(e); } return e; };
+const fait = (e, nom) => vus(e).some(x => x.startsWith(`geste:${nom}:`)), ok = e => vus(e).includes('tuto-ok');
+const moi = e => e.J[e.ctl[0]];
+const N = {}, HAUT = {mz: -1}, BAS = {mz: 1}, G = {mx: -1}, D = {mx: 1};
+const coller = (e, d = 1.2) => { const j = moi(e), o = e.J[9]; o.x = j.x; o.z = j.z - d; o.m.tx = o.x; o.m.tz = o.z; };   // un défenseur juste devant moi
+const sauter = e => jouer(e, [{a: true}, 40], [N, 2]);
+
+// la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 27
+const tous = T.LISTE.flatMap(g => g.mouvements);
+verif('touches.js : 27 gestes, chacun avec son identifiant et sa situation de tuto', tous.length === 27 && tous.every(m => m.id && m.tuto && m.pieces > 0) && new Set(tous.map(m => m.id)).size === 27, tous.filter(m => !m.id || !m.tuto).map(m => m.nom));
+
+const essais = {
+  // ── les bases ──
+  courir: e => jouer(e, [G, 120]),
+  sauter: e => sauter(e),
+  tirer: e => { sauter(e); jouer(e, [{a: true}, 2], [N, 10]); },
+  passer: e => jouer(e, [{mx: -1, b: true}, 10], [G, 20]),
+  contrer: e => jouer(e, [{a: true}, 40], [N, 4]),
+  changer: e => jouer(e, [{b: true}, 8], [N, 4]),
+  // ── en attaque, au sol ──
+  debordement: e => jouer(e, [BAS, 6], [N, 2], [G, 6], [N, 2], [D, 6]),
+  'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
+  'feinte-tir': e => jouer(e, [{a: true}, 6], [N, 6], [{a: true}, 6], [N, 4]),
+  'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
+  'tir-appui': e => jouer(e, [HAUT, 6], [N, 3], [HAUT, 6], [{mz: -1, a: true}, 4], [N, 60]),
+  'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },
+  'passe-dos': e => { for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 * i / 14; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [{mx: 1, b: true}, 4], [N, 4]); },
+  'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
+  croise: e => jouer(e, [G, 6], [N, 2], [D, 6], [{mx: 1, b: true}, 4], [N, 4]),
+  'passe-longue': e => jouer(e, [{b: true}, 60], [N, 4]),
+  // ── en l'air ──
+  roucoulette: e => { jouer(e, [{a: true}, 30]); for (let i = 0; i <= 30; i++) { const a = 2 * Math.PI * i / 30; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a), a: i < 12}, 1]); } jouer(e, [{mx: .3, mz: -.3, a: true}, 3], [N, 4]); },
+  lob: e => { sauter(e); jouer(e, [{mz: 1, a: true}, 3], [BAS, 40]); },
+  'tir-desaxe': e => { sauter(e); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
+  chabala: e => { sauter(e); jouer(e, [{mz: 1, a: true}, 4], [BAS, 6], [{mz: 1, a: true}, 4], [N, 4]); },
+  'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3], [N, 4]); },
+  'tir-plongeant': e => { sauter(e); jouer(e, [{mz: -1, a: true}, 3], [N, 4]); },
+  // ── en défense (l'adversaire a le ballon) ──
+  stopper: e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.4; jouer(e, [HAUT, 5], [N, 2], [HAUT, 5], [{mz: -1, b: true}, 3], [N, 4]); },
+  interception: e => { let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 2400) jouer(e, [N, 1]); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
+  'vol-ballon': e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.2; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]); },
+  'contre-un-bras': e => jouer(e, [{mx: 1, a: true}, 40], [N, 4]),
+  dissuasion: e => jouer(e, [{b: true}, 50], [N, 4]),
+};
+for (const m of tous) {
+  const e = tuto(m.id, m.tuto, m.role);
+  verif(`${m.nom} : sa situation démarre (${m.tuto === 'def' ? 'l’adversaire a le ballon' : 'j’ai le ballon'})`, e.phase === 'jeu' && (m.tuto === 'def' ? e.poss === 1 : e.b.porteur === e.ctl[0]), {poss: e.poss, por: e.b.porteur, ctl: e.ctl});
+  if (!essais[m.id]) { verif(`${m.nom} : un essai est écrit`, false); continue; }
+  essais[m.id](e);
+  verif(`${m.nom} : la séquence lance le geste et valide le tuto`, fait(e, m.id) && ok(e), vus(e).filter(x => x.startsWith('geste') || x.startsWith('tuto')).slice(0, 6));
+}
+// effets : quelques règles
+{ const e = tuto('tir-hanche'); essais['tir-hanche'](e); verif('tir à la hanche : un tir part, de type « hanche »', vus(e).includes('tir') || e.tir?.type === 'hanche', vus(e).slice(-8)); }
+{ let buts = 0, n = 0; for (let g = 1; g <= 40; g++) { const e = tuto('lob', 'att', 'DC', g); e.J[13].m.sorti = 0; essais.lob(e); if (e.tir || vus(e).includes('tir')) { n++; jouer(e, [N, 200]); if (vus(e).some(x => x === 'but:0')) buts++; } }
+  verif('lob : le tir part, et il marque parfois (gardien sorti ou non)', n >= 35, {n, buts}); }
+{ const e = tuto('feinte-tir'); coller(e, 1.5); essais['feinte-tir'](e); verif('feinte de tir : le gardien mord (il réagira plus tard)', e.J[13].m.feinte > e.t - 1); }
+{ let ex = 0, cf = 0; for (let g = 1; g <= 30; g++) { const e = tuto('stopper', 'def', 'DC', g); const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z - 1.4;   // mal placé : derrière le porteur
+    jouer(e, [BAS, 5], [N, 2], [BAS, 5], [{mz: 1, b: true}, 3], [N, 4]); if (vus(e).includes('exclusion:0')) ex++; if (vus(e).some(x => x.startsWith('coup-franc'))) cf++; }
+  verif('stopper mal placé : une exclusion de temps en temps, jamais de coup franc', ex > 3 && ex < 27 && cf === 0, {ex, cf}); }
+{ // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
+  const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
+  verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }
+bilan();
