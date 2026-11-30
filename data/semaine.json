@@ -1019,6 +1019,23 @@
   {
    "lundi": "2026-11-23",
    "equipes": {
+    "-18F1": {
+     "carte": "emma-real",
+     "nom": "Emma Real",
+     "buts": 4,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-29",
+      "adv": "Bruges - Mérignac",
+      "score": [
+       27,
+       34
+      ],
+      "lieu": "ext"
+     }
+    },
     "SF2": {
      "carte": "caroline-franchini",
      "nom": "Caroline Franchini",
@@ -1049,6 +1066,23 @@
       "score": [
        35,
        34
+      ],
+      "lieu": "dom"
+     }
+    },
+    "SG2": {
+     "carte": "hugo-estrade",
+     "nom": "Hugo Estrade",
+     "buts": 4,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-29",
+      "adv": "Belin-Beliet 2",
+      "score": [
+       23,
+       30
       ],
       "lieu": "dom"
      }
@@ -1084,6 +1118,10 @@
   "2635762": {
    "carte": "lucas-nissou",
    "buts": 6
+  },
+  "2635769": {
+   "carte": "enguerran-chaigneau",
+   "buts": 11
   },
   "2636263": {
    "carte": "elodie-perez",
@@ -1267,6 +1305,10 @@
   },
   "2709750": {
    "carte": "chiara-geneves",
+   "buts": 7
+  },
+  "2709754": {
+   "carte": "margot-arzel",
    "buts": 7
   },
   "2710189": {
