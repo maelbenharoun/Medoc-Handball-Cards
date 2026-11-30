@@ -124,12 +124,12 @@ function celebrer(niveaux) {
 }
 
 // ── vues ────────────────────────────────────────────────────────────────────────
-const VUES = {accueil: vueAccueil, club: vueClub, equipe: vueEquipe, jouer: vueJouer, championnat: vueChampionnat, classe: vueClasse, salon: vueSalon, pieces: vuePieces, defis: vueDefis,
+const VUES = {accueil: vueAccueil, club: vueClub, equipe: vueEquipe, jouer: vueJouer, championnat: vueChampionnat, classe: vueClasse, salon: vueSalon, pieces: vuePieces, defis: vueDefis, duel: vueDuel,
   ligue: vueJouer, pronos: vuePronos,   // la ligue de la semaine est retirée (Maël, 24 nov. 2026) : un vieux lien mène à Jouer
   clubs: vueClubs, albums: vueAlbums, staff: vueStaff,
   social: vueSocial, classement: vueClassement, marche: vueMarche, paris: vueParis, compte: vueCompte};
 // sous-pages : l'onglet qui reste allumé, et le retour
-const ONGLET = {championnat: 'jouer', classe: 'jouer', salon: 'social', pieces: 'jouer', defis: 'jouer', ligue: 'jouer', pronos: 'social', clubs: 'social', albums: 'club', staff: 'club', classement: 'social', marche: 'social', paris: 'social'};
+const ONGLET = {duel: 'jouer', championnat: 'jouer', classe: 'jouer', salon: 'social', pieces: 'jouer', defis: 'jouer', ligue: 'jouer', pronos: 'social', clubs: 'social', albums: 'club', staff: 'club', classement: 'social', marche: 'social', paris: 'social'};
 const retour = (h, l) => `<a class="retour" href="#${h}">‹ ${l}</a>`;
 // onglet demandé dans l'adresse (#club…) ; tout le reste, dont les retours de connexion, mène à l'accueil
 function vueCourante() {
@@ -1278,6 +1278,8 @@ function vueJouer() {
       <small>${e.matchDirect ? '<em class="md-porte">Match en cours : reprends-le</em> · ' : ''}${pc ? `${esc(pc.type === 'legendes' ? pc.nom : pc.groupe + ' · ' + pc.nom)} · ` : ''}${e.matchMax ? `${matchsDispo(e)}/${e.matchMax} match${matchsDispo(e) > 1 ? 's' : ''} en réserve (${rechargeMatch()})` : `${matchsDispo(e)} match${matchsDispo(e) > 1 ? 's' : ''} aujourd’hui`} · de la Promotion aux Légendes</small></a>
     <a class="porte pieces" href="#pieces"><span class="porte-ic" aria-hidden="true"><i class="coin"></i></span><b>Gagner des pièces</b>
       <small>Jet de 7 m, arrêt réflexe, contre-attaque, tir en suspension · ${essais} essai${essais > 1 ? 's' : ''} aujourd’hui</small></a>
+    <a class="porte duel" href="#duel"><span class="porte-ic" aria-hidden="true">🤾</span><b>Duel 1 contre 1 <em class="nouveau">Nouveau</em></b>
+      <small>Tu diriges ton joueur : cours, saute, tire, défends · ses 6 stats font la différence</small></a>
     <a class="porte defis" href="#defis"><span class="porte-ic" aria-hidden="true">🧩</span><b>Défis</b>
       <small>${(e.defis || []).filter(x => !x.fait).length} à faire · donne tes cartes en trop contre des boosters</small></a>`;
 }
@@ -1295,6 +1297,59 @@ function vueChampionnat() {
     ${blocParcours(e, complet && matchsDispo(e) > 0, note, matchsDispo(e))}
     ${blocAmical(e, complet && matchsDispo(e) > 0 && !e.matchDirect)}
     ${histo ? `<h2>Derniers matchs</h2><div class="hists">${histo}</div>` : ''}`;
+}
+// ── Duel 1 contre 1 (demande de Maël, 30 nov. 2026) : on dirige vraiment son joueur (joystick, saut chargé, tir visé), 5 attaques
+// chacun contre un joueur de l'ordinateur de même note. Règles et physique : duel.js ; affichage : duel() de jeux3d.js.
+// Première version d'essai : rien n'est envoyé au serveur (ni pièces, ni XP), comme « S'entraîner ».
+const DUEL_STATS = [['vit', 'VIT', 'course et démarrage'], ['phy', 'PHY', 'hauteur du saut, tenir au contact'], ['tir', 'TIR', 'vitesse du ballon'],
+  ['pas', 'PAS', 'précision du tir'], ['men', 'MEN', 'largeur du « tir parfait »'], ['def', 'DÉF', 'contre, réaction, neutralisation']];
+const duelChoix = () => { try { return localStorage.getItem('mhc-duel'); } catch (er) { return null; } };
+function duelJoueurs() {   // mes joueurs de champ alignés ; sinon mes meilleures cartes ; sinon (démo) le catalogue
+  let l = POSTES.filter(p => !p.gb).map(p => aligne(p.id)).filter(Boolean);
+  if (!l.length) l = EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => !c.estGB).sort((a, b) => b.ovr - a.ovr);
+  if (!l.length) l = CARTES.filter(c => !c.estGB && !c.legende);
+  return l.filter((c, i) => l.findIndex(x => x.id === c.id) === i).slice(0, 6);
+}
+function duelConfig() {
+  const l = duelJoueurs(), moi = l.find(c => c.id === duelChoix()) || l[0]; if (!moi) return null;
+  const auHasard = t => t[Math.floor(Math.random() * t.length)], prenom = c => c.nom.split(' ')[0];
+  const gb = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB);
+  const adv = auHasard(CARTES.filter(c => !c.estGB && !c.legende && prenom(c) !== prenom(moi))), advGb = auHasard(CARTES.filter(c => c.estGB && !c.legende && c.id !== gb?.id));
+  const note = Math.max(50, Math.min(99, moi.ovr)), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
+  return {manches: 5, moi: {nom: prenom(moi), s: moi.s, c: moi}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? gb.s : sGb(note)},
+    adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, note) : moi.s, note},
+    advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, gb?.ovr || note) : sGb(note)}};
+}
+function vueDuel() {
+  const l = duelJoueurs(), moi = l.find(c => c.id === duelChoix()) || l[0];
+  return `${retour('jouer', 'Jouer')}<h1>Duel 1 contre 1</h1>
+    <p class="sub">5 attaques chacun contre un joueur de l’ordinateur de même note. Tu diriges ton joueur : en attaque, déborde le défenseur, saute par-dessus la zone et tire ; en défense, reste devant lui et contre son tir. Version d’essai : pas encore de pièces.</p>
+    <h2>Ton joueur</h2>
+    <div class="du-choix">${l.map(c => `<button class="du-j${c.id === moi?.id ? ' on' : ''}" data-duel-j="${esc(c.id)}">${vignetteHTML(c)}<small>${c.ovr}</small></button>`).join('')}</div>
+    ${moi ? `<div class="du-stats">${DUEL_STATS.map(([k, n, t]) => `<p><b>${n} ${moi.s[k] ?? '–'}</b><i><i style="transform:scaleX(${Math.max(0, Math.min(1, ((moi.s[k] ?? 40) - 25) / 74))})"></i></i><small>${t}</small></p>`).join('')}</div>
+    <button class="btn gold large" data-act="duel">Jouer le duel</button>` : '<p class="sub">Il te faut au moins une carte de joueur de champ.</p>'}
+    <h2>Comment jouer</h2>
+    <ol class="du-aide"><li><b>Joystick</b> (pouce gauche, où tu veux) : tu cours. Change d’appui pour prendre le défenseur à contre-pied.</li>
+      <li><b>Maintiens SAUT</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
+      <li><b>En l’air</b>, le joystick vise (tout en bas : tir à rebond) et <b>TIR</b> déclenche. Au sommet du saut, l’anneau devient doré : tir parfait, plus fort et plus précis.</li>
+      <li>La zone est interdite au sol : saute par-dessus et tire avant de retomber. Collé trop longtemps au défenseur, tu es neutralisé. 14 secondes par attaque.</li>
+      <li><b>En défense</b> : reste entre lui et le but pour l’accrocher, et saute bras levés pour contrer. Ton gardien fait le reste.</li></ol>
+    <p class="sub petit">Sur PC : flèches ou ZQSD, et la barre d’espace.</p>`;
+}
+function ouvrirDuel() {
+  const cfg = duelConfig(); if (!cfg) return toast('Il te faut au moins une carte de joueur de champ');
+  if (typeof Duel === 'undefined') return toast('Impossible de charger le duel : recharge la page');
+  const el = document.createElement('div');
+  el.className = 'j7 mj mj-duel';
+  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>SAUT</span></button></div></div>
+    <p class="j7-aide"></p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
+  Object.assign(MJ, {el, jeu: 'duel', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
+  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
+  jeux3d().then(m => { if (MJ.el === el) m.duel(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le duel : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
 }
 // Gagner des pièces : 4 grandes tuiles animées (une scène par jeu) ; « ? » pour revoir le tuto
 const NOMS_TUILE = {'7m': 'Jet de 7 mètres', gardien: 'Arrêt réflexe', contre: 'Passe en contre', suspension: 'Tir en suspension'};
@@ -4172,7 +4227,7 @@ document.addEventListener('click', e => {
   if (b && !b.disabled && !b.closest('.j7')) Son.jouer(b.closest('.tabs') ? 'onglet' : 'clic');
 }, true);
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
+  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-duel-j],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
   if (!t) { if (e.target.id === 'overlay' && !$('.opening') && !$('.walk') && !$('.match')) { SOC.panneau = null; fermerOverlay(); } return; }
   if (t.closest('#pvp-pres') && !t.dataset.act) return;   // présentation d'un match à deux : rien à ouvrir derrière
   const a = t.dataset.act, d = t.dataset;
@@ -4284,6 +4339,8 @@ document.addEventListener('click', e => {
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
     const r = Son.reglages; Compte.reglerSon?.(r.musique, r.effets).catch(() => {}); return fenetreCompte(); }
   if (a === 'jet7m') return ouvrirJet7m();
+  if (d.duelJ) { try { localStorage.setItem('mhc-duel', d.duelJ); } catch (er) {} return route(true); }
+  if (a === 'duel') return ouvrirDuel();
   if (d.mini) return ouvrirMini(d.mini);
   if (d.miniEntr) return d.miniEntr === '7m' ? ouvrirJet7m(true) : ouvrirMini(d.miniEntr, true);
   if (d.tuto) return tuto(d.tuto, null, true);
@@ -4727,7 +4784,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=116').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=117').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
@@ -4858,6 +4915,7 @@ Compte.demarrer().then(info => {
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo === '7m') ouvrirJet7m(true);
   else if (MINI[demo]) ouvrirMini(demo, true);
+  else if (demo === 'duel') ouvrirDuel();
   else if (demo === 'montee') demoMontee();
   else if (demo === 'sept') demoSept();
   else if (demo !== null) demoBooster(demo);

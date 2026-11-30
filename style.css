@@ -2294,3 +2294,56 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .tri-choix { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-weight: 700; font-size: .85rem; color: var(--muted); }
 .tri-choix select { flex: 1; min-width: 0; padding: 9px 12px; }
 .pick .tri-v { display: inline; font-size: inherit; color: var(--accent); }
+
+/* ── Duel 1 contre 1 (30 nov. 2026) : porte, page de choix du joueur, commandes du jeu (joystick, bouton, viseur) ── */
+.porte.duel { background: linear-gradient(135deg, #1f8f9c, #125a6b 60%, #082e3a); border-color: #46b8c6; box-shadow: 0 14px 30px -18px rgba(70, 184, 198, .9); }
+.porte .nouveau { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: #1a1405; font-size: .62rem; font-style: normal; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
+.du-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.du-j { position: relative; display: grid; justify-items: center; gap: 2px; padding: 10px 4px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg2); color: var(--ink); font: inherit; cursor: pointer; }
+.du-j.on { border-color: var(--accent); background: rgba(255, 210, 87, .08); }
+.du-j > small { font-weight: 900; color: var(--muted); } .du-j.on > small { color: var(--accent); }
+.du-stats { display: grid; gap: 6px; margin: 0 0 16px; }
+.du-stats p { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; margin: 0; }
+.du-stats b { grid-row: span 2; font-family: "Barlow Condensed", var(--f); font-size: 1.15rem; }
+.du-stats p > i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.du-stats p > i > i { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #46b8c6, var(--accent)); }
+.du-stats small { color: var(--muted); font-size: .76rem; }
+.du-aide { margin: 8px 0 12px; padding-left: 20px; color: var(--muted); font-size: .88rem; line-height: 1.45; display: grid; gap: 6px; }
+.du-aide b { color: var(--ink); }
+.mj-duel .j7-score { display: grid; gap: 1px; font-size: .95rem; }
+.mj-duel .j7-score small { font-size: .68rem; font-weight: 700; color: rgba(255, 255, 255, .75); }
+.du-sc { display: flex; align-items: baseline; gap: 8px; } .du-sc i { font-style: normal; font-weight: 700; font-size: .8rem; max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-sc b { font-family: "Barlow Condensed", var(--f); font-size: 1.5rem; color: var(--accent); }
+.mj-duel .j7-aide { bottom: auto; top: calc(96px + env(safe-area-inset-top)); font-size: .82rem; }
+.mj-duel .j7-resultat { top: 30%; }
+.du > * { z-index: 2600; }
+.du .t3-gl { z-index: auto; }
+.du-temps { position: absolute; left: 16px; right: 16px; top: calc(74px + env(safe-area-inset-top)); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; pointer-events: none; }
+.du-temps i { display: block; height: 100%; transform-origin: 0 50%; background: var(--accent); }
+.du-joy { position: absolute; left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .07); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.du-joy.on { opacity: 1; }
+.du-joy i { position: absolute; left: 31px; top: 31px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .8); box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.du-btn { position: absolute; right: 22px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 104px; height: 104px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .85); overflow: hidden;
+  background: rgba(20, 24, 30, .55); color: #fff; font: 900 1.05rem var(--f); letter-spacing: .04em; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.du-btn i { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0); background: linear-gradient(0deg, #e3b94a, #5bd68a); opacity: .9; }
+.du-btn span { position: relative; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+.du-btn.on { border-color: var(--accent); transform: scale(.95); }
+.du-air .du-btn { border-color: #ff6a4d; background: rgba(255, 106, 77, .45); }
+.du-fini .du-btn, .du-fini .du-temps { display: none; }
+.du-vis { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; }
+.du-vise .du-vis { opacity: 1; }
+.du-vis i { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
+.du-vis.or { border-color: var(--accent); background: rgba(255, 210, 87, .45); } .du-vis.or i { border-color: var(--accent); }
+.du-vis.rebond { border-style: dashed; }
+.du-accro { position: absolute; left: 50%; bottom: calc(160px + env(safe-area-inset-bottom)); width: 150px; margin-left: -75px; text-align: center; opacity: 0; pointer-events: none; }
+.du-contact .du-accro { opacity: 1; }
+.du-accro small { display: block; font-size: .78rem; font-weight: 900; color: #ff9b8f; text-shadow: 0 2px 6px #000; }
+.du-accro i { display: block; height: 6px; margin-top: 3px; border-radius: 3px; transform-origin: 0 50%; background: #ff6a4d; }
+.du-parfait::before { content: "PARFAIT"; position: absolute; left: 0; right: 0; top: 40%; z-index: 2700; text-align: center; font: 900 1.6rem "Barlow Condensed", var(--f); letter-spacing: .12em; color: var(--accent); text-shadow: 0 3px 12px #000; pointer-events: none; animation: clue .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+/* match 7 contre 7 : second bouton (passe / changer), au-dessus à gauche du bouton de saut */
+.du-btn2 { position: absolute; right: 118px; bottom: calc(118px + env(safe-area-inset-bottom)); width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .85);
+  background: rgba(30, 110, 125, .6); color: #fff; font: 900 .82rem var(--f); letter-spacing: .03em; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.du-btn2 span { text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+.du-btn2.on { border-color: var(--accent); transform: scale(.93); }
+.du-fini .du-btn2 { display: none; }
+.mj-match .du-btn { font-size: .95rem; }
