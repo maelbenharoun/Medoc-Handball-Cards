@@ -4067,23 +4067,6 @@
   {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635789",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Canejan 3",
-   "ext": "Andernos Nord Bassin 3",
-   "medoc": null,
-   "p": [
-    0.162,
-    0.038,
-    0.8
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635790",
    "j": 11,
    "date": "2027-01-09",
@@ -4146,6 +4129,23 @@
     0.378,
     0.056,
     0.566
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635789",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Canejan 3",
+   "ext": "Andernos Nord Bassin 3",
+   "medoc": null,
+   "p": [
+    0.162,
+    0.038,
+    0.8
    ],
    "score": null
   },
@@ -4507,23 +4507,6 @@
    "score": null
   },
   {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635796",
-   "j": 12,
-   "date": "2027-01-23",
-   "heure": null,
-   "dom": "Canejan 3",
-   "ext": "Médoc Handball",
-   "medoc": "ext",
-   "p": [
-    0.516,
-    0.057,
-    0.426
-   ],
-   "score": null
-  },
-  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647859",
@@ -4554,6 +4537,23 @@
     0.26,
     0.049,
     0.691
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635796",
+   "j": 12,
+   "date": "2027-01-23",
+   "heure": "19:00",
+   "dom": "Canejan 3",
+   "ext": "Médoc Handball",
+   "medoc": "ext",
+   "p": [
+    0.516,
+    0.057,
+    0.426
    ],
    "score": null
   },
@@ -4917,23 +4917,6 @@
   {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635799",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Andernos Nord Bassin 3",
-   "ext": "Cubzaguais",
-   "medoc": null,
-   "p": [
-    0.82,
-    0.036,
-    0.145
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635800",
    "j": 13,
    "date": "2027-01-30",
@@ -4996,6 +4979,23 @@
     0.02,
     0.007,
     0.973
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635799",
+   "j": 13,
+   "date": "2027-01-30",
+   "heure": "21:30",
+   "dom": "Andernos Nord Bassin 3",
+   "ext": "Cubzaguais",
+   "medoc": null,
+   "p": [
+    0.82,
+    0.036,
+    0.145
    ],
    "score": null
   },
