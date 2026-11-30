@@ -1,5 +1,5 @@
 {
- "maj": "2026-11-26",
+ "maj": "2026-11-30",
  "saison": "2026-2027",
  "semaines": [
   {
@@ -1015,6 +1015,45 @@
      }
     }
    }
+  },
+  {
+   "lundi": "2026-11-23",
+   "equipes": {
+    "SF2": {
+     "carte": "caroline-franchini",
+     "nom": "Caroline Franchini",
+     "buts": 3,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-28",
+      "adv": "Avenir Pailleton 2",
+      "score": [
+       20,
+       20
+      ],
+      "lieu": "dom"
+     }
+    },
+    "SG1": {
+     "carte": "theo-durand",
+     "nom": "Theo Durand",
+     "buts": 3,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-28",
+      "adv": "Capo Limoges 2",
+      "score": [
+       35,
+       34
+      ],
+      "lieu": "dom"
+     }
+    }
+   }
   }
  ],
  "buteurs": {
@@ -1070,6 +1109,10 @@
    "carte": "amandine-faugerolles",
    "buts": 5
   },
+  "2636302": {
+   "carte": "lea-perez",
+   "buts": 4
+  },
   "2645736": {
    "carte": "zadig-stora-simonet",
    "buts": 11
@@ -1097,6 +1140,10 @@
   "2645772": {
    "carte": "maxime-rabut",
    "buts": 8
+  },
+  "2645779": {
+   "carte": "maxime-rabut",
+   "buts": 12
   },
   "2647793": {
    "carte": "cecilia-ennelin",
