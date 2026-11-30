@@ -1155,7 +1155,8 @@ export async function duel(sc, cfg) {
 // match7.js (Match7) ; ici, les commandes et l'affichage. Mon équipe (0, en blanc) attaque vers le haut de l'écran (but z = 0),
 // caméra haute derrière le ballon. Joystick : le joueur que je dirige (anneau doré : le porteur en attaque, le défenseur le plus
 // proche en défense). Bouton A : saut chargé puis tir (attaque), contre (défense). Bouton B : passe vers le coéquipier dans la
-// direction du joystick (anneau blanc), ou changer de défenseur. cfg = {equipes: [moi, adversaire], noms: [..], duree}.
+// direction du joystick (anneau blanc), ou changer de défenseur. Passe dessinée : un doigt posé sur mon porteur trace la trajectoire, le
+// ballon la suit et le coéquipier le plus proche de la fin du trait court la recevoir. cfg = {equipes: [moi, adversaire], noms: [..], duree}.
 export async function match7(sc, cfg) {
   const {MJ, miniAide, fermerMini, vibrer, son} = A, M = Match7, D = Duel;   // match7.js et duel.js, chargés par la page
   const z = sc.querySelector('.t3'), S = await salle(z); if (!S) return;
@@ -1163,16 +1164,24 @@ export async function match7(sc, cfg) {
   const joyEl = q('.du-joy'), bA = q('.du-btn'), bB = q('.du-btn2'), vis = q('.du-vis'), temps = q('.du-temps i'), accro = q('.du-accro i');
   S.cam.fov = 58; S.cam.updateProjectionMatrix();
   // commandes : joystick (hors des boutons), boutons A et B, clavier (flèches ou ZQSD, espace = A, Maj ou E = B)
-  const C = {mx: 0, mz: 0, a: false, b: false}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
+  const C = {mx: 0, mz: 0, a: false, b: false, passe: null}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
+  const trait = {id: null, pts: []}, poly = q('.t3-trace polyline');   // la passe dessinée au doigt
+  const monPorteur = () => e && e.phase === 'jeu' && e.b.porteur === e.ctl[0] ? e.J[e.ctl[0]] : null;
   const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
   z.addEventListener('pointerdown', e => {
     const bt = e.target.closest('.du-btn, .du-btn2');
     if (bt) { C[bt === bA ? 'a' : 'b'] = true; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    const p = local(e);
+    // un doigt posé sur mon porteur : je dessine la passe (le trait part de lui) ; ailleurs : le joystick
+    const m = monPorteur();
+    if (trait.id === null && m) { const s2 = S.ecran(m.x, 1, m.z);
+      if (Math.hypot(p.x - s2.x, p.y - s2.y) < 70) { trait.id = e.pointerId; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait'); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; } }
     if (joy.id !== null) return;
-    const p = local(e); joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
+    joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
     joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.classList.add('on'); joyEl.firstElementChild.style.transform = '';
   });
   z.addEventListener('pointermove', e => {
+    if (e.pointerId === trait.id) { const p = local(e), d = trait.pts[trait.pts.length - 1]; if (Math.hypot(p.x - d.x, p.y - d.y) > 6) { trait.pts.push(p); poly.setAttribute('points', trait.pts.map(q => `${q.x},${q.y}`).join(' ')); } return; }
     if (e.pointerId !== joy.id) return;
     const p = local(e); let dx = (p.x - joy.x0) / RJ, dy = (p.y - joy.y0) / RJ; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; }
     C.mx = dx; C.mz = dy; joyEl.firstElementChild.style.transform = `translate(${dx * RJ}px, ${dy * RJ}px)`;
@@ -1180,6 +1189,13 @@ export async function match7(sc, cfg) {
   const lache = e => {
     for (const [bt, k] of [[bA, 'a'], [bB, 'b']]) if (e.target === bt || bt.contains(e.target) || bt.hasPointerCapture?.(e.pointerId)) { C[k] = false; bt.classList.remove('on'); }
     if (e.pointerId === joy.id) { joy.id = null; C.mx = C.mz = 0; joyEl.classList.remove('on'); }
+    if (e.pointerId === trait.id) {   // doigt levé : la passe part le long du trait (8 points du sol au plus)
+      const P = trait.pts, fin = P[P.length - 1]; trait.id = null; z.classList.remove('du-trait');
+      if (P.length > 2 && Math.hypot(fin.x - P[0].x, fin.y - P[0].y) > 36 && e.type === 'pointerup') {
+        const pas = Math.max(1, Math.floor(P.length / 8)), sol = P.filter((q, i) => i && (i % pas === 0 || i === P.length - 1)).map(q => S.sol(q.x, q.y)).filter(Boolean);
+        if (sol.length) C.passe = sol; MJ.timers.push(setTimeout(() => { if (trait.id === null) poly.setAttribute('points', ''); }, 350));
+      } else poly.setAttribute('points', '');
+    }
   };
   z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
   const clavier = e => {
@@ -1211,7 +1227,7 @@ export async function match7(sc, cfg) {
     pars = [null, null]; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore(); annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500);
-    miniAide('Joystick : ton joueur (anneau doré) · PASSE vers où tu pousses le joystick');
+    miniAide('Passe : le bouton, ou dessine-la au doigt depuis ton joueur');
   }
   function evenements() {
     for (const ev of e.ev.splice(0)) {
@@ -1308,8 +1324,8 @@ export async function match7(sc, cfg) {
     const dt = S.pas();
     if (!fini) {
       const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu';   // un peu de ralenti pendant ma suspension
-      let reste = dt * (suspendu ? .5 : 1);
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: aim.x, ay: aim.y}]); reste -= h; }
+      let reste = dt * (suspendu ? .5 : trait.id !== null ? .6 : 1);   // et pendant que je dessine une passe
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: aim.x, ay: aim.y, passe: C.passe}]); C.passe = null; reste -= h; }
       evenements();
       if (e.t - tScore > .25 || e.t < tScore) { tScore = e.t; majScore(); if (aideVue && e.t - aideVue > 2.5) { miniAide(''); aideVue = 0; } if (!aideVue && e.t > 9 && e.t < 9.4) miniAide(''); }
     }

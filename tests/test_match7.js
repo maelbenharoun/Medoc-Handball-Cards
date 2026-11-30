@@ -40,4 +40,15 @@ verif('une équipe bien plus forte gagne presque toujours', fort.filter(m => m.e
   while (k++ < 120 * 8 && e.poss === 0) { M.pas(e, 1 / 120, [{mx: 0, mz: -1}]); const j = e.J[e.ctl[0]]; if (!j.air) min = Math.min(min, Math.hypot(j.x - Math.max(-1.5, Math.min(1.5, j.x)), j.z)); }
   verif('au sol, mon joueur ne rentre pas dans la zone', min >= 5.99, min);
 }
+{ // passe dessinée : le ballon suit le trait, le coéquipier le plus proche de la fin court la recevoir
+  const e = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 5}); let k = 0;
+  while (e.phase !== 'jeu' && k++ < 600) M.pas(e, 1 / 120, [{}]);
+  const j = e.J[2], arg = e.J[1], fin = {x: arg.x - 1.5, z: arg.z - 3};
+  M.pas(e, 1 / 120, [{passe: [{x: j.x - 3, z: j.z + 2}, {x: (j.x - 3 + fin.x) / 2, z: fin.z + 2.5}, fin]}]);
+  verif('passe dessinée : elle part vers le coéquipier le plus proche de la fin du trait', e.b.vol?.type === 'passe' && e.b.vol.a === 1 && e.b.vol.pts?.length === 4);
+  let ecart = 0, recu = false; k = 0;
+  while (k++ < 600 && !recu) { M.pas(e, 1 / 120, [{}]); if (e.b.vol) ecart = Math.max(ecart, Math.abs((e.b.x - j.x) * (fin.z - j.z) - (e.b.z - j.z) * (fin.x - j.x)) / Math.hypot(fin.x - j.x, fin.z - j.z)); recu = e.b.porteur === 1; }
+  verif('le ballon suit le trait (il s’écarte de la ligne droite) et arrive au receveur', recu && ecart > 1, {recu, ecart});
+  verif('le receveur a couru vers la fin du trait', Math.hypot(e.J[1].x - fin.x, e.J[1].z - fin.z) < 2.5, [e.J[1].x, e.J[1].z, fin]);
+}
 process.exit(bilan() ? 1 : 0);

@@ -58,6 +58,7 @@
     <ol>
       <li><b>Joystick</b> : le joueur à l’anneau doré. En attaque c’est le porteur du ballon, en défense le défenseur le plus proche.</li>
       <li><b>PASSE</b> : vers le coéquipier dans la direction du joystick (anneau blanc). En défense, ce bouton <b>change de joueur</b>.</li>
+      <li><b>Passe dessinée</b> : pose un doigt sur ton porteur et trace la trajectoire. Le ballon suit ton trait (pour contourner un défenseur) et le coéquipier le plus proche de la fin du trait court le recevoir.</li>
       <li><b>SAUT</b> maintenu puis relâché : tu sautes. En l’air, le joystick vise et <b>TIR</b> déclenche (anneau doré au sommet : tir parfait).</li>
       <li>En défense : reste devant le porteur pour l’accrocher (coup franc), saute avec <b>CONTRE</b> quand il tire.</li>
       <li>30 secondes par attaque, zone interdite au sol. Sur PC : flèches, espace (saut, tir), Maj (passe).</li>
@@ -184,7 +185,7 @@ $('#dt-m-note').addEventListener('input', () => { $('#dt-m-note-v').textContent 
 $('#dt-match').addEventListener('click', () => {
   const n = +$('#dt-m-note').value, na = Math.max(50, Math.min(99, n + +$('#dt-m-adv').value)), a = $('#dt-eq').value, b = $('#dt-eq-adv').value;
   const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
-  ouvrirJeu('<button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
+  ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
 });
 function config() {
   const moi = carte(), n = note(), nAdv = Math.max(50, Math.min(99, n + +$('#dt-adv').value));

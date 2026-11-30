@@ -62,9 +62,13 @@ const Match7 = (() => {
     Object.assign(e.b, {porteur: g.i, vol: null, libre: null}); g.m.relance = e.t + .9; e.serie++; e.accro = 0; e.ia[eq] = {};
     if (pourquoi) e.ev.push(pourquoi);
   }
-  function passer(e, de, a) {
-    const j = e.J[de], c = e.J[a], b = e.b, d = dist(j, c), v = j.gb ? 15 : 13 + 7 * (1 - (j.p.disp - .1) / .3);
-    b.porteur = -1; b.vol = {type: 'passe', de, a, x0: j.x, y0: j.y + 1.7, z0: j.z, t0: e.t, T: Math.max(.2, d / v), vus: {}};
+  // chemin (passe dessinée au doigt) : des points du sol que le ballon suit avant d'arriver dans les mains du receveur, qui court
+  // vers le dernier point (une passe dans la course, ou qui contourne un défenseur)
+  function passer(e, de, a, chemin) {
+    const j = e.J[de], c = e.J[a], b = e.b, v = j.gb ? 15 : 13 + 7 * (1 - (j.p.disp - .1) / .3);
+    const pts = [{x: j.x, z: j.z}, ...(chemin || [])]; let d = 0; for (let i = 1; i < pts.length; i++) d += dist(pts[i - 1], pts[i]);
+    const fin = pts[pts.length - 1]; if (chemin) { c.m.appel = {x: fin.x, z: fin.z, t: e.t + 2.5}; d += Math.min(3, dist(fin, c)) * .5; } else d = dist(j, c);
+    b.porteur = -1; b.vol = {type: 'passe', de, a, x0: j.x, y0: j.y + 1.7, z0: j.z, t0: e.t, T: Math.max(.2, d / v), vus: {}, pts: chemin ? pts : null};
     e.ev.push('passe'); e.serie++;
   }
   const qualite = j => { if (!j.air) return 0; const d = Math.abs(j.tAir - j.tApex); return d <= j.p.fen ? 1 : cl(1 - (d - j.p.fen) / Math.max(.1, j.tApex) * .85, .3, 1); };
@@ -98,11 +102,17 @@ const Match7 = (() => {
     const v = b.vol; if (!v) return;
     if (v.type === 'passe') {
       const c = e.J[v.a], k = cl((e.t - v.t0) / v.T);
-      b.x = v.x0 + (c.x - v.x0) * k; b.z = v.z0 + (c.z - v.z0) * k; b.y = v.y0 + (c.y + 1.5 - v.y0) * k + Math.sin(Math.PI * k) * Math.min(1.2, v.T * 1.1);
+      if (v.pts) {   // le long du chemin dessiné, le dernier point glissant vers le receveur à mesure qu'il arrive
+        const P = v.pts, n = P.length - 1, fin = {x: P[n].x + (c.x - P[n].x) * k, z: P[n].z + (c.z - P[n].z) * k}, pt = i => i >= n ? fin : P[i];
+        let L = 0; const seg = []; for (let i = 1; i <= n; i++) { const l = dist(pt(i - 1), pt(i)); seg.push(l); L += l; }
+        let r = k * L, i = 0; while (i < n - 1 && r > seg[i]) { r -= seg[i]; i++; }
+        const u2 = seg[i] ? cl(r / seg[i]) : 1, A = pt(i), B = pt(i + 1); b.x = A.x + (B.x - A.x) * u2; b.z = A.z + (B.z - A.z) * u2;
+      } else { b.x = v.x0 + (c.x - v.x0) * k; b.z = v.z0 + (c.z - v.z0) * k; }
+      b.y = v.y0 + (c.y + 1.5 - v.y0) * k + Math.sin(Math.PI * k) * Math.min(1.2, v.T * 1.1);
       // interception : un adversaire sur la trajectoire, bras tendus
       if (k > .15 && k < .92) for (const i of champ(1 - c.eq)) { const o = e.J[i]; if (v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > .5 + .35 * o.p.prise) continue;
         v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); return; } }
-      if (k >= 1) { b.vol = null; b.porteur = v.a; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7; }
+      if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7; }
       return;
     }
     // tir en vol, dans le repère d'attaque du tireur
@@ -188,6 +198,7 @@ const Match7 = (() => {
     const b = e.b, f = e.poss;
     if (j.eq === f) {   // en attaque : à sa place (le receveur d'une passe va au ballon)
       if (b.porteur === j.i) return iaPorteur(e, j);
+      if (j.m.appel && e.t < j.m.appel.t && b.vol?.a === j.i) return vers(j, j.m.appel, .3);   // passe dessinée : il court là où elle arrive
       const s = ATT[j.role], P = b.porteur >= 0 ? loc(f, e.J[b.porteur]) : loc(f, b), recul = Math.max(0, P.z - 16);   // pendant la montée de balle, personne ne part seul devant
       const bouge = Math.sin(e.t * .9 + j.i * 2.1);
       return vers(j, mon(f, {x: s[0] + bouge * .5, z: s[1] + recul * .8 + (j.role === 'PIV' ? 0 : bouge * .4)}), .8);
@@ -239,7 +250,7 @@ const Match7 = (() => {
       if (s < score) { score = s; mieux = i; } }
     return mieux;
   }
-  // une image. cmds[eq] = {mx, mz (joystick), a (saut / tir / contre, maintenu), b (passe / changer), ax, ay (visée)} ou rien (ordinateur)
+  // une image. cmds[eq] = {mx, mz (joystick), a (saut / tir / contre, maintenu), b (passe / changer), ax, ay (visée)} ou rien (ordinateur) ; passe : [{x, z}, …] = une passe dessinée (points du sol), envoyée une seule fois
   function pas(e, dt, cmds = []) {
     e.dt = dt; e.t += dt;
     if (e.phase === 'fin') return e;
@@ -262,8 +273,14 @@ const Match7 = (() => {
       if (j.gb) continue;
       const h = cmds[j.eq] && e.ctl[j.eq] === j.i ? cmds[j.eq] : null, actif = e.phase === 'jeu';
       let c = !actif ? {} : h ? {mx: h.mx, mz: h.mz, btn: !!h.a, ax: h.ax, ay: h.ay} : iaChamp(e, j);
+      // le receveur d'une passe dessinée court seul vers la fin du trait tant que le joueur ne touche pas au joystick
+      if (actif && h && j.m.appel && e.t < j.m.appel.t && b.vol?.a === j.i && Math.hypot(h.mx || 0, h.mz || 0) < .2) Object.assign(c, vers(j, j.m.appel, .3));
       if (actif && b.porteur === j.i) {
-        if (h && h.b && !e.bPrev[j.eq]) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) passer(e, j.i, a); }
+        if (h && h.passe?.length) {   // passe dessinée : au coéquipier le plus proche de la fin du trait
+          const pts = h.passe.slice(0, 12).map(q => ({x: cl(+q.x || 0, -9.7, 9.7), z: cl(+q.z || 0, .4, 39.6)})), fin = pts[pts.length - 1];
+          const a = champ(j.eq).filter(i => i !== j.i).sort((x, y) => dist(e.J[x], fin) - dist(e.J[y], fin))[0];
+          if (dist(e.J[a], fin) < 9) { horsZones(fin); passer(e, j.i, a, pts); } }
+        else if (h && h.b && !e.bPrev[j.eq]) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) passer(e, j.i, a); }
         else if (c.passeA !== undefined) passer(e, j.i, c.passeA);
         else if (j.air && c.btn && !j.btnAir) tirer(e, j.i, c.ax || 0, c.ay || 0);
       }
