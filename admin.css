@@ -47,7 +47,7 @@
 
 /* filtres par poste et tri */
 .filters + .filters { margin-top: -6px; }
-.filters.tri { align-items: center; }
+.filters.tri { align-items: center; flex-wrap: wrap; row-gap: 8px; }
 .filters.tri span { color: var(--muted); font-size: .85rem; font-weight: 700; flex: none; }
 .rows .groupe { margin: 10px 0 2px; font-size: .95rem; font-weight: 800; }
 .rows .groupe small { color: var(--muted); font-weight: 700; }
@@ -112,3 +112,8 @@
 .pt-l > span small { display: block; font-size: .62rem; color: var(--muted); font-weight: 600; }
 .tag.perte { background: #3b2f0c; color: #ffd257; }
 .pal-tab + .info99 { margin-top: 10px; color: #ffd257; }
+
+/* tri de la liste par une stat (30 nov. 2026) */
+.filters.tri .tri-stat { flex: none; width: auto; padding: 6px 10px; font-size: .85rem; font-weight: 700; border-radius: 99px; }
+.filters.tri .tri-stat.on { border-color: var(--accent); color: var(--accent); }
+.row .tri-v { display: inline; font-size: inherit; color: var(--accent); }

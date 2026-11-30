@@ -228,6 +228,12 @@ const brut99 = (c, note = c.legende ? NOTE_LEGENDE : NOTE_MAX) => { const m = mo
 const perteStats = s => Object.values(s).reduce((t, v) => t + Math.max(0, v - 99), 0);
 const perte99 = c => perteStats(brut99(c));
 
+// Tri de la liste par une stat (demande de Maël, 30 nov. 2026) : la stat telle que le jeu la donne à la note de réglage (Ultime 90, 100 pour
+// une légende) ; les cartes qui n'ont pas cette stat (gardien / joueur de champ) en dernier. tri = 'stat:tir'…
+const STATS_TRI = [...STATS_CHAMP, ...STATS_GB.filter(([k]) => !STATS_CHAMP.some(([c]) => c === k))];
+const triStat = () => tri.startsWith('stat:') ? tri.slice(5) : '';
+const statTri = c => statsNote(c.legende ? NOTE_LEGENDE : PALIER.ultime.min, c.ecarts, c.poste)[triStat()];
+
 // ── liste des cartes ────────────────────────────────────────────────────────────
 function vue() {
   const toutes = cartes(), sansPoste = toutes.filter(c => !c.postes.length).length;
@@ -241,7 +247,9 @@ function vue() {
     <div class="filters">${[['tous', 'Tous les postes'], ...POSTES_JEU.map(p => [p, `${p} (${parPoste(p)})`]), ['sans', `Sans poste (${sansPoste})`]]
       .map(([k, l]) => `<button data-fposte="${k}" class="${filtrePoste === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="filters tri"><span>Trier :</span>${[['nom', 'Nom'], ['poste', 'Poste'], ['perte', 'Points répartis à 99']]
-      .map(([k, l]) => `<button data-tri="${k}" class="${tri === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      .map(([k, l]) => `<button data-tri="${k}" class="${tri === k ? 'on' : ''}">${l}</button>`).join('')}
+      <select class="champ tri-stat${triStat() ? ' on' : ''}" data-tri-stat aria-label="Trier par une stat"><option value="">Par stat…</option>${STATS_TRI.map(([k, , nom]) =>
+        `<option value="${k}"${triStat() === k ? ' selected' : ''}>${nom}</option>`).join('')}</select></div>
     <div class="rows" id="rows"></div>`;
   majListe();
   const n = Object.keys(BROUILLON).length, pub = $('#publier');
@@ -257,7 +265,7 @@ function majListe() {
   const liste = cartes().filter(c => (filtre === 'tous' || (filtre === 'legendes' ? c.legende : !c.legende && equipesDe(c).includes(filtre)))
     && (filtrePoste === 'tous' || (filtrePoste === 'sans' ? !c.postes.length : c.postes.includes(filtrePoste)))
     && (!q || c.nom.toLowerCase().includes(q)))
-    .sort((a, b) => (tri === 'poste' ? rang(a) - rang(b) : tri === 'perte' ? perte99(b) - perte99(a) : 0) || a.nom.localeCompare(b.nom, 'fr'));
+    .sort((a, b) => (tri === 'poste' ? rang(a) - rang(b) : tri === 'perte' ? perte99(b) - perte99(a) : triStat() ? (statTri(b) ?? -1) - (statTri(a) ?? -1) : 0) || a.nom.localeCompare(b.nom, 'fr'));
   let groupe = null;
   $('#rows').innerHTML = liste.map(c => {
       const g = c.postes.length ? POSTE_NOM[c.postes[0]] : 'Sans poste';
@@ -270,7 +278,7 @@ function majListe() {
         + (c.legende ? '<span class="tag leg">légende</span>' : '') + (c.cree ? '<span class="tag cree">créée</span>' : '')
         + (c.id in BROUILLON ? '<span class="tag br">brouillon</span>' : PERSO[c.id] ? '<span class="tag">réglée</span>' : '');
       return `${titre}<button class="row" data-ed="${c.id}">${carteHTML(c)}<div><b>${esc(c.nom)}</b>
-        <small>${c.postes.length ? nomsPostes(c) : 'Poste non défini'}${principal} · ${c.legende ? 'équipes ' + libelleEquipes(c).toLowerCase() : libelleEquipes(c)}</small>
+        <small>${c.postes.length ? nomsPostes(c) : 'Poste non défini'}${principal} · ${c.legende ? 'équipes ' + libelleEquipes(c).toLowerCase() : libelleEquipes(c)}${triStat() && statTri(c) != null ? ` · <b class="tri-v">${STATS_TRI.find(([k]) => k === triStat())[1]} ${statTri(c)}</b>` : ''}</small>
         <small>Photos ${RARETES.filter(r => c.photos[r]).length}/4${c.photo && !Object.keys(c.photos).length ? ' (photo unique)' : ''} · ${c.stats ? 'forme ' + (PERSO[c.id]?.stats || BROUILLON[c.id]?.stats ? 'réglée' : 'par défaut') : ''}</small></div>${etat ? `<span class="tags">${etat}</span>` : ''}</button>`;
     }).join('') || '<p class="sub">Aucune carte.</p>';
 }
@@ -781,6 +789,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.recherche !== undefined) { recherche = t.value; return majListe(); }
+  if (t.dataset.triStat !== undefined) { tri = t.value ? 'stat:' + t.value : 'nom'; return vue(); }
   if (!ed) return;
   if (t.id === 'st-nom') { ed.nom = t.value; return majEditeurStaff(); }
   if (t.id === 'st-desc') { ed.intro = t.value; $('#st-desc-n').textContent = `${t.value.length}/160`; return; }

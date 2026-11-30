@@ -26,6 +26,17 @@ const SP = process.argv[2];
   const l = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].slice(0, 40).map(r => ({nom: r.querySelector(':scope > div > b').textContent, perte: +(r.querySelector('.tag.perte')?.textContent.match(/↻(\d+)/)?.[1] || 0)})));
   verif('liste triée par points répartis à 99, avec l’étiquette « ↻N à 99 »', l[0].perte > 0 && l.every((x, i) => !i || x.perte <= l[i - 1].perte), l.slice(0, 5));
   if (SP) await p.screenshot({path: SP + '/admin-99-liste.png'});
+  // tri par une stat : la valeur à Ultime 90, les cartes sans cette stat (gardiens pour le tir) en dernier
+  await p.selectOption('[data-tri-stat]', 'tir'); await p.waitForTimeout(200);
+  const ts = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].map(r => +(r.querySelector('.tri-v')?.textContent.match(/(\d+)$/)?.[1] ?? -1)));
+  const nGB = ts.filter(v => v < 0).length;
+  verif(`tri « Par stat… » Tir : du plus haut au plus bas (${ts.slice(0, 3).join(', ')}…), valeur affichée, les ${nGB} sans TIR en dernier`, ts.length > 10 && ts[0] > 0
+    && ts.every((v, i) => !i || v <= ts[i - 1]) && ts.slice(ts.length - nGB).every(v => v < 0), ts.slice(0, 8));
+  if (SP) await p.screenshot({path: SP + '/admin-tri-stat.png'});
+  await p.selectOption('[data-tri-stat]', 'ref'); await p.waitForTimeout(200);
+  const tr = await p.evaluate(() => [...document.querySelectorAll('#rows .row')].slice(0, 3).map(r => r.querySelector('.tri-v')?.textContent));
+  verif('tri Réflexes : les gardien(ne)s en premier', tr.every(x => /RÉF \d+/.test(x || '')), tr);
+  await p.click('[data-tri=perte]'); await p.waitForSelector('#rows .row');
   // l'éditeur de la carte qui perd le plus : la ligne « Ultime 99 max », les stats en rouge, les points perdus
   await p.click('#rows .row'); await p.waitForSelector('.pal-tab .pt-max');
   const e = await p.evaluate(() => { const m = document.querySelector('.pal-tab .pt-max');
