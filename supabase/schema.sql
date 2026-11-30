@@ -147,19 +147,54 @@ $$;
 -- est réparti sur les autres, en proportion de leur valeur (demande de Maël, 30 nov. 2026 : ces points étaient perdus, un 94 pouvait valoir
 -- plus qu'un 99) ; à note égale, toujours le même total. Calcul en double précision, arrondi floor(x + 0,5) : exactement statsNote de
 -- cartes.js (tests/test_parite.js).
-create or replace function stats_note(p_note numeric, p_ecarts jsonb, p_ks text[]) returns jsonb language plpgsql immutable as $$
-declare m float8 := 40 + (p_note::float8 - 50) * 40 / 49; s float8[]; i int; it int; exc float8; libre float8; r jsonb := '{}'; n int := cardinality(p_ks);
+-- Plafond (demande de Maël, 30 nov. 2026) : celui de l'équipe (plafond_carte), le surplus réparti de même ; p_bonus : ajouté à la moyenne
+-- (légendes : 10 points de plus qu'un 99 au total). L'ancienne version à 3 paramètres est retirée (sinon l'appel serait ambigu).
+drop function if exists stats_note(numeric, jsonb, text[]);
+create or replace function stats_note(p_note numeric, p_ecarts jsonb, p_ks text[], p_plafond int, p_bonus float8) returns jsonb language plpgsql immutable as $$
+declare m float8 := 40 + (p_note::float8 - 50) * 40 / 49 + coalesce(p_bonus, 0); pl float8 := coalesce(p_plafond, 99);
+  e float8[]; me float8 := 0; s float8[]; b int[]; pris boolean[]; i int; j int; it int; exc float8; libre float8; tot float8; reste int;
+  r jsonb := '{}'; n int := cardinality(p_ks);
 begin
-  s := array(select m * (1 + coalesce((p_ecarts ->> k)::float8, 0) / 40) from unnest(p_ks) with ordinality u(k, o) order by o);
-  for it in 1 .. 6 loop
+  -- écarts recentrés (somme nulle), comme statsNote
+  e := array(select coalesce((p_ecarts ->> k)::float8, 0) from unnest(p_ks) with ordinality u(k, o) order by o);
+  for i in 1 .. n loop me := me + e[i]; end loop;
+  me := me / n;
+  s := array(select m * (1 + (e[o] - me) / 40) from generate_series(1, n) o order by o);
+  for it in 1 .. 12 loop
     exc := 0; libre := 0;
-    for i in 1 .. n loop if s[i] > 99 then exc := exc + (s[i] - 99); elsif s[i] < 99 then libre := libre + s[i]; end if; end loop;
+    for i in 1 .. n loop if s[i] > pl then exc := exc + (s[i] - pl); elsif s[i] < pl then libre := libre + s[i]; end if; end loop;
     exit when exc <= 0 or libre <= 0;
-    for i in 1 .. n loop if s[i] > 99 then s[i] := 99; elsif s[i] < 99 then s[i] := s[i] + exc * s[i] / libre; end if; end loop;
+    for i in 1 .. n loop if s[i] > pl then s[i] := pl; elsif s[i] < pl then s[i] := s[i] + exc * s[i] / libre; end if; end loop;
   end loop;
-  for i in 1 .. n loop r := r || jsonb_build_object(p_ks[i], greatest(1, least(99, floor(s[i] + 0.5)))::int); end loop;
+  -- arrondi qui garde le total : partie entière, puis les points qui manquent aux plus grandes parties décimales (à égalité, la première)
+  tot := 0; b := '{}'; pris := '{}';
+  for i in 1 .. n loop tot := tot + s[i]; b := b || floor(s[i])::int; pris := pris || false; end loop;
+  reste := floor(tot + 0.5)::int;
+  for i in 1 .. n loop reste := reste - b[i]; end loop;
+  while reste > 0 loop
+    j := 0;
+    for i in 1 .. n loop
+      if not pris[i] and b[i] < pl and (j = 0 or s[i] - b[i] > s[j] - b[j]) then j := i; end if;
+    end loop;
+    exit when j = 0;
+    pris[j] := true; b[j] := b[j] + 1; reste := reste - 1;
+  end loop;
+  for i in 1 .. n loop r := r || jsonb_build_object(p_ks[i], greatest(1, least(pl, b[i]))::int); end loop;
   return r;
 end $$;
+-- Plafond des stats d'une carte (demande de Maël, 30 nov. 2026 ; plafondCarte dans cartes.js, PLAFONDS) : SF1, SG1 99 ; SF2, SG2 94 ;
+-- jeunes 89, « jeunes talents » 95 (2 par équipe jeune) ; le plus haut de ses équipes ; légende 88 (polyvalente) ; autre équipe 99
+create or replace function plafond_carte(p_equipe text, p_equipes text[], p_legende boolean, p_talent boolean) returns int language sql immutable as $$
+  select case when coalesce(p_legende, false) then 88 else coalesce((select max(case when e in ('SF1', 'SG1') then 99 when e in ('SF2', 'SG2') then 94
+    when e like '-%' then case when coalesce(p_talent, false) then 95 else 89 end else 99 end)
+    from unnest(case when cardinality(coalesce(p_equipes, '{}')) > 0 then p_equipes else array[p_equipe] end) e where e is not null), 99) end
+$$;
+-- les 6 stats d'une carte à une note (famille p_ks) : son plafond, et 10 points de plus qu'un 99 pour une légende (BONUS_LEGENDE)
+create or replace function stats_carte(p_note numeric, p_ecarts jsonb, p_ks text[], p_equipe text, p_equipes text[], p_legende boolean, p_talent boolean)
+returns jsonb language sql immutable as $$
+  select stats_note(p_note, p_ecarts, p_ks, plafond_carte(p_equipe, p_equipes, p_legende, p_talent),
+    case when coalesce(p_legende, false) then 10::float8 / 6 - 40::float8 / 49 else 0 end)
+$$;
 create or replace function stats_champ() returns text[] language sql immutable as $$ select array['tir', 'pas', 'def', 'men', 'phy', 'vit'] $$;
 create or replace function stats_gb() returns text[] language sql immutable as $$ select array['ref', 'pla', 'rel', 'men', 'phy', 'vit'] $$;
 -- et l'inverse : une moyenne de stats ramenée sur l'échelle des notes (pour comparer à une équipe de l'ordinateur)
@@ -183,7 +218,9 @@ create table if not exists cartes (
   actif boolean not null default true, -- false : plus tirée dans les boosters, mais reste dans les clubs
   maj timestamptz not null default now()
 );
-alter table cartes add column if not exists ecarts jsonb not null default '{}';   -- stat − note du profil : la forme du joueur
+alter table cartes add column if not exists ecarts jsonb not null default '{}';
+-- jeune talent (demande de Maël, 30 nov. 2026) : 2 par équipe jeune, plafond de ses stats à 95 au lieu de 89 (plafond_carte) ; réglé dans l'outil (reglages.talent)
+alter table cartes add column if not exists talent boolean not null default false;   -- stat − note du profil : la forme du joueur
 -- 1 ou 2 équipes par joueur (demande de Maël, 21 nov. 2026), la première = la principale (aussi dans equipe) ; vide = seulement equipe.
 -- Une légende fait partie de toutes les équipes (elle compte dans le collectif de n'importe quelle équipe, force_equipe)
 alter table cartes add column if not exists equipes text[] not null default '{}';
@@ -1677,7 +1714,7 @@ begin
     select capitaine into cap from profils where user_id = proprio;
     st := staff_actif(proprio); sv := staff_val(proprio, st);
   end if;
-  for l in select j.key as slot, e.id eid, e.note, c.postes, c.nom, c.equipe, c.equipes, c.legende, c.ecarts, en_forme(c.id) forme, c.site ->> 'genre' genre
+  for l in select j.key as slot, e.id eid, e.note, c.postes, c.nom, c.equipe, c.equipes, c.legende, c.talent, c.ecarts, en_forme(c.id) forme, c.site ->> 'genre' genre
       from jsonb_each_text(p_equipe) j join exemplaires e on e.id::text = j.value join cartes c on c.id = e.carte_id loop
     -- −5 hors de ses postes (un joueur sans poste renseigné joue partout sans malus) ; joueur de la semaine : +3 (au plus 99)
     ne := l.note - case when l.slot <> 'GB' and cardinality(l.postes) > 0 and not (l.slot = any(l.postes)) then case when st = 'polyvalent' then sv else 5 end else 0 end;
@@ -1691,7 +1728,7 @@ begin
       if l.genre = 'M' then nleg_m := nleg_m + 1; elsif l.genre = 'F' then nleg_f := nleg_f + 1; else nleg_x := nleg_x + 1; end if;
     else foreach t in array equipes_de(l.equipe, l.equipes) loop eqs := jsonb_set(eqs, array[t], to_jsonb(coalesce((eqs ->> t)::int, 0) + 1)); end loop;
     end if;
-    ss := stats_note(ne, l.ecarts, case when l.slot = 'GB' then stats_gb() else stats_champ() end);   -- le surplus au-delà de 99 réparti
+    ss := stats_carte(ne, l.ecarts, case when l.slot = 'GB' then stats_gb() else stats_champ() end, l.equipe, l.equipes, l.legende, l.talent);   -- le surplus au-delà du plafond réparti
     s_men := (ss ->> 'men')::int; s_phy := (ss ->> 'phy')::int; s_vit := (ss ->> 'vit')::int;
     -- chaque stat compte en attaque ET en défense (demande de Maël, 20 nov. 2026 : avant, l'attaque ne venait que de TIR, PAS,
     -- VIT et la défense que de DÉF, PHY, MEN ; un joueur au profil extrême valait bien plus qu'un autre de même note). Les stats
@@ -1948,8 +1985,8 @@ create or replace function match_tab_candidats(e jsonb) returns jsonb language p
 declare j jsonb; nb numeric := coalesce((e #>> '{b,note}')::numeric, ((e #>> '{b,att}')::numeric + (e #>> '{b,def}')::numeric) / 2, 75);
 begin
   select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'nom', c.nom, 'poste', s.poste, 'titulaire', s.tit,
-      'tir', (stats_note(x.note, c.ecarts, stats_champ()) ->> 'tir')::int,
-      'gb', case when 'GB' = any(c.postes) then round(((stats_note(x.note, c.ecarts, stats_gb()) ->> 'men')::int + (stats_note(x.note, c.ecarts, stats_gb()) ->> 'ref')::int) / 2.0) end)
+      'tir', (stats_carte(x.note, c.ecarts, stats_champ(), c.equipe, c.equipes, c.legende, c.talent) ->> 'tir')::int,
+      'gb', case when 'GB' = any(c.postes) then round(((stats_carte(x.note, c.ecarts, stats_gb(), c.equipe, c.equipes, c.legende, c.talent) ->> 'men')::int + (stats_carte(x.note, c.ecarts, stats_gb(), c.equipe, c.equipes, c.legende, c.talent) ->> 'ref')::int) / 2.0) end)
     order by s.tit desc, s.ord), '[]') into j
   from (select q.value id, q.key poste, true tit, array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], q.key) ord from jsonb_each_text(coalesce(e -> 'a' -> 'equipe', '{}')) q
         union all select q.value, q.key, false, 7 + array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], q.key) from jsonb_each_text(coalesce(e -> 'a' -> 'banc', '{}')) q) s
@@ -2822,8 +2859,8 @@ end $$;
 -- gardien ; une équipe de l'ordinateur (sans exemplaires) tire et garde à sa note (stat moyenne à cette note)
 create or replace function sept_stat(eq jsonb, p_poste text, p_gardien boolean) returns numeric language sql stable security definer set search_path = public as $$
   select coalesce(
-    (select case when p_gardien then ((stats_note(x.note, c.ecarts, stats_gb()) ->> 'men')::int + (stats_note(x.note, c.ecarts, stats_gb()) ->> 'ref')::int) / 2.0
-       else (stats_note(x.note, c.ecarts, stats_champ()) ->> 'tir')::int end
+    (select case when p_gardien then ((stats_carte(x.note, c.ecarts, stats_gb(), c.equipe, c.equipes, c.legende, c.talent) ->> 'men')::int + (stats_carte(x.note, c.ecarts, stats_gb(), c.equipe, c.equipes, c.legende, c.talent) ->> 'ref')::int) / 2.0
+       else (stats_carte(x.note, c.ecarts, stats_champ(), c.equipe, c.equipes, c.legende, c.talent) ->> 'tir')::int end
      from exemplaires x join cartes c on c.id = x.carte_id where x.id::text = eq -> 'equipe' ->> p_poste),
     stat_note(coalesce((eq ->> 'note')::numeric, ((eq ->> 'att')::numeric + (eq ->> 'def')::numeric) / 2, 75), 0))
 $$;
@@ -5200,21 +5237,26 @@ begin
   if exists (select 1 from jsonb_array_elements(p_cartes) x where coalesce(x ->> 'id', '') !~ '^[a-z0-9-]{2,60}$' or coalesce(btrim(x ->> 'nom'), '') = '') then
     raise exception 'Carte invalide (identifiant ou nom)';
   end if;
-  insert into cartes (id, nom, equipe, poste, postes, stats, ecarts, photos, photo, site, reglages, legende, actif, maj, equipes)
+  insert into cartes (id, nom, equipe, poste, postes, stats, ecarts, photos, photo, site, reglages, legende, actif, maj, equipes, talent)
     select x ->> 'id', x ->> 'nom', x ->> 'equipe', x ->> 'poste',
       coalesce((select array_agg(v) from jsonb_array_elements_text(x -> 'postes') v), case when x ->> 'poste' is null then '{}' else array[x ->> 'poste'] end),
       x -> 'stats', coalesce(x -> 'ecarts', '{}'),
       coalesce(x -> 'photos', '{}'), x ->> 'photo', x -> 'site', nullif(x -> 'reglages', 'null'::jsonb),
       coalesce((x ->> 'legende')::boolean, false), not coalesce((x ->> 'legende')::boolean, false), now(),
-      coalesce((select (array_agg(v order by o))[1:2] from jsonb_array_elements_text(case when jsonb_typeof(x -> 'equipes') = 'array' then x -> 'equipes' else '[]' end) with ordinality q(v, o)), '{}')
+      coalesce((select (array_agg(v order by o))[1:2] from jsonb_array_elements_text(case when jsonb_typeof(x -> 'equipes') = 'array' then x -> 'equipes' else '[]' end) with ordinality q(v, o)), '{}'),
+      coalesce((x #>> '{reglages,talent}')::boolean, false) and not coalesce((x ->> 'legende')::boolean, false)
     from jsonb_array_elements(p_cartes) x
     on conflict (id) do update set nom = excluded.nom, equipe = excluded.equipe, equipes = excluded.equipes, poste = excluded.poste, postes = excluded.postes, stats = excluded.stats,
       ecarts = excluded.ecarts, photos = excluded.photos, photo = excluded.photo, site = excluded.site,
-      reglages = excluded.reglages, legende = excluded.legende, actif = excluded.actif, maj = now();
+      reglages = excluded.reglages, legende = excluded.legende, actif = excluded.actif, talent = excluded.talent, maj = now();
   if p_complet then
     update cartes set actif = false, maj = now()
       where actif and id not in (select x ->> 'id' from jsonb_array_elements(p_cartes) x);
     get diagnostics n = row_count;
+  end if;
+  -- jeunes talents : 2 au plus par équipe jeune (son équipe principale), parmi les cartes en jeu
+  if exists (select 1 from cartes where talent and actif group by equipe having count(*) > 2) then
+    raise exception 'Jeunes talents : 2 au plus par équipe (%)', (select string_agg(equipe, ', ') from (select equipe from cartes where talent and actif group by equipe having count(*) > 2) q);
   end if;
   perform normaliser_ecarts();
   perform noter(auth.uid(), 'admin-cartes', jsonb_build_object('cartes', jsonb_array_length(p_cartes), 'retirees', n));
@@ -5664,6 +5706,14 @@ update parametres set valeurs = jsonb_set(valeurs, '{parcours}', (select jsonb_a
   where jsonb_array_length(valeurs -> 'parcours') = 13 and (valeurs #>> '{parcours,3,base}')::int = 60 and (valeurs #>> '{parcours,8,base}')::int = 80;
 update exemplaires e set note = least(100, parami('legende_note')) from cartes c
   where c.id = e.carte_id and c.legende and e.note < least(100, parami('legende_note'));
+-- Premiers jeunes talents (30 nov. 2026, demande de Maël : 2 par équipe jeune, stat de 90 à 95 ; choisis d'après la stat la plus forte
+-- de leur forme, Taho Gradit pour ses passes) : une seule fois, tant qu'aucune carte n'a jamais été réglée (l'outil écrit talent: true
+-- ou false dans les réglages) ; écrit aussi dans les réglages, sinon une publication de l'outil les retirerait. -15G : formes encore par
+-- défaut (aucune stat ne passe 90), à choisir dans l'outil.
+update cartes c set talent = true, reglages = coalesce(c.reglages, '{}') || '{"talent": true}', maj = now()
+  where c.id in ('taho-gradit', 'tiago-alves', 'nathanaelle-dalibot', 'tea-jacquement-bihouee', 'celia-leduc', 'nolwen-dos-santos',
+    'paloma-boudaud', 'melia-sajdak') and not c.legende
+    and not exists (select 1 from cartes c2 where c2.reglages ? 'talent');
 
 -- ════════════════════════════════════════════════════════════════════════════
 -- Pronostics, ligue, clubs, albums, capitaine, staff, personnalisation : les actions du jeu

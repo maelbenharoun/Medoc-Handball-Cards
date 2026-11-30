@@ -15,13 +15,13 @@ const SP = process.argv[2];
   await rpc(db, ad.id, 'admin_publier_cartes', [JSON.stringify(lignesCatalogue()), true]);
   // ── serveur : un profil extrême à 99
   const ext = {tir: 30, pas: 20, def: -20, men: -10, phy: -10, vit: -10};
-  const srv = (await q("select stats_note(99, $1::jsonb, stats_champ()) s", [JSON.stringify(ext)]))[0].s;
+  const srv = (await q("select stats_note(99, $1::jsonb, stats_champ(), 99, 0) s", [JSON.stringify(ext)]))[0].s;
   const tot = Object.values(srv).reduce((t, v) => t + v, 0);
-  verif(`serveur : TIR et PAS bloqués à 99, le surplus réparti sur les 4 autres, total ${tot} (480 à 99)`, srv.tir === 99 && srv.pas === 99 && Math.abs(tot - 480) <= 2 && srv.def > Math.round(80 * (1 - 20 / 40)), srv);
+  verif(`serveur : TIR et PAS bloqués à 99, le surplus réparti sur les 4 autres, total ${tot} (480 à 99)`, srv.tir === 99 && srv.pas === 99 && tot === 480 && srv.def > Math.round(80 * (1 - 20 / 40)), srv);
   // la répartition garde le total d'avant le blocage (à 3 points près, les arrondis) : plus aucun point perdu
-  const r = await q(`select count(*) filter (where abs((select sum(v::int) from jsonb_each_text(stats_note(n, c.ecarts, stats_champ())) x(k, v))
-      - (select sum((40 + (n - 50) * 40 / 49.0) * (1 + coalesce((c.ecarts ->> k)::numeric, 0) / 40)) from unnest(stats_champ()) k)) > 3) n,
-    count(*) filter (where (select max(v::int) from jsonb_each_text(stats_note(n, c.ecarts, stats_champ())) x(k, v)) = 99) bloques, count(*) tout
+  const r = await q(`select count(*) filter (where (select sum(v::int) from jsonb_each_text(stats_note(n, c.ecarts, stats_champ(), 99, 0)) x(k, v))
+      <> floor(6 * (40 + (n - 50) * 40 / 49.0) + 0.5)) n,
+    count(*) filter (where (select max(v::int) from jsonb_each_text(stats_note(n, c.ecarts, stats_champ(), 99, 0)) x(k, v)) = 99) bloques, count(*) tout
     from cartes c, generate_series(90, 99) n where c.actif and not c.legende and c.poste <> 'GB'`);
   verif(`serveur : de 90 à 99, aucune carte ne perd de points (${r[0].bloques} cartes-notes avec une stat à 99 sur ${r[0].tout})`, +r[0].n === 0 && +r[0].bloques > 0, r[0]);
   // ── jeu

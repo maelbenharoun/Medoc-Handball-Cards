@@ -223,16 +223,19 @@ function connexionAdmin(msg) {
 // Stats au-delà de 99 (demande de Maël, 30 nov. 2026) : le jeu bloque chaque stat à 99 et répartit ce qui dépasse sur les autres
 // (statsNote dans cartes.js) ; l'outil montre la valeur avant répartition et ce que chaque stat reçoit.
 const NOTE_MAX = 99;
-const brut99 = (c, note = c.legende ? NOTE_LEGENDE : NOTE_MAX) => { const m = moyenneExacte(note);
-  return Object.fromEntries(statsDu(c.poste).map(([k]) => [k, Math.max(1, Math.round(m * (1 + (c.ecarts?.[k] || 0) / 40)))])); };
-const perteStats = s => Object.values(s).reduce((t, v) => t + Math.max(0, v - 99), 0);
-const perte99 = c => perteStats(brut99(c));
+const brut99 = (c, note = c.legende ? NOTE_LEGENDE : NOTE_MAX) => { const m = moyenneExacte(note) + (c.legende ? BONUS_LEGENDE : 0);
+  const ks = statsDu(c.poste).map(([k]) => k), me = ks.reduce((t, k) => t + (c.ecarts?.[k] || 0), 0) / ks.length;   // recentrés comme statsNote
+  return Object.fromEntries(ks.map(k => [k, Math.max(1, Math.round(m * (1 + ((c.ecarts?.[k] || 0) - me) / 40)))])); };
+// points au-delà du plafond de la carte (99, ou celui de son équipe : plafondCarte dans cartes.js), répartis sur les autres stats
+const perteStats = (s, pl = 99) => Object.values(s).reduce((t, v) => t + Math.max(0, v - pl), 0);
+const perte99 = c => perteStats(brut99(c), plafondCarte(c));
+const NOM_PLAFOND = c => c.legende ? 'légende, polyvalente' : estJeune(c.equipe) && !equipesDe(c).some(e => !estJeune(e)) ? (c.talent ? 'jeune talent' : 'équipe jeune') : 'son équipe';
 
 // Tri de la liste par une stat (demande de Maël, 30 nov. 2026) : la stat telle que le jeu la donne à la note de réglage (Ultime 90, 100 pour
 // une légende) ; les cartes qui n'ont pas cette stat (gardien / joueur de champ) en dernier. tri = 'stat:tir'…
 const STATS_TRI = [...STATS_CHAMP, ...STATS_GB.filter(([k]) => !STATS_CHAMP.some(([c]) => c === k))];
 const triStat = () => tri.startsWith('stat:') ? tri.slice(5) : '';
-const statTri = c => statsNote(c.legende ? NOTE_LEGENDE : PALIER.ultime.min, c.ecarts, c.poste)[triStat()];
+const statTri = c => statsCarte(c, c.legende ? NOTE_LEGENDE : PALIER.ultime.min)[triStat()];
 
 // ── liste des cartes ────────────────────────────────────────────────────────────
 function vue() {
@@ -274,7 +277,8 @@ function majListe() {
       const principal = filtrePoste !== 'tous' && filtrePoste !== 'sans' && c.postes.length > 1
         ? (c.postes[0] === filtrePoste ? ' · principal' : ` · principal ${c.postes[0]}`) : '';
       const pp = perte99(c);
-      const etat = (pp ? `<span class="tag perte" title="points au-delà de 99, répartis automatiquement sur les autres stats à la note maximale">↻${pp} à ${c.legende ? NOTE_LEGENDE : 99}</span>` : '')
+      const etat = (pp ? `<span class="tag perte" title="points au-delà du plafond (${plafondCarte(c)}), répartis automatiquement sur les autres stats à la note maximale">↻${pp} à ${c.legende ? NOTE_LEGENDE : 99}</span>` : '')
+        + (c.talent && !c.legende ? '<span class="tag talent">talent</span>' : '')
         + (c.legende ? '<span class="tag leg">légende</span>' : '') + (c.cree ? '<span class="tag cree">créée</span>' : '')
         + (c.id in BROUILLON ? '<span class="tag br">brouillon</span>' : PERSO[c.id] ? '<span class="tag">réglée</span>' : '');
       return `${titre}<button class="row" data-ed="${c.id}">${carteHTML(c)}<div><b>${esc(c.nom)}</b>
@@ -292,7 +296,8 @@ function ouvrir(id) {
   ed = {id, postes: Array.isArray(p.postes) ? [...p.postes] : p.poste ? [p.poste] : [], stats: statsValides(p.stats, c.poste) ? {...p.stats} : null,
     numero: Number.isInteger(p.numero) ? p.numero : null, fiche: JSON.parse(JSON.stringify(p.fiche || {})),
     photos: {...(p.photos || {})}, photo: p.photo || null, palier: c.legende ? 'ultime' : 'bronze', img: null, cadre: null,
-    equipe: c.equipe, equipes: c.equipes?.length ? [...c.equipes] : [c.equipe], legende: c.legende, cree: !!site.cree, nom: site.nom, genre: site.genre || 'F', vals: null};
+    equipe: c.equipe, equipes: c.equipes?.length ? [...c.equipes] : [c.equipe], legende: c.legende, cree: !!site.cree, nom: site.nom, genre: site.genre || 'F', vals: null,
+    talent: !!p.talent, talentReg: 'talent' in p};
   const o = $('#overlay'); o.hidden = false; document.body.style.overflow = 'hidden';
   o.innerHTML = `<div class="sheet editeur">
     <div class="ed-haut"><div id="apercu"></div><div class="ed-note"><small>Palier</small><b id="note"></b><small id="note-site"></small></div></div>
@@ -303,6 +308,7 @@ function ouvrir(id) {
     <h4>Équipe</h4><div class="filters postes" id="equipes"></div>
     <label class="ed-leg"><input type="checkbox" id="ed-legende"${ed.legende ? ' checked' : ''}><span><b>Légende du club</b>
       <small>Une seule édition (Ultime, cadre à part), tirée 1 fois sur 500 dans le booster gratuit, jamais montrée ailleurs dans le jeu.</small></span></label>
+    <div id="ed-talent"></div>
     <h4>Description <small id="desc-n"></small></h4>
     <textarea class="champ" id="ed-desc" rows="2" maxlength="160" placeholder="Ex. Capitaine de la SF1, la reine des contre-attaques.">${esc(ed.fiche.intro || '')}</textarea>
     <p class="sub petit">Une petite phrase, affichée sur la fiche du joueur, sous son nom.</p>
@@ -339,6 +345,8 @@ function entree() {
     if (ed.legende !== !!site.legende) r.legende = ed.legende;
   }
   if (ed.equipes.length > 1) r.equipes = ed.equipes.slice(0, 2);   // une 2e équipe (la première = principale)
+  // jeune talent : true ou false une fois réglé (la mise à jour de schema.sql ne s'applique que si aucune carte n'a été réglée)
+  if (ed.talent || ed.talentReg) r.talent = !!ed.talent && !ed.legende && estJeune(ed.equipes[0] || ed.equipe);
   if (ed.postes.length) r.postes = [...ed.postes];
   if (ed.numero != null) r.numero = ed.numero;
   if (ed.stats) { r.stats = {}; statsDu(posteEd()).forEach(([k]) => r.stats[k] = ed.stats[k]); }
@@ -435,6 +443,10 @@ function majEditeur() {
     : eqs.map(e => `<button data-equipe="${esc(e)}" class="${ed.equipes.includes(e) ? 'on' : ''}">${ed.equipes[0] === e && ed.equipes.length > 1 ? '★ ' : ''}${esc(e)}</button>`).join('');
   $('#ed-titre').innerHTML = `${esc(c.nom)} <small>${c.legende ? 'équipes ' + libelleEquipes(c).toLowerCase() + ' · légende' : esc(libelleEquipes(c))}</small>`;
   $('#desc-n').textContent = `${(ed.fiche.intro || '').length}/160`;
+  // jeune talent (demande de Maël, 30 nov. 2026) : 2 par équipe jeune (équipe principale), stats jusqu'à 95 au lieu de 89
+  const eqP = ed.equipes[0] || ed.equipe, autres = cartes().filter(x => x.id !== ed.id && x.talent && !x.legende && x.equipe === eqP);
+  $('#ed-talent').innerHTML = ed.legende || !estJeune(eqP) ? '' : `<label class="ed-leg talent"><input type="checkbox" id="ed-talent-c"${ed.talent ? ' checked' : ''}${!ed.talent && autres.length >= 2 ? ' disabled' : ''}>
+    <span><b>Jeune talent</b><small>Ses stats peuvent monter jusqu’à ${PLAFONDS.talent} (${PLAFONDS.jeune} pour les autres jeunes). 2 par équipe jeune : ${autres.length ? `déjà ${autres.map(x => esc(x.nom)).join(', ')} en ${esc(eqP)}` : `aucun autre en ${esc(eqP)}`}${!ed.talent && autres.length >= 2 ? ' (retire d’abord l’un des deux)' : ''}.</small></span></label>`;
   // plusieurs postes possibles : on touche pour ajouter ou retirer, le premier choisi est le principal (★)
   $('#postes').innerHTML = POSTES_JEU.map(p => {
     const i = c.postes.indexOf(p);
@@ -458,10 +470,11 @@ function majEditeur() {
     + `<div class="pal-tab" role="table" aria-label="Stats à chaque palier"><div class="pt-l pt-t" role="row"><span></span>${st.map(([, l]) => `<b>${l}</b>`).join('')}<b>Total</b></div>
       ${[[PALIER[PAL_REG], noteEd(PAL_REG)], ...(ed.legende ? [] : [[PALIER.ultime, NOTE_MAX, true]])].map(([p, n, max]) => {
         // ce que le jeu utilise (statsNote : le surplus au-delà de 99 réparti) ; en or les stats bloquées à 99, en vert ce que les autres reçoivent
-        const b = brut99(cj, n), f = statsNote(n, cj.ecarts, cj.poste), rep = perteStats(b);
-        const cel = k => b[k] > 99 ? `<i class="au-dela" title="${b[k]} avant répartition">99</i>` : f[k] > b[k] ? `<i class="recoit">${f[k]}<small>+${f[k] - b[k]}</small></i>` : `<i>${f[k]}</i>`;
+        const pl = plafondCarte(cj), b = brut99(cj, n), f = statsCarte(cj, n), rep = perteStats(b, pl);
+        const cel = k => b[k] > pl ? `<i class="au-dela" title="${b[k]} avant répartition">${pl}</i>` : f[k] > b[k] ? `<i class="recoit">${f[k]}<small>+${f[k] - b[k]}</small></i>` : `<i>${f[k]}</i>`;
         return `<div class="pt-l t-${p.id}${!max ? ' on' : ''}${max ? ' pt-max' : ''}" role="row"><span>${ed.legende ? 'Légende' : p.nom} ${n}${max ? '<small>max</small>' : ''}</span>${st.map(([k]) => cel(k)).join('')}<i>${st.reduce((t, [k]) => t + f[k], 0)}${rep ? `<em class="perte">↻${rep}</em>` : ''}</i></div>`; }).join('')}</div>
-    ${(p99 => p99 ? `<p class="sub petit info99">À ${ed.legende ? NOTE_LEGENDE : NOTE_MAX}, <b>${p99} point${p99 > 1 ? 's' : ''}</b> dépasse${p99 > 1 ? 'nt' : ''} 99 : chaque stat s’arrête à 99 (en or) et ce qui dépasse est réparti automatiquement sur les autres, en proportion (en vert, ce que chacune reçoit). Le total reste celui de la note.</p>` : '')(perteStats(brut99(cj, ed.legende ? NOTE_LEGENDE : NOTE_MAX)))}
+    <p class="sub petit info99">Plafond de cette carte : <b>${plafondCarte(cj)}</b> (${NOM_PLAFOND(cj)}). SF1 et SG1 : 99, SF2 et SG2 : ${PLAFONDS.SF2}, jeunes : ${PLAFONDS.jeune} (jeunes talents : ${PLAFONDS.talent}), légendes : ${PLAFONDS.legende} avec 10 points de plus qu’un 99.
+      ${(p99 => p99 ? `À ${ed.legende ? NOTE_LEGENDE : NOTE_MAX}, <b>${p99} point${p99 > 1 ? 's' : ''}</b> dépasse${p99 > 1 ? 'nt' : ''} ce plafond : chaque stat s’y arrête (en or) et ce qui dépasse est réparti automatiquement sur les autres, en proportion (en vert, ce que chacune reçoit). Le total reste celui de la note.` : '')(perteStats(brut99(cj, ed.legende ? NOTE_LEGENDE : NOTE_MAX), plafondCarte(cj)))}</p>
     <p class="sub petit">${ed.stats ? 'Réglées à la main.' : 'Par défaut, tirées des stats du site.'} Les stats se règlent en Ultime (demande de Maël) : les autres paliers suivent en proportion
       (une stat qui vaut 25 % du total le vaut à tous les paliers). Poids du poste ${poste || 'non défini'} : ${st.map(([k, l]) => `${l} ${Math.round(POIDS[poste || 'JDC'][k] * 100)} %`).join(' · ')}</p>`;
   $('#titre-photo').textContent = `Photo ${R_LABEL[ed.palier]}`;
@@ -479,9 +492,10 @@ function majApercu() {
 const noteEd = p => ed?.legende ? NOTE_LEGENDE : PALIER[p].min;
 // les stats se règlent seulement en Ultime (demande de Maël, 30 nov. 2026) : à 90 (100 pour une légende), avec la ligne de la note maximale
 const PAL_REG = 'ultime';
-const budgetPalier = p => Math.round(6 * moyenneExacte(noteEd(p)));
+const budgetPalier = p => Math.round(6 * (moyenneExacte(noteEd(p)) + (ed?.legende ? BONUS_LEGENDE : 0)));   // une légende : 10 points de plus qu'un 99
 // les stats telles que le jeu les montre, au palier choisi, le total calé sur les points du palier (les arrondis le décalent d'un point ou deux)
-function initVals() { ed.vals = ajusterTotal(statsAuNiveau(carteEd(), noteEd(PAL_REG)), budgetPalier(PAL_REG)); }
+// (sans le plafond de l'équipe : on règle la forme du joueur, le jeu applique le plafond ensuite)
+function initVals() { const c = carteEd(); ed.vals = ajusterTotal(statsNote(noteEd(PAL_REG), c.ecarts, c.poste, 99, c.legende ? BONUS_LEGENDE : 0), budgetPalier(PAL_REG)); }
 // les stats d'un autre palier : en proportion de la moyenne du palier (comme statsAuNiveau dans cartes.js)
 function statsPalier(p) {
   const f = moyenneExacte(noteEd(p)) / moyenneExacte(noteEd(PAL_REG));
@@ -804,6 +818,7 @@ document.addEventListener('change', e => {
   if (!ed) return;
   if (e.target.id === 'fichier') return choisirFichier(e.target.files[0]);
   if (e.target.id === 'ed-genre') { ed.genre = e.target.value; return majApercu(); }
+  if (e.target.id === 'ed-talent-c') { ed.talent = e.target.checked; return majEditeur(); }
   if (e.target.id === 'ed-legende') {   // une légende n'existe qu'en Ultime, réglée à sa note (100)
     const nAvant = noteEd(PAL_REG), pAvant = ed.palier;
     ed.legende = e.target.checked;

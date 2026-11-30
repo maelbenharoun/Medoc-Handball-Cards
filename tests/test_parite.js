@@ -14,7 +14,7 @@ let graine = +process.env.PARITE_GRAINE || Date.now() % 1e9; const GRAINE = grai
 const alea = () => { graine = (graine * 1664525 + 1013904223) % 4294967296; return graine / 4294967296; };
 const entier = (a, b) => a + Math.floor(alea() * (b - a + 1)), parmi = t => t[Math.floor(alea() * t.length)];
 const melange = t => { const r = [...t]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
-const C = new Function(fs.readFileSync(REPO + '/cartes.js', 'utf8') + '; return {statsAuNiveau, statsDu, PALIERS, NOTE_LEGENDE, palierSuivant};')();
+const C = new Function(fs.readFileSync(REPO + '/cartes.js', 'utf8') + '; return {statsAuNiveau, statsDu, PALIERS, NOTE_LEGENDE, palierSuivant, plafondCarte};')();
 const SLOTS = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], PAL = {bronze: [50, 59], argent: [60, 74], or: [75, 89], ultime: [90, 99]};
 const STAFF = ['prepa', 'kine', 'ailiers', 'manager', 'gardiens', 'base', 'polyvalent', 'mental', 'adjoint', 'defense'];
 
@@ -27,12 +27,16 @@ const STAFF = ['prepa', 'kine', 'ailiers', 'manager', 'gardiens', 'base', 'polyv
   champ.slice(0, 4).forEach((l, i) => { l.postes = [l.poste, ['DC', 'PIV', 'AG', 'ARD'][i]].filter((x, k, t) => t.indexOf(x) === k); });
   champ.slice(4, 7).forEach(l => { l.poste = null; l.postes = []; });
   gardiens[0].postes = ['GB', 'PIV'];
+  // plafonds par équipe (30 nov. 2026) : des jeunes (2 talents, 1 sans), une joueuse -18F1/SF2, un gardien jeune talent
+  champ.slice(10, 13).forEach((l, i) => { l.equipe = '-18G'; l.equipes = []; l.reglages = {...(l.reglages || {}), talent: i < 2}; });
+  champ[13].equipe = '-18F1'; champ[13].equipes = ['-18F1', 'SF2']; champ[13].reglages = {...(champ[13].reglages || {}), talent: true};
+  gardiens[1].equipe = '-15F'; gardiens[1].equipes = []; gardiens[1].reglages = {...(gardiens[1].reglages || {}), talent: true};
   lignes.push({...champ[8], id: 'legende-test', nom: 'Légende Test', legende: true, site: {...champ[8].site, id: 'legende-test', nom: 'Légende Test', cree: true}});
   const ad = await sb.creerUtilisateur('admin@test.fr', 'x-admin-123');
   await q("insert into profils (user_id, pseudo, pieces, role) values ($1, 'Admin', 0, 'admin')", [ad.id]);
   const pub = await rpc(db, ad.id, 'admin_publier_cartes', [JSON.stringify(lignes), true]);
   if (pub.erreur) throw new Error(pub.erreur);
-  const cartes = await q('select id, poste, postes, ecarts, legende, equipe from cartes');
+  const cartes = await q('select id, poste, postes, ecarts, legende, equipe, equipes, talent from cartes');
   const al = await sb.creerUtilisateur('alice@test.fr', 'motdepasse-alice');
   await rpc(db, al.id, 'creer_profil', ['Alice', true]);
   await q('update profils set depart = true where user_id = $1', [al.id]);
@@ -45,16 +49,33 @@ const STAFF = ['prepa', 'kine', 'ailiers', 'manager', 'gardiens', 'base', 'polyv
 
   // ── 2. les stats d'un joueur à chaque note : toutes les cartes, de 50 à 107 (99 + capitaine + staff)
   const notes = Array.from({length: 58}, (_, i) => 50 + i);
-  const srvStats = await q(`select c.id, n, stats_note(n, c.ecarts, case when c.poste = 'GB' then stats_gb() else stats_champ() end) s
+  const srvStats = await q(`select c.id, n, stats_carte(n, c.ecarts, case when c.poste = 'GB' then stats_gb() else stats_champ() end, c.equipe, c.equipes, c.legende, c.talent) s
     from cartes c, generate_series(50, 107) n`);
   const parCle = Object.fromEntries(srvStats.map(r => [r.id + ':' + r.n, r.s]));
   const ecartsStats = [];
   for (const c of cartes) for (const n of notes) {
-    const cli = C.statsAuNiveau({poste: c.poste, ecarts: c.ecarts}, n), srv = parCle[c.id + ':' + n];
+    const cli = C.statsAuNiveau({poste: c.poste, ecarts: c.ecarts, equipe: c.equipe, equipes: c.equipes, legende: c.legende, talent: c.talent}, n), srv = parCle[c.id + ':' + n];
     for (const k in cli) if (cli[k] !== srv[k]) ecartsStats.push({carte: c.id, note: n, stat: k, jeu: cli[k], serveur: srv[k], ecart: c.ecarts[k]});
   }
   verif(`stats d’un joueur : ${cartes.length} cartes × ${notes.length} notes, aucune différence, surplus au-delà de 99 réparti (statsAuNiveau / stats_note)`, !ecartsStats.length,
     {differences: ecartsStats.length, exemples: ecartsStats.slice(0, 4)});
+  // plafond de chaque carte (plafondCarte / plafond_carte), sur toutes les combinaisons d'équipes, talent et légende
+  const eqsT = [[], ['SF1'], ['SG2'], ['-18G'], ['-15F'], ['-18F1', 'SF2'], ['-18G', '-18F1'], ['SG1', '-18G'], ['XYZ']];
+  const combos = []; for (const e of eqsT) for (const t of [false, true]) for (const lg of [false, true]) combos.push({equipe: e[0] || 'SF1', equipes: e, talent: t, legende: lg});
+  const srvPl = await q('select (x ->> \'i\')::int i, plafond_carte(x ->> \'equipe\', array(select jsonb_array_elements_text(x -> \'equipes\')), (x ->> \'legende\')::boolean, (x ->> \'talent\')::boolean) p from jsonb_array_elements($1::jsonb) x',
+    [JSON.stringify(combos.map((c, i) => ({...c, i})))]);
+  const difPl = srvPl.filter(r => r.p !== C.plafondCarte(combos[r.i]));
+  verif(`plafond des stats : ${combos.length} cas identiques (SF1/SG1 99, SF2/SG2 94, jeunes 89, talents 95, légende 88)`, !difPl.length && srvPl.find(r => combos[r.i].equipes[0] === '-18G' && !combos[r.i].talent && !combos[r.i].legende).p === 89,
+    difPl.slice(0, 4));
+  // à note égale, même total pour tous (à 1 point près, les arrondis) ; aucune stat au-dessus du plafond ; une légende : 490 à 100
+  const tot = s => Object.values(s).reduce((t, v) => t + v, 0);
+  const t99 = cartes.filter(c => !c.legende).map(c => ({c, s: parCle[c.id + ':99'], pl: C.plafondCarte(c)}));
+  verif('à 99, toutes les cartes ont exactement 480 points et aucune stat ne dépasse leur plafond', t99.every(x => tot(x.s) === 480 && Math.max(...Object.values(x.s)) <= x.pl)
+    && t99.some(x => x.pl === 89 && Math.max(...Object.values(x.s)) === 89), t99.filter(x => tot(x.s) !== 480 || Math.max(...Object.values(x.s)) > x.pl).slice(0, 3).map(x => [x.c.id, x.s, x.pl]));
+  const totN = cartes.filter(c => !c.legende).flatMap(c => [50, 60, 75, 90, 101].map(n => tot(parCle[c.id + ':' + n])));
+  verif('à chaque note, le même total pour toutes les cartes', [50, 60, 75, 90, 101].every((n, i) => new Set(totN.filter((_, j) => j % 5 === i)).size === 1));
+  const leg = cartes.find(c => c.legende), sl = parCle[leg.id + ':100'];
+  verif('légende : 490 points à 100 (10 de plus qu’un 99), aucune stat au-dessus de 88', tot(sl) === 490 && Math.max(...Object.values(sl)) <= 88, sl);
 
   // ── le jeu, dans le navigateur
   const site = await servir(8791);

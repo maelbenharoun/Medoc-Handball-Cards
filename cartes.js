@@ -123,9 +123,9 @@ function fusionnerCarte(c0, p = {}) {
   const ok = n => Number.isInteger(n) && n >= 0 && n <= 99;
   const numero = ok(p.numero) ? p.numero : ok(c0.numero) ? c0.numero : null;
   const c = {...c0, profil: c0.poste, ovrSite: c0.ovr, poste, postes, estGB, stats: profil, calc, bonus, ecarts, photos, photo: p.photo || null, numero,
-    ...equipesCarte(p, c0), legende: !!(p.legende ?? c0.legende),
+    ...equipesCarte(p, c0), legende: !!(p.legende ?? c0.legende), talent: !!p.talent && !(p.legende ?? c0.legende),
     fiche: ficheDe(c0.fiche, p.fiche),
-    perso: !!(p.poste || p.postes?.length || p.stats || p.photo || ok(p.numero) || Object.keys(photos).length || p.fiche || p.equipe || p.legende)};
+    perso: !!(p.poste || p.postes?.length || p.stats || p.photo || ok(p.numero) || Object.keys(photos).length || p.fiche || p.equipe || p.legende || p.talent)};
   return vueExemplaire(c, c.legende ? {palier: 'ultime', note: NOTE_LEGENDE} : {palier: 'bronze', note: PALIER.bronze.min});
 }
 // Fiche d'un joueur : les sections tirées des stats du site (export_cartes.py) + ce que l'outil y change.
@@ -158,21 +158,49 @@ function ficheHTML(fi) {
 const moyenneExacte = note => 40 + (note - 50) * 40 / 49;
 const moyenneStats = note => Math.round(moyenneExacte(note));
 // Les 6 stats d'un joueur à une note : la moyenne × (1 + écart / 40), de 1 à 99 (la forme reste proportionnelle à chaque palier)
-// Les 6 stats à une note. Une stat qui dépasserait 99 est bloquée à 99 et ce qui dépasse est réparti sur les autres, en proportion de
+// Les 6 stats à une note. Une stat qui dépasserait le plafond (99, ou celui de l'équipe : plafondCarte) y est bloquée et ce qui dépasse est réparti sur les autres, en proportion de
 // leur valeur (demande de Maël, 30 nov. 2026 : avant, ces points étaient perdus et un 94 pouvait valoir plus qu'un 99) : à note égale,
 // toujours le même total. stats_note dans schema.sql fait exactement le même calcul (tests/test_parite.js) : ne pas changer l'un sans l'autre.
-function statsNote(note, ecarts, poste) {
-  const ks = statsDu(poste).map(([k]) => k), m = 40 + (note - 50) * 40 / 49;
-  const s = ks.map(k => m * (1 + (ecarts?.[k] || 0) / 40));
-  for (let it = 0; it < 6; it++) {
+function statsNote(note, ecarts, poste, plafond = 99, bonus = 0) {
+  const ks = statsDu(poste).map(([k]) => k), m = 40 + (note - 50) * 40 / 49 + bonus, P = plafond, n = ks.length;
+  // écarts recentrés (somme nulle : les écarts arrondis à l'entier ne tombent pas toujours juste)
+  const e = ks.map(k => ecarts?.[k] || 0), me = e.reduce((t, v) => t + v, 0) / n;
+  const s = e.map(v => m * (1 + (v - me) / 40));
+  for (let it = 0; it < 12; it++) {
     let exc = 0, libre = 0;
-    for (const v of s) { if (v > 99) exc += v - 99; else if (v < 99) libre += v; }
+    for (const v of s) { if (v > P) exc += v - P; else if (v < P) libre += v; }
     if (exc <= 0 || libre <= 0) break;
-    for (let i = 0; i < s.length; i++) { if (s[i] > 99) s[i] = 99; else if (s[i] < 99) s[i] = s[i] + exc * s[i] / libre; }
+    for (let i = 0; i < n; i++) { if (s[i] > P) s[i] = P; else if (s[i] < P) s[i] = s[i] + exc * s[i] / libre; }
   }
-  return Object.fromEntries(ks.map((k, i) => [k, Math.max(1, Math.min(99, Math.floor(s[i] + .5)))]));
+  // arrondi qui garde le total (30 nov. 2026, demande de Maël : toutes les cartes ont le même total) : partie entière, puis les points
+  // qui manquent aux plus grandes parties décimales (à égalité, la première stat)
+  const b = s.map(v => Math.floor(v)), pris = s.map(() => false);
+  let reste = Math.floor(s.reduce((t, v) => t + v, 0) + .5) - b.reduce((t, v) => t + v, 0);
+  for (; reste > 0; reste--) {
+    let j = -1;
+    for (let i = 0; i < n; i++) if (!pris[i] && b[i] < P && (j < 0 || s[i] - b[i] > s[j] - b[j])) j = i;
+    if (j < 0) break;
+    pris[j] = true; b[j]++;
+  }
+  return Object.fromEntries(ks.map((k, i) => [k, Math.max(1, Math.min(P, b[i]))]));
 }
-function statsAuNiveau(c, note) { return statsNote(note, c.ecarts, c.poste); }
+// Plafond des stats selon l'équipe (demande de Maël, 30 nov. 2026) : SF1 et SG1 ont seules des stats de 95 à 99 ; SF2 et SG2 s'arrêtent
+// à 94 ; les jeunes à 89, sauf leurs « jeunes talents » (2 par équipe jeune, case de l'outil, reglages.talent) à 95 ; un joueur de
+// 2 équipes prend le plafond le plus haut. Les légendes s'arrêtent à 88 (polyvalentes : elles passent partout sans optimiser les bonus
+// de tactique) mais ont 10 points de stats de plus qu'un 99 (490 à 100 au lieu de 485 : BONUS_LEGENDE par stat). Ce qui dépasse le
+// plafond est réparti sur les autres stats (statsNote) : à note égale, toujours le même total. plafond_carte dans schema.sql = la même
+// règle (tests/test_parite.js).
+const PLAFONDS = {SF1: 99, SG1: 99, SF2: 94, SG2: 94, jeune: 89, talent: 95, legende: 88};
+const BONUS_LEGENDE = 10 / 6 - 40 / 49;
+const estJeune = eq => /^-/.test(eq || '');
+function plafondCarte(c) {
+  if (c.legende) return PLAFONDS.legende;
+  const l = equipesDe(c).map(e => PLAFONDS[e] ?? (estJeune(e) ? (c.talent ? PLAFONDS.talent : PLAFONDS.jeune) : 99));
+  return l.length ? Math.max(...l) : 99;
+}
+// les stats d'une carte à une note (poste : famille de stats, sinon celle de son poste)
+const statsCarte = (c, note, poste = c.poste) => statsNote(note, c.ecarts, poste, plafondCarte(c), c.legende ? BONUS_LEGENDE : 0);
+function statsAuNiveau(c, note) { return statsCarte(c, note); }
 // Équipes (demande de Maël, 21 nov. 2026) : un joueur peut en avoir 2 (equipes, la première = la principale, aussi dans equipe) ;
 // une légende fait partie de toutes les équipes. Réglages de l'outil : equipes (sinon equipe, sinon celle du site)
 function equipesCarte(p, c0) {

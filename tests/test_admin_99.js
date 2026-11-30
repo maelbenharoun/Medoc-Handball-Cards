@@ -45,9 +45,10 @@ const SP = process.argv[2];
       perte: +(m.querySelector('.perte')?.textContent.match(/↻(\d+)/)?.[1] || 0),
       alerte: document.querySelector('#stats .info99')?.textContent || '', titre: document.querySelector('.pal-tab .pt-l.on > span')?.textContent, lignes: document.querySelectorAll('.pal-tab .pt-l:not(.pt-t)').length,
       deborde: document.documentElement.scrollWidth > innerWidth}; });
-  verif(`éditeur : réglage en Ultime seulement (Ultime 90 et Ultime 99 max) ; à 99, stats bloquées à 99 (avant : ${e.rouges.join(', ')}), ${e.perte} points répartis sur les autres (total ${e.total})`,
-    e.lignes === 2 && e.titre === 'Ultime 90' && e.rouges.length > 0 && e.rouges.every(v => v > 99) && e.bloques.every(x => x === '99') && e.recoit > 0
-    && Math.abs(e.total - e.brut) <= 3 && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - 99, 0) && /réparti automatiquement/.test(e.alerte) && !e.deborde, e);
+  const pl = +(e.alerte.match(/Plafond de cette carte : (\d+)/)?.[1] || 0);
+  verif(`éditeur : réglage en Ultime seulement (Ultime 90 et Ultime 99 max) ; à 99, stats bloquées au plafond de la carte (${pl}, avant : ${e.rouges.join(', ')}), ${e.perte} points répartis sur les autres (total ${e.total})`,
+    e.lignes === 2 && e.titre === 'Ultime 90' && [94, 99].includes(pl) && e.rouges.length > 0 && e.rouges.every(v => v > pl) && e.bloques.every(x => +x === pl) && e.recoit > 0
+    && e.total === 480 && e.perte === l[0].perte && e.perte === e.rouges.reduce((t, v) => t + v - pl, 0) && /réparti automatiquement/.test(e.alerte) && !e.deborde, e);
   if (SP) { await p.evaluate(() => document.querySelector('.pal-tab').scrollIntoView({block: 'center'})); await p.screenshot({path: SP + '/admin-99-editeur.png'}); }
   // changer de palier (pour la photo) ne change pas le réglage des stats
   const avant = await p.evaluate(() => document.querySelector('#stats .pts small').textContent);

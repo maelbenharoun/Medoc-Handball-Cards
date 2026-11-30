@@ -82,6 +82,10 @@
 .ed-leg input { margin-top: 3px; width: 18px; height: 18px; accent-color: #e8ac30; flex: none; }
 .ed-leg b { color: #ffe39a; display: block; }
 .ed-leg small { color: var(--muted); font-size: .78rem; }
+.ed-leg.talent { border-color: #1f5f86; background: #0d2433; }
+.ed-leg.talent input { accent-color: #4fb8ff; }
+.ed-leg.talent b { color: #8fd8ff; }
+#ed-talent:empty { display: none; }
 #desc-n { color: var(--muted); font-weight: 600; font-size: .75rem; }
 .pts { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
 .pts > b { min-width: 2.2em; font-size: 1.6rem; font-weight: 900; text-align: center; color: var(--accent); }
@@ -111,6 +115,7 @@
 .pt-l.pt-max { border-top: 1px dashed var(--line); }
 .pt-l > span small { display: block; font-size: .62rem; color: var(--muted); font-weight: 600; }
 .tag.perte { background: #3b2f0c; color: #ffd257; }
+.tag.talent { background: #10324a; color: #8fd8ff; }
 .pal-tab + .info99 { margin-top: 10px; color: #ffd257; }
 
 /* tri de la liste par une stat (30 nov. 2026) */

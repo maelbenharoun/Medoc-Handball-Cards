@@ -1127,7 +1127,7 @@ const unParJoueur = (c, i, l) => l.findIndex(x => x.id === c.id) === i;
 // stats du poste (demande de Maël, 30 nov. 2026 ; gardé dans le téléphone, « mhc-tri-choix ») ; seule la liste est redessinée
 let triChoix = (() => { try { return localStorage.getItem('mhc-tri-choix') || 'note'; } catch (er) { return 'note'; } })();
 const familleP = poste => poste === 'GB' ? 'GB' : null;
-const statsPoste = (c, poste) => statsNote(noteAuPoste(c, poste), c.ecarts, familleP(poste));
+const statsPoste = (c, poste) => statsCarte(c, noteAuPoste(c, poste), familleP(poste));
 function candidatsPoste(poste, banc) {
   const eq = S().equipe || {}, rp = S().remplacants || {};
   // un même joueur ne joue qu'une fois : titulaire ailleurs (et, pour le banc, remplaçant ailleurs)
@@ -1190,7 +1190,7 @@ function forceEquipe(eq, tac = tactiqueActuelle()) {
   const champ = ['tir', 'pas', 'def', 'men', 'phy', 'vit'], m = Object.fromEntries(champ.map(k => [k, 0]));
   let att = 0, def = 0, arr = 0;
   for (const [slot, c] of Object.entries(eq)) {
-    const st = statsNote(noteAuPoste(c, slot), c.ecarts, slot === 'GB' ? 'GB' : null), s = k => st[k];   // surplus au-delà de 99 réparti, = force_equipe
+    const st = statsCarte(c, noteAuPoste(c, slot), slot === 'GB' ? 'GB' : null), s = k => st[k];   // plafond de la carte, surplus réparti, = force_equipe
     if (slot === 'GB') { arr = .30 * s('ref') + .20 * s('pla') + .15 * s('men') + .15 * s('rel') + .10 * s('phy') + .10 * s('vit'); continue; }
     att += (.25 * s('tir') + .20 * s('pas') + .15 * s('vit') + .15 * s('men') + .15 * s('phy') + .10 * s('def')) / 6;
     def += (10 * s('def') + 7 * s('phy') + 7 * s('men') + 7 * s('vit') + 4 * s('pas') + s('tir')) / 36 / 6;   // poids égaux (30 nov. 2026), = force_equipe
@@ -4727,7 +4727,7 @@ function passerEnVrai() {
 }
 // Les trois jeux sont en vraie 3D (jeux3d.js, three.js) : le module n'est chargé qu'à l'ouverture d'un mini-jeu.
 let J3 = null;
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=115').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=116').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
