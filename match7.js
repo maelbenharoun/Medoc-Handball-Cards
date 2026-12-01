@@ -129,8 +129,10 @@ const Match7 = (() => {
     const man = !!e.gardienH?.[1 - f] && !K.absent, lobe2 = lobe && sorti > .5;
     if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true};
     if (K.absent) K.plonge = null;
-    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, rayon: pg.env * (lobe2 ? .5 : .8),
-      vitG: pg.vit * cl(1 - (tf - dispo) / .36, .15, 1) * (lobe2 ? .3 : 1)};
+    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, rayon: pg.env * (lobe2 ? .5 : 1),
+      // retour de Maël (1er déc. 2026 : « le gardien ne répond pas assez vite, impossible à arrêter pour un humain ») : ses mains vont bien plus vite
+      // (4 à 10 m/s selon VIT et RÉF, au lieu de 1 à 4) : un bon gardien touche la lucarne s'il part dans la première moitié du vol
+      vitG: pg.vit * cl(2.2 - 4 * (tf - dispo), .5, 1.7) * (lobe2 ? .3 : 1)};
     e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
     e.ev.push('tir'); if (parfait) e.ev.push('parfait:' + f);
     if (!type) e.ev.push(`geste:tirer:${i}`);
@@ -563,6 +565,13 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  // la trajectoire du tir en vol, en points du monde (pour la montrer au gardien dirigé) : du ballon jusqu'à son but
+  function trajectoire(e, n = 24) {
+    const T = e.tir; if (!T || T.fini) return [];
+    const s = {...T.lb}, pts = []; let k = 0;
+    while (s.z > .1 && k++ < 720) { volBallon(s, 1 / 240); if (k % 6 === 0) { const w = mon(T.f, s); pts.push({x: w.x, y: s.y, z: w.z}); } }
+    const pas2 = Math.max(1, Math.ceil(pts.length / n)); return pts.filter((_, i) => i % pas2 === 0);
+  }
+  return {creer, pas, loc, qualite, trajectoire, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;
