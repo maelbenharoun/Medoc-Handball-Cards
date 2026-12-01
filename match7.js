@@ -99,7 +99,10 @@ const Match7 = (() => {
   }
   const qualite = j => { if (!j.air) return 0; const d = Math.abs(j.tAir - j.tApex); return d <= j.p.fen ? 1 : cl(1 - (d - j.p.fen) / Math.max(.1, j.tApex) * .85, .3, 1); };
   function lancer(b, tx, ty, tz, v) { const d = Math.hypot(tx - b.x, tz - b.z, ty - b.y), T = d / v; b.vx = (tx - b.x) / T; b.vz = (tz - b.z) / T; b.vy = (ty - b.y) / T + .5 * G * T; }
-  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { b.y = R; b.vy *= -.74; b.vx *= .9; b.vz *= .9; return true; } return false; }
+  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { b.y = R; b.vy *= -.74; b.vx *= .9; b.vz *= .9;
+    // roucoulette : l'effet donné au ballon le fait tourner au rebond, il repart vers le point visé dans le but (cibleX)
+    if (b.cibleX !== undefined && b.vz < 0) { b.vx = (b.cibleX - b.x) * -b.vz / Math.max(.2, b.z); b.cibleX = undefined; }
+    return true; } return false; }
   // tir (comme le duel) : dans le repère d'attaque du tireur ; le gardien adverse réagit et va aussi loin qu'il peut
   // type : la variante du tir (combos) : appui (sans saut), hanche (sous le bras du défenseur : pas de contre), roucoulette (vrille au
   // rebond), lob, desaxe (parti à côté du contre : cote = −1 ou 1), chabala (feinte puis lob), plongeant (plus près, plus d'angle)
@@ -112,6 +115,9 @@ const Match7 = (() => {
     if (type === 'plongeant') { lb.x *= .62; lb.z = Math.max(1.6, lb.z - 1.1); }
     const v = j.p.tir * (.72 + .28 * q) * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
     if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // en cloche : il retombe sous la barre
+    // roucoulette (demande de Maël, 1er déc. 2026 : « avec le rebond sur le sol le ballon prend un effet et rentre dans le but ») : il part à côté
+    // (90 cm au-delà du point visé, du côté opposé au tireur), touche le sol à 1,5 m du but, et l'effet le ramène dans le but
+    else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v * .85); lb.cibleX = tx; }
     else if (ty < .12) lancer(lb, tx * .78 + lb.x * .05, R, 1.7, v); else lancer(lb, tx, Math.max(.2, ty), 0, v);
     const s = {...lb}; let tf = 0, reb = false;
     while (s.z > .55 && tf < 3) { reb = volBallon(s, 1 / 240) || reb; tf += 1 / 240; }

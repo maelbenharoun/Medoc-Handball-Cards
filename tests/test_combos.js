@@ -139,6 +139,17 @@ for (const m of tous) {
     while (!vus(e2).some(x => x === 'engagement') && k++ < 120 * 200) M.pas(e2, H, []);
     verif('à l’engagement suivant, chacun retrouve sa place', e2.J.every(q => !q.place), e2.J.filter(q => q.place).map(q => q.i)); }
 }
+{ // roucoulette (demande de Maël, 1er déc. 2026) : le ballon part à côté, rebondit, et l'effet le ramène dans le but
+  let n = 0, tourne = 0, dedans = 0, cote = 0; const autres = [];
+  for (let g = 1; g <= 30; g++) { const e = tuto('roucoulette', 'att', 'AD', g); e.J[13].absent = true; sauter(e); jouer(e, [{tir: {ax: -.4, ay: -1, type: 'roucoulette'}}, 1]);
+    const T = e.tir; if (!T) continue; n++; const lb = T.lb, vx0 = lb.vx; let rebond = null, fin = null, k = 0;
+    while (k++ < 600 && e.tir && !fin) { const y0 = lb.vy; jouer(e, [N, 1]); if (!rebond && y0 < 0 && lb.vy > 0) rebond = {x: lb.x, z: lb.z, vx: lb.vx}; if (lb.z <= .05) fin = {x: lb.x, y: lb.y}; }
+    if (rebond && Math.abs(rebond.vx - vx0 * .9) > 1 && Math.sign(rebond.vx) !== Math.sign(vx0)) tourne++;
+    if (rebond && Math.abs(rebond.x) > 1.5) cote++;
+    jouer(e, [N, 30]); if (vus(e).includes('but:0')) dedans++; else autres.push(vus(e).filter(x => !x.startsWith('geste')).slice(-3).join('+') + ' x=' + (fin ? fin.x.toFixed(2) + ' y=' + fin.y.toFixed(2) : '?')); }
+  verif('le ballon change de direction au rebond (l’effet)', n >= 28 && tourne >= n - 2, {n, tourne});
+  verif('et sans gardien il finit dans le but, alors qu’il a souvent rebondi hors de l’axe du but', dedans >= n * .8 && cote >= n * .3, {n, dedans, cote, autres: autres.slice(0, 6)});
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }
