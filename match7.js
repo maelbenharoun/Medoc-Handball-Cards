@@ -99,7 +99,7 @@ const Match7 = (() => {
   }
   const qualite = j => { if (!j.air) return 0; const d = Math.abs(j.tAir - j.tApex); return d <= j.p.fen ? 1 : cl(1 - (d - j.p.fen) / Math.max(.1, j.tApex) * .85, .3, 1); };
   function lancer(b, tx, ty, tz, v) { const d = Math.hypot(tx - b.x, tz - b.z, ty - b.y), T = d / v; b.vx = (tx - b.x) / T; b.vz = (tz - b.z) / T; b.vy = (ty - b.y) / T + .5 * G * T; }
-  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { b.y = R; b.vy *= -.74; b.vx *= .9; b.vz *= .9;
+  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { b.y = R; b.vy *= -(b.rest ?? .74); b.vx *= .9; b.vz *= .9;   // rest : rebond plus mou (roucoulette : le ballon reste bas)
     // roucoulette : l'effet donné au ballon le fait tourner au rebond, il repart vers le point visé dans le but (cibleX)
     if (b.cibleX !== undefined && b.vz < 0) { b.vx = (b.cibleX - b.x) * -b.vz / Math.max(.2, b.z); b.cibleX = undefined; }
     return true; } return false; }
@@ -117,7 +117,7 @@ const Match7 = (() => {
     if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // en cloche : il retombe sous la barre
     // roucoulette (demande de Maël, 1er déc. 2026 : « avec le rebond sur le sol le ballon prend un effet et rentre dans le but ») : il part à côté
     // (90 cm au-delà du point visé, du côté opposé au tireur), touche le sol à 1,5 m du but, et l'effet le ramène dans le but
-    else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v * .85); lb.cibleX = tx; }
+    else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v * .85); lb.cibleX = tx; lb.rest = .22; }   // c'est un tir en bas : il rebondit à peine et rentre au ras du sol (Maël, 1er déc. 2026)
     else if (ty < .12) lancer(lb, tx * .78 + lb.x * .05, R, 1.7, v); else lancer(lb, tx, Math.max(.2, ty), 0, v);
     const s = {...lb}; let tf = 0, reb = false;
     const K0 = e.J[gb(1 - f)], zG = cl(loc(f, K0).z, .55, 1.3);   // le plan du gardien : là où il s'est placé

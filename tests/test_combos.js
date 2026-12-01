@@ -140,14 +140,16 @@ for (const m of tous) {
     verif('à l’engagement suivant, chacun retrouve sa place', e2.J.every(q => !q.place), e2.J.filter(q => q.place).map(q => q.i)); }
 }
 { // roucoulette (demande de Maël, 1er déc. 2026) : le ballon part à côté, rebondit, et l'effet le ramène dans le but
-  let n = 0, tourne = 0, dedans = 0, cote = 0; const autres = [];
+  let n = 0, tourne = 0, dedans = 0, cote = 0, bas = 0; const autres = [];
   for (let g = 1; g <= 30; g++) { const e = tuto('roucoulette', 'att', 'AD', g); e.J[13].absent = true; sauter(e); jouer(e, [{tir: {ax: -.4, ay: -1, type: 'roucoulette'}}, 1]);
     const T = e.tir; if (!T) continue; n++; const lb = T.lb, vx0 = lb.vx; let rebond = null, fin = null, k = 0;
     while (k++ < 600 && e.tir && !fin) { const y0 = lb.vy; jouer(e, [N, 1]); if (!rebond && y0 < 0 && lb.vy > 0) rebond = {x: lb.x, z: lb.z, vx: lb.vx}; if (lb.z <= .05) fin = {x: lb.x, y: lb.y}; }
     if (rebond && Math.abs(rebond.vx - vx0 * .9) > 1 && Math.sign(rebond.vx) !== Math.sign(vx0)) tourne++;
     if (rebond && Math.abs(rebond.x) > 1.5) cote++;
+    if (fin && fin.y < .45) bas++;
     jouer(e, [N, 30]); if (vus(e).includes('but:0')) dedans++; else autres.push(vus(e).filter(x => !x.startsWith('geste')).slice(-3).join('+') + ' x=' + (fin ? fin.x.toFixed(2) + ' y=' + fin.y.toFixed(2) : '?')); }
   verif('le ballon change de direction au rebond (l’effet)', n >= 28 && tourne >= n - 2, {n, tourne});
+  verif('c’est un tir en bas : après le rebond, le ballon entre à moins de 45 cm du sol', bas >= n - 2, {n, bas});
   verif('et sans gardien il finit dans le but, alors qu’il a souvent rebondi hors de l’axe du but', dedans >= n * .8 && cote >= n * .3, {n, dedans, cote, autres: autres.slice(0, 6)});
 }
 { // placement du gardien (demande de Maël, 1er déc. 2026) : entre le porteur et le centre du but
