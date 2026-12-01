@@ -150,6 +150,12 @@ for (const m of tous) {
   verif('le ballon change de direction au rebond (l’effet)', n >= 28 && tourne >= n - 2, {n, tourne});
   verif('et sans gardien il finit dans le but, alors qu’il a souvent rebondi hors de l’axe du but', dedans >= n * .8 && cote >= n * .3, {n, dedans, cote, autres: autres.slice(0, 6)});
 }
+{ // placement du gardien (demande de Maël, 1er déc. 2026) : entre le porteur et le centre du but
+  const aligne = (K, por) => { const d = Math.hypot(por.x, por.z), k = Math.hypot(K.x, K.z); return Math.abs(K.x * por.z - K.z * por.x) / d < .12 && k > .6 && k < 1.2 && Math.abs(K.x) <= 1.31; };
+  { const e = tuto('tirer'), K = e.J[13], j = moi(e); jouer(e, [N, 240]); verif('porteur dans l’axe : le gardien est devant le centre du but', Math.abs(K.x) < .15 && K.z > .7 && K.z < 1.1, [K.x, K.z]); }
+  { const e = tuto('roucoulette', 'att', 'AD'), K = e.J[13], j = moi(e); jouer(e, [N, 240]); verif('porteur à l’aile : le gardien est sur la ligne porteur → centre du but, près de son poteau', aligne(K, j) && K.x > .5, [K.x, K.z, j.x, j.z]); }
+  { const e = tuto('tirer'), K = e.J[13], j = moi(e); jouer(e, [G, 360]); verif('il suit le porteur qui se déplace', aligne(K, j), [K.x, K.z, j.x, j.z]); }
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }

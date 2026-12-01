@@ -120,22 +120,24 @@ const Match7 = (() => {
     else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v * .85); lb.cibleX = tx; }
     else if (ty < .12) lancer(lb, tx * .78 + lb.x * .05, R, 1.7, v); else lancer(lb, tx, Math.max(.2, ty), 0, v);
     const s = {...lb}; let tf = 0, reb = false;
-    while (s.z > .55 && tf < 3) { reb = volBallon(s, 1 / 240) || reb; tf += 1 / 240; }
+    const K0 = e.J[gb(1 - f)], zG = cl(loc(f, K0).z, .55, 1.3);   // le plan du gardien : là où il s'est placé
+    while (s.z > zG && tf < 3) { reb = volBallon(s, 1 / 240) || reb; tf += 1 / 240; }
     const K = e.J[gb(1 - f)], pg = K.p, kx = loc(f, K).x, sorti = K.m.sorti || 0, pas01 = cl((.4 - j.p.disp) / .3), men01 = cl((j.p.fen - .05) / .09);
     // le gardien réagit moins vite s'il vient de mordre à une feinte de tir, et sur la vrille d'une roucoulette
-    const dispo = tf - pg.reac - (reb ? pg.rebond : 0) - (e.t < (K.m.feinte || 0) ? .12 : 0) - (type === 'roucoulette' ? .05 + .09 * pas01 : 0), d = Math.hypot(s.x - kx, (s.y - 1.15) * .9) * (1 - sorti * .1);
+    // (0,03 s d'avance : placé plus près du tireur, il a moins de temps ; sans elle, les arrêts de l'ordinateur tombaient de 40 % à 26 % des tirs)
+    const dispo = .03 + tf - pg.reac - (reb ? pg.rebond : 0) - (e.t < (K.m.feinte || 0) ? .12 : 0) - (type === 'roucoulette' ? .05 + .09 * pas01 : 0), d = Math.hypot(s.x - kx, (s.y - 1.15) * .9) * (1 - sorti * .1);
     const besoin = Math.max(0, d - pg.env), peut = pg.vit * Math.max(0, dispo), cadre = Math.abs(s.x) < 1.56 && s.y < 2.08;
     // lob : imparable par-dessus un gardien sorti, facile pour un gardien resté sur sa ligne ; la chabala (feinte en l'air) le fait plonger avant
     const p = type === 'chabala' ? cl(.55 - .35 * men01 + .25 * cl((.25 - pg.reac) / .11), .12, .7) : type === 'lob' ? (sorti > .5 ? .12 : .9) : besoin <= 0 ? .93 : dispo <= 0 ? 0 : cl(.5 + (peut - besoin) / .7) * .97;
     const sauve = !K.absent && cadre && e.r() < p, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
-    K.plonge = {x0: kx, x: kx + (s.x - kx) * k, y: 1.15 + (s.y - 1.15) * k, t0: e.t + Math.max(0, tf - Math.max(.12, dispo)), t1: e.t + tf, f};
+    K.plonge = {x0: kx, x: kx + (s.x - kx) * k, y: 1.15 + (s.y - 1.15) * k, t0: e.t + Math.max(0, tf - Math.max(.12, dispo)), t1: e.t + tf, f, z0: zG};
     // gardien dirigé par un joueur (mode gardien : il dessine sa parade) : rien n'est décidé d'avance. Ses mains partent tout de suite mais
     // vont à la vitesse de ses stats (VIT et RÉF ; plus lentes s'il a mordu à une feinte, sur un rebond ou une vrille, ou lobé alors qu'il
     // est sorti) ; l'arrêt : ses mains à moins de « rayon » (PHY : envergure) du ballon quand il arrive
     const man = !!e.gardienH?.[1 - f] && !K.absent, lobe2 = lobe && sorti > .5;
-    if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true};
+    if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true, z0: zG};
     if (K.absent) K.plonge = null;
-    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, rayon: pg.env * (lobe2 ? .5 : 1),
+    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, zG, rayon: pg.env * (lobe2 ? .5 : 1),
       // retour de Maël (1er déc. 2026 : « le gardien ne répond pas assez vite, impossible à arrêter pour un humain ») : ses mains vont bien plus vite
       // (4 à 10 m/s selon VIT et RÉF, au lieu de 1 à 4) : un bon gardien touche la lucarne s'il part dans la première moitié du vol
       vitG: pg.vit * cl(2.2 - 4 * (tf - dispo), .5, 1.7) * (lobe2 ? .3 : 1)};
@@ -187,7 +189,7 @@ const Match7 = (() => {
           lb.vz = Math.abs(lb.vz) * .25; lb.vx *= .3; lb.vy = 3.5; b.vol = null; b.libre = {lb, f, a: i, t: e.t + .5}; e.ev.push('contre:' + o.eq); return; }
       }
       const pl = e.J[gb(1 - f)].plonge;
-      if (z0 > .55 && lb.z <= .55 && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; if (T.manuel) e.ev.push(`geste:arreter:${gb(1 - f)}`); rendre(e, 1 - f, 'arret:' + (1 - f)); return; }   // arrêt d'un gardien dirigé : le geste « arrêter »
+      if (z0 > T.zG && lb.z <= T.zG && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; if (T.manuel) e.ev.push(`geste:arreter:${gb(1 - f)}`); rendre(e, 1 - f, 'arret:' + (1 - f)); return; }   // arrêt d'un gardien dirigé : le geste « arrêter »
       if (lb.z <= 0) {
         const poteau = (Math.abs(Math.abs(lb.x) - 1.54) < .1 && lb.y < 2.1) || (Math.abs(lb.y - 2.04) < .1 && Math.abs(lb.x) < 1.6);
         if (poteau) { rendre(e, 1 - f, 'poteau'); return; }
@@ -440,12 +442,17 @@ const Match7 = (() => {
       if (K.plonge?.manuel && e.tir && !e.tir.fini && e.mains?.[eq]) {   // ses mains vont vers le point demandé (x du monde, y = hauteur)
         const p = K.plonge, c = e.mains[eq], tx = cl(loc(f, {x: +c.x || 0, z: 0}).x, -2.3, 2.3), ty = cl(+c.y || 0, .1, 2.7), dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = e.tir.vitG * e.dt;
         if (d > v) { p.x += dx / d * v; p.y += dy / d * v; } else { p.x = tx; p.y = ty; } }
-      if (K.plonge) { const p = K.plonge, k = p.manuel ? 1 : cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), w = mon(f, {x: p.x0 + (p.x - p.x0) * k * .8, z: .6});
+      if (K.plonge) { const p = K.plonge, k = p.manuel ? 1 : cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), w = mon(f, {x: p.x0 + (p.x - p.x0) * k * .8, z: p.z0 ?? .6});
         K.x = w.x; K.z = w.z; K.hx = p.x0 + (p.x - p.x0) * k; K.hy = 1.15 + (p.y - 1.15) * k; if (e.t > p.t1 + .9 && !e.tir) K.plonge = null; }
-      else { const P = loc(f, b), c = e.poss === f ? cl(P.x * K.p.place, -1.05, 1.05) : 0, l = loc(f, K), v = 3 * e.dt, por = b.porteur >= 0 ? e.J[b.porteur] : null;
+      else { const P = loc(f, b), l = loc(f, K), por = b.porteur >= 0 ? e.J[b.porteur] : null;
         // il sort fermer l'angle devant un tireur qui s'élance près de la zone (un lob passe alors par-dessus lui)
         const veut = por && por.eq === f && !por.gb && (por.air || por.btn) && P.z < 9.5 && Math.abs(P.x) < 5.5 ? 1 : 0; K.m.sorti = (K.m.sorti || 0) + (veut - (K.m.sorti || 0)) * Math.min(1, e.dt * 5);
-        const w = mon(f, {x: l.x + cl(c - l.x, -v, v), z: .6 + K.m.sorti * 1.3}); K.x = w.x; K.z = w.z; K.hy = 1.15; }
+        // placement (demande de Maël, 1er déc. 2026 : « il doit se placer entre le tireur et le centre du but ») : sur la ligne qui va du centre
+        // du but au porteur (au ballon pendant une passe), à 90 cm du centre, plus loin quand il sort ; jamais hors des poteaux. Sa stat PLA
+        // donne la vitesse à laquelle il se replace (2,2 à 4,8 m/s) : sur une passe rapide, un gardien mal placé arrive en retard
+        const n = Math.hypot(P.x, P.z) || 1, ray = .9 + K.m.sorti * 1.1, c = e.poss === f ? {x: cl(P.x / n * ray, -1.3, 1.3), z: Math.max(.3, P.z / n * ray)} : {x: 0, z: .6};
+        const v = (2.2 + 2.6 * cl((K.p.place - .1) / .12)) * e.dt, dx = c.x - l.x, dz = c.z - l.z, d = Math.hypot(dx, dz), k2 = d > v ? v / d : 1;
+        const w = mon(f, {x: l.x + dx * k2, z: l.z + dz * k2}); K.x = w.x; K.z = w.z; K.hy = 1.15; }
       if (b.porteur === K.i && e.t >= (K.m.relance || 0)) {   // la relance : vers le demi-centre, sinon un arrière démarqué
         const c = [2, 1, 3].map(i => eq * 7 + i).find(i => ligneLibre(e, K.i, i)) ?? eq * 7 + 2; passer(e, K.i, c); }
     }
