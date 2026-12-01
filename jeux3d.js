@@ -375,6 +375,11 @@ class Salle {
     this.ray.setFromCamera({x: px / this.w * 2 - 1, y: 1 - py / this.h * 2}, this.cam);
     const p = this.ray.ray.intersectPlane(this.plan, new THREE.Vector3()); return p && {x: p.x, z: p.z};
   }
+  // le point d'un plan vertical z = constante sous un point de l'écran (le plan du but, ou celui du gardien)
+  surZ(px, py, z) {
+    this.ray.setFromCamera({x: px / this.w * 2 - 1, y: 1 - py / this.h * 2}, this.cam);
+    const o = this.ray.ray.origin, d = this.ray.ray.direction, t = (z - o.z) / d.z; return t > 0 && isFinite(t) ? {x: o.x + d.x * t, y: o.y + d.y * t} : null;
+  }
   montrerTrajectoire(f, n = 28) {   // f(u) → Vector3, u de 0 à 1
     const m = new THREE.Matrix4();
     for (let i = 0; i < n; i++) { const p = f((i + 1) / (n + 1)); m.makeTranslation(p.x, p.y, p.z); this.points.setMatrixAt(i, m); }
@@ -1105,9 +1110,12 @@ const NOMS_GESTES = {debordement: 'Débordement !', 'demi-tour-contact': 'Demi-t
 // ── 6. Le match 7 contre 7 (demande de Maël, 30 nov. 2026 : « un vrai match, comme un FIFA du handball »). Règles et physique :
 // match7.js (Match7) ; ici, les commandes et l'affichage. Mon équipe (0, en blanc) attaque vers le haut de l'écran (but z = 0),
 // caméra haute derrière le ballon. Joystick : le joueur que je dirige (anneau doré : le porteur en attaque, le défenseur le plus
-// proche en défense). Bouton A : saut chargé puis tir (attaque), contre (défense). Bouton B : passe vers le coéquipier dans la
-// direction du joystick (anneau blanc), ou changer de défenseur. Passe dessinée : un doigt posé sur mon porteur trace la trajectoire, le
-// ballon la suit et le coéquipier le plus proche de la fin du trait court la recevoir. cfg = {equipes: [moi, adversaire], noms: [..], duree}.
+// proche en défense). Bouton vert : saut (attaque), contre (défense). Bouton rouge : passe vers le coéquipier dans la direction du
+// joystick (anneau blanc), ou changer de défenseur. cfg = {equipes: [moi, adversaire], noms: [..], duree}.
+// Tirs (demande de Maël, 1er déc. 2026) : dès que mon porteur saute, vue du tireur et ralenti ; le tir se dessine au doigt, du joueur
+// vers le but (lireTir : le ballon va où finit le trait ; une courbe par-dessus la barre = lob, un angle au sol dans la zone = roucoulette,
+// un départ de côté = tir désaxé…) ; le duel tireur / gardien se joue au ralenti. Quand l'adversaire tire, je passe en mode gardien
+// (vue de derrière mon but, ralenti) : je dessine la parade, les mains de mon gardien suivent mon doigt à la vitesse de ses stats.
 export async function match7(sc, cfg) {
   const {MJ, miniAide, fermerMini, vibrer, son} = A, M = Match7, D = Duel;   // match7.js et duel.js, chargés par la page
   const z = sc.querySelector('.t3'), S = await salle(z, cfg.genres?.[0]); if (!S) return;
@@ -1123,24 +1131,53 @@ export async function match7(sc, cfg) {
   const joyEl = q('.du-joy'), bA = q('.du-btn'), bB = q('.du-btn2'), vis = q('.du-vis'), temps = q('.du-temps i'), accro = q('.du-accro i');
   S.cam.fov = 58; S.cam.updateProjectionMatrix();
   // commandes : joystick (hors des boutons), boutons A et B, clavier (flèches ou ZQSD, espace = A, Maj ou E = B)
-  const C = {mx: 0, mz: 0, a: false, b: false, passe: null}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
-  const trait = {id: null, pts: []}, poly = q('.t3-trace polyline');   // la passe dessinée au doigt
-  const monPorteur = () => e && e.phase === 'jeu' && e.b.porteur === e.ctl[0] ? e.J[e.ctl[0]] : null;
+  const C = {mx: 0, mz: 0, a: false, b: false, tir: null, main: null}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
+  const trait = {id: null, pts: [], mode: ''}, poly = q('.t3-trace polyline');   // le tir, ou la parade, dessinés au doigt
+  const ZGB = 39.45;   // le plan de mon gardien (mon but est en z = 40)
+  let vue = '', vueFin = 0, tReel = 0, tireur = -1, povCam = null;   // vue : '' (normale), 'tir' (vue du tireur), 'gb' (mode gardien)
+  const peutTirer = () => e && e.phase === 'jeu' && e.b.porteur === e.ctl[0] && e.J[e.ctl[0]].air && !e.tir;
+  const effacerTrait = () => { trait.id = null; trait.pts = []; z.classList.remove('du-trait'); MJ.timers.push(setTimeout(() => { if (trait.id === null) poly.setAttribute('points', ''); }, 350)); };
+  // ce que dit le trait d'un tir : le point visé (là où il finit, sur le plan du but) et la variante
+  function lireTir(P, role) {
+    const Q = [P[0]]; for (const pt of P) { const d = Q[Q.length - 1]; if (Math.hypot(pt.x - d.x, pt.y - d.y) >= 10) Q.push(pt); }
+    const n = Q.length - 1, fin = P[P.length - 1], G = Q.map(pt => S.surZ(pt.x, pt.y, 0) || {x: 0, y: 1}), gf = S.surZ(fin.x, fin.y, 0) || {x: 0, y: 1};
+    const res = {ax: gf.x / 1.62, ay: gf.y > 1 ? (gf.y - 1) / .82 : (gf.y - 1) / 1.15, type: '', cote: 0};
+    let long = 0; const cum = [0]; for (let i = 1; i <= n; i++) { long += Math.hypot(Q[i].x - Q[i - 1].x, Q[i].y - Q[i - 1].y); cum.push(long); }
+    if (n >= 3 && long > 60) {
+      let iH = 0; G.forEach((g, i) => { if (g.y > G[iH].y) iH = i; });
+      if (G[iH].y > 2.35 && gf.y < 2.15 && iH > 0 && iH < n && G[iH].y - G[0].y > .5) {   // une courbe par-dessus la barre qui retombe dans le but : lob
+        res.type = G.slice(0, iH).some(g => g.y < G[0].y - .3) ? 'chabala' : 'lob';   // d'abord vers le bas (la feinte), puis la cloche : chabala
+      } else {   // le plus grand changement de direction du trait
+        const k = Math.min(3, Math.floor(n / 2)); let iC = -1, aC = 0;
+        for (let i = k; i <= n - k; i++) { const ux = Q[i].x - Q[i - k].x, uy = Q[i].y - Q[i - k].y, vx = Q[i + k].x - Q[i].x, vy = Q[i + k].y - Q[i].y;
+          const a = Math.acos(cl((ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1), -1, 1)); if (a > aC) { aC = a; iC = i; } }
+        if (iC >= 0 && aC > .95) {   // ~55° et plus
+          const sol = S.sol(Q[iC].x, Q[iC].y), ux = Q[iC].x - Q[0].x, uy = Q[iC].y - Q[0].y;
+          if (G[iC].y < .25 && sol && sol.z > .2 && D.dZone(sol.x, sol.z) < 7) res.type = 'roucoulette';   // l'angle est au sol, dans la zone : le ballon y rebondit en vrille
+          else if (cum[iC] / long < .55 && Math.abs(ux) > Math.abs(uy) * 1.2) { res.type = 'desaxe'; res.cote = Math.sign(ux); }   // d'abord de côté, puis vers le but
+        }
+      }
+    }
+    if (!res.type && ['AG', 'AD', 'PIV'].includes(role)) res.type = 'plongeant';   // ailier, pivot : ils plongent vers la zone
+    return res;
+  }
+  const envoyerTir = () => { if (peutTirer() && trait.pts.length) C.tir = lireTir(trait.pts, e.J[e.ctl[0]].role); effacerTrait(); };
   const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
   z.addEventListener('pointerdown', e => {
     const bt = e.target.closest('.du-btn, .du-btn2');
     if (bt) { C[bt === bA ? 'a' : 'b'] = true; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (er) {} return; }
     const p = local(e);
-    // un doigt posé sur mon porteur : je dessine la passe (le trait part de lui) ; ailleurs : le joystick
-    const m = monPorteur();
-    if (trait.id === null && m) { const s2 = S.ecran(m.x, 1, m.z);
-      if (Math.hypot(p.x - s2.x, p.y - s2.y) < 70) { trait.id = e.pointerId; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait'); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; } }
+    // mon joueur est en l'air avec le ballon : je dessine le tir ; l'adversaire a tiré : je dessine la parade ; sinon : le joystick
+    if (trait.id === null && (vue === 'gb' || peutTirer())) { trait.id = e.pointerId; trait.mode = vue === 'gb' ? 'gb' : 'tir'; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait');
+      if (trait.mode === 'gb') C.main = S.surZ(p.x, p.y, ZGB); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    if (vue) return;
     if (joy.id !== null) return;
     joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
     joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.classList.add('on'); joyEl.firstElementChild.style.transform = '';
   });
   z.addEventListener('pointermove', e => {
-    if (e.pointerId === trait.id) { const p = local(e), d = trait.pts[trait.pts.length - 1]; if (Math.hypot(p.x - d.x, p.y - d.y) > 6) { trait.pts.push(p); poly.setAttribute('points', trait.pts.map(q => `${q.x},${q.y}`).join(' ')); } return; }
+    if (e.pointerId === trait.id) { const p = local(e), d = trait.pts[trait.pts.length - 1]; if (Math.hypot(p.x - d.x, p.y - d.y) > 6) { trait.pts.push(p); poly.setAttribute('points', trait.pts.map(q => `${q.x},${q.y}`).join(' ')); }
+      if (trait.mode === 'gb' && vue === 'gb') C.main = S.surZ(p.x, p.y, ZGB) || C.main; return; }
     if (e.pointerId !== joy.id) return;
     const p = local(e); let dx = (p.x - joy.x0) / RJ, dy = (p.y - joy.y0) / RJ; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; }
     C.mx = dx; C.mz = dy; joyEl.firstElementChild.style.transform = `translate(${dx * RJ}px, ${dy * RJ}px)`;
@@ -1148,12 +1185,8 @@ export async function match7(sc, cfg) {
   const lache = e => {
     for (const [bt, k] of [[bA, 'a'], [bB, 'b']]) if (e.target === bt || bt.contains(e.target) || bt.hasPointerCapture?.(e.pointerId)) { C[k] = false; bt.classList.remove('on'); }
     if (e.pointerId === joy.id) { joy.id = null; C.mx = C.mz = 0; joyEl.classList.remove('on'); }
-    if (e.pointerId === trait.id) {   // doigt levé : la passe part le long du trait (8 points du sol au plus)
-      const P = trait.pts, fin = P[P.length - 1]; trait.id = null; z.classList.remove('du-trait');
-      if (P.length > 2 && Math.hypot(fin.x - P[0].x, fin.y - P[0].y) > 36 && e.type === 'pointerup') {
-        const pas = Math.max(1, Math.floor(P.length / 8)), sol = P.filter((q, i) => i && (i % pas === 0 || i === P.length - 1)).map(q => S.sol(q.x, q.y)).filter(Boolean);
-        if (sol.length) C.passe = sol; MJ.timers.push(setTimeout(() => { if (trait.id === null) poly.setAttribute('points', ''); }, 350));
-      } else poly.setAttribute('points', '');
+    if (e.pointerId === trait.id) {   // doigt levé : le tir part ; en mode gardien, les mains restent où le trait finit
+      if (trait.mode === 'tir' && e.type === 'pointerup') envoyerTir(); else effacerTrait();
     }
   };
   z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
@@ -1188,7 +1221,8 @@ export async function match7(sc, cfg) {
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();
     if (TU) { annonce(TU.nom, TU.cote === 'def' ? 'Ils attaquent : fais le geste en défense' : 'Tu as le ballon : fais le geste', null, 1800); miniAide(''); }
-    else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Passe : le bouton, ou dessine-la au doigt depuis ton joueur'); }
+    else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Vert : saute, puis dessine ton tir · Rouge : passe'); }
+    vue = ''; vueFin = 0; C.tir = C.main = null; effacerTrait();
   }
   function evenements() {
     for (const ev of e.ev.splice(0)) {
@@ -1213,8 +1247,8 @@ export async function match7(sc, cfg) {
       else if (n === 'passif') annonce('Jeu passif', moi ? 'Ballon rendu' : 'Ballon pour toi', moi ? 'r-rate' : 'r-but', 900);
       else if (n === 'coup-franc') { son('sifflet'); miniAide(moi ? 'Coup franc : repars de plus loin' : 'Bien défendu : coup franc'); aideVue = e.t; }
       else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
-      else if (n === 'tir') son('tap');
-      else if (n === 'saut' && e.poss === 0) { vibrer(12); miniAide('Vise au joystick · TIR au sommet !'); aideVue = e.t; }
+      else if (n === 'tir') { son('tap'); if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ses mains jusqu’au ballon'); aideVue = e.t; } }
+      else if (n === 'saut' && e.poss === 0) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
       else if (n === 'engagement') son('sifflet');
       else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
       else if (n === 'fin' && !TU) bilan();
@@ -1252,7 +1286,9 @@ export async function match7(sc, cfg) {
       if (j.gb) {   // gardien : il se décale sur sa ligne, puis sa parade du pack (dans le repère de l'équipe qui l'attaque)
         let ky = 0; const p = j.plonge;
         fondGardien(o, por === j);
-        if (p) { const w = doux(cl((e.t - p.t0) / Math.max(.08, p.t1 - p.t0))); pars[j.eq] ||= parade(o, p.x < p.x0, Math.abs(p.x - p.x0) < .35, p.y);
+        if (p) { const w = doux(cl((e.t - p.t0) / Math.max(.08, p.t1 - p.t0)));
+          if (p.manuel && e.tir && !e.tir.fini) { const np = parade(o, p.x < p.x0, Math.abs(p.x - p.x0) < .35, p.y); if (pars[j.eq]?.nom !== np.nom) pars[j.eq] = np; }   // mode gardien : la parade suit mes mains
+          pars[j.eq] ||= parade(o, p.x < p.x0, Math.abs(p.x - p.x0) < .35, p.y);
           gesteParade(o, pars[j.eq], p, e.t); ky = p.y > 1.5 ? .16 * Math.sin(Math.PI * w) : 0; }
         else { pars[j.eq] = null; if (o.gs?.nom === 'gardien-feinte' && e.t - o.gs.t0 < 1.4) o.geste('gardien_battu_feinte_droite', suivre(e.t - o.gs.t0, [0, 0], [1.4, .7]), .1); }
         o.mettre(j.x, ky, j.z, j.eq === 0 ? Math.PI : 0); return;
@@ -1280,24 +1316,25 @@ export async function match7(sc, cfg) {
     if (por) S.ballon.position.copy(J3[por.i].ballon());
     else S.ballon.position.set(b.x, b.y, b.z);
     // anneaux : mon joueur ; le receveur de la passe quand j'ai le ballon
-    anMoi.visible = !fini; anMoi.position.set(moi.x, .03, moi.z);
-    const cible = jeu && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
+    anMoi.visible = !fini && !vue; anMoi.position.set(moi.x, .03, moi.z);
+    const cible = jeu && !vue && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
     anPasse.visible = cible >= 0; if (cible >= 0) anPasse.position.set(e.J[cible].x, .03, e.J[cible].z);
     // caméra : haute, derrière le ballon, tournée vers le but que j'attaque
     // (en défense elle recule et regarde plus près du ballon : l'action reste au-dessus des boutons)
     const att = e.poss === 0, c = 1 - Math.exp(-dt / .22), large = S.w > S.h, recul = large ? 8 : att ? 10.5 : 12.5;
     cam.x += (b.x * .6 - cam.x) * c; cam.z += (Math.min(50.5, b.z + recul) - cam.z) * c; cam.cx += (b.x * .5 - cam.cx) * c; cam.cz += (b.z - (att ? 3.5 : 1) - cam.cz) * c;
     cam.y = (cam.y || 10) + ((large ? 6.5 : att ? 10 : 11.5) - (cam.y || 10)) * c;
-    S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz);
-    // viseur (mon porteur près du but, à l'appel ou en l'air), boutons, chrono de l'attaque
-    const vise = jeu && por === moi && (moi.air || moi.btn) && moi.z < 18;
-    aim.x += (C.mx - aim.x) * (1 - Math.exp(-dt / .05)); aim.y += (-C.mz - aim.y) * (1 - Math.exp(-dt / .05));
-    z.classList.toggle('du-vise', vise); z.classList.toggle('du-air', vise && moi.air);
-    if (vise) {
-      const c2 = D.viser(aim.x, aim.y), p = S.ecran(c2.x, Math.max(.06, c2.y), 0), ecart = moi.air ? Math.min(1.6, Math.abs(moi.tAir - moi.tApex) / Math.max(.1, moi.tApex) * 1.6) : 1.6;
-      vis.style.transform = `translate(${p.x}px, ${p.y}px)`; vis.firstElementChild.style.transform = `scale(${1 + ecart})`;
-      vis.classList.toggle('or', moi.air && M.qualite(moi) >= 1); vis.classList.toggle('rebond', c2.y < .12);
-    }
+    const fov = vue === 'tir' ? 66 : vue === 'gb' ? (large ? 46 : 60) : 58; if (S.cam.fov !== fov) { S.cam.fov = fov; S.cam.updateProjectionMatrix(); }
+    if (vue === 'tir' && tireur >= 0) {   // vue du tireur : à hauteur de ses yeux, vers le but ; elle ne bouge plus une fois le tir parti
+      const t = e.J[tireur]; if (!e.tir || !povCam) povCam = {x: t.x, y: t.y + 1.72, z: Math.max(1.2, t.z - .3)};
+      S.regarder(povCam.x, povCam.y, povCam.z, povCam.x * .12, 1.15, 0);
+    } else if (vue === 'gb') S.regarder(0, 3.3, 46.4, 0, 1.05, 38);   // mode gardien : derrière mon but, poteaux aux bords de l'écran
+    else { povCam = null; S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz); }
+    // en mode gardien, un repère sur les mains de mon gardien ; trait vert quand mon tir serait parfait (au sommet du saut)
+    const pl = vue === 'gb' ? e.J[6].plonge : null;
+    z.classList.toggle('du-vise', !!pl); z.classList.toggle('du-air', jeu && por === moi && moi.air); z.classList.toggle('du-pov', !!vue);
+    if (pl) { const p2 = S.ecran(-pl.x, pl.y, ZGB); vis.style.transform = `translate(${p2.x}px, ${p2.y}px)`; vis.firstElementChild.style.transform = ''; vis.classList.remove('rebond'); vis.classList.add('or'); }
+    z.classList.toggle('passe-top', vue === 'tir' && por === moi && moi.air && M.qualite(moi) >= 1);
     bA.firstElementChild.style.transform = `scaleY(${moi.air ? 0 : moi.ch})`;
     const la = att ? (por === moi && moi.air ? 'TIR' : 'SAUT') : 'CONTRE', lb = att ? 'PASSE' : 'CHANGER';
     if (bA.lastElementChild.textContent !== la) bA.lastElementChild.textContent = la;
@@ -1313,9 +1350,17 @@ export async function match7(sc, cfg) {
     if (MJ.el !== el) return;
     const dt = S.pas();
     if (!fini) {
-      const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu';   // un peu de ralenti pendant ma suspension
-      let reste = dt * (suspendu ? .5 : trait.id !== null ? .6 : 1);   // et pendant que je dessine une passe
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: aim.x, ay: aim.y, passe: C.passe}]); C.passe = null; reste -= h; }
+      const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu', T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
+      // la vue : celle du tireur dès que mon porteur saute, le mode gardien dès que l'adversaire tire ; elle reste un instant après le résultat
+      tReel += dt;
+      const nv = suspendu ? 'tir' : T ? (T.f === 0 ? 'tir' : 'gb') : '';
+      if (nv) { if (nv !== vue) { if (trait.id !== null) effacerTrait(); C.main = null; } vue = nv; tireur = T ? T.de : moi.i; vueFin = tReel + (T ? 1 : .12); }
+      else if (vue && tReel > vueFin) { vue = ''; C.main = null; if (trait.id !== null) effacerTrait(); }
+      // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
+      if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
+      // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
+      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : 1);
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: C.mx, ay: -C.mz, tir: C.tir, gardien: true, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
       evenements();
       if (e.t - tScore > .25 || e.t < tScore) { tScore = e.t; majScore(); if (aideVue && e.t - aideVue > 2.5) { miniAide(''); aideVue = 0; } if (!aideVue && e.t > 9 && e.t < 9.4) miniAide(''); }
     }

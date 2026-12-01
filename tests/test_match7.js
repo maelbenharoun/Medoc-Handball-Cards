@@ -42,15 +42,42 @@ verif('une équipe bien plus forte gagne presque toujours', fort.filter(m => m.e
   while (k++ < 120 * 8 && e.poss === 0) { M.pas(e, 1 / 120, [{mx: 0, mz: -1}]); const j = e.J[e.ctl[0]]; if (!j.air) min = Math.min(min, Math.hypot(j.x - Math.max(-1.5, Math.min(1.5, j.x)), j.z)); }
   verif('au sol, mon joueur ne rentre pas dans la zone', min >= 5.99, min);
 }
-{ // passe dessinée : le ballon suit le trait, le coéquipier le plus proche de la fin court la recevoir
-  const e = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 5}); let k = 0;
-  while (e.phase !== 'jeu' && k++ < 600) M.pas(e, 1 / 120, [{}]);
-  const j = e.J[2], arg = e.J[1], fin = {x: arg.x - 1.5, z: arg.z - 3};
-  M.pas(e, 1 / 120, [{passe: [{x: j.x - 3, z: j.z + 2}, {x: (j.x - 3 + fin.x) / 2, z: fin.z + 2.5}, fin]}]);
-  verif('passe dessinée : elle part vers le coéquipier le plus proche de la fin du trait', e.b.vol?.type === 'passe' && e.b.vol.a === 1 && e.b.vol.pts?.length === 4);
-  let ecart = 0, recu = false; k = 0;
-  while (k++ < 600 && !recu) { M.pas(e, 1 / 120, [{}]); if (e.b.vol) ecart = Math.max(ecart, Math.abs((e.b.x - j.x) * (fin.z - j.z) - (e.b.z - j.z) * (fin.x - j.x)) / Math.hypot(fin.x - j.x, fin.z - j.z)); recu = e.b.porteur === 1; }
-  verif('le ballon suit le trait (il s’écarte de la ligne droite) et arrive au receveur', recu && ecart > 1, {recu, ecart});
-  verif('le receveur a couru vers la fin du trait', Math.hypot(e.J[1].x - fin.x, e.J[1].z - fin.z) < 2.5, [e.J[1].x, e.J[1].z, fin]);
+{ // le saut (retour de Maël, 1er déc. 2026 : « souvent j'appuie mais ça ne saute pas ») : un appui très bref suffit, et un appui tenu saute tout seul
+  const pret = g => { const e = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: g}); let k = 0; while (e.phase !== 'jeu' && k++ < 600) M.pas(e, 1 / 120, [{}]); return e; };
+  let e = pret(5); for (let k = 0; k < 4; k++) M.pas(e, 1 / 120, [{a: true}]); for (let k = 0; k < 3; k++) M.pas(e, 1 / 120, [{}]);
+  verif('un appui de 0,03 s sur le bouton vert fait sauter le porteur', e.J[e.ctl[0]].air && e.b.porteur === e.ctl[0]);
+  e = pret(6); let n = 0; while (!e.J[e.ctl[0]].air && n++ < 200) M.pas(e, 1 / 120, [{a: true}]);
+  verif('bouton vert tenu : il saute tout seul une fois la charge pleine', e.J[e.ctl[0]].air && n > 40 && n < 70, n);
+  // tir dessiné : le trait donne le point visé et la variante
+  e = pret(7); const j = e.J[e.ctl[0]]; j.x = 0; j.z = 8.5; for (let k = 0; k < 30; k++) M.pas(e, 1 / 120, [{a: true}]); for (let k = 0; k < 20; k++) M.pas(e, 1 / 120, [{}]);
+  M.pas(e, 1 / 120, [{tir: {ax: .8, ay: .7, type: ''}}]);
+  verif('tir dessiné : le tir part vers le point visé (à droite, en haut)', e.tir && e.tir.type === '' && e.tir.arr.x > .6 && e.tir.arr.y > 1.2, e.tir && e.tir.arr);
+  for (const [type, nom] of [['lob', 'lob'], ['roucoulette', 'roucoulette'], ['desaxe', 'tir-desaxe'], ['chabala', 'chabala']]) {
+    e = pret(8); const q = e.J[e.ctl[0]]; q.x = 0; q.z = 8.5; for (let k = 0; k < 30; k++) M.pas(e, 1 / 120, [{a: true}]); for (let k = 0; k < 20; k++) M.pas(e, 1 / 120, [{}]);
+    M.pas(e, 1 / 120, [{tir: {ax: .3, ay: 0, type, cote: 1}}]);
+    verif(`tir dessiné : ${type}`, e.tir?.type === type && e.ev.some(x => x.startsWith(`geste:${nom}:`)), [e.tir?.type, e.ev.slice(-4)]);
+  }
+  e = pret(9); { const q = e.J[e.ctl[0]]; q.x = 0; q.z = 8.5; for (let k = 0; k < 30; k++) M.pas(e, 1 / 120, [{a: true}]); for (let k = 0; k < 20; k++) M.pas(e, 1 / 120, [{}]); M.pas(e, 1 / 120, [{tir: {ax: 0, ay: 0, type: 'plongeant'}}]); }
+  verif('tir en plongeant refusé à un demi-centre : tir normal', e.tir && e.tir.type === '');
+}
+{ // mode gardien : l'équipe qui a des commandes arrête elle-même les tirs ; ses mains suivent le point demandé, à la vitesse de ses stats
+  const essai = (g, gbNote, suivre) => {
+    const e = M.creer({equipes: [{...eq(75), gb: {nom: 'GB', s: st(gbNote)}}, eq(80)], duree: 90, graine: g}); let k = 0, vu = null, res = '';
+    while (k++ < 120 * 60 && !res) {
+      const T = e.tir && e.tir.f === 1 && !e.tir.fini ? e.tir : null; if (T) vu = T;
+      M.pas(e, 1 / 120, [{gardien: true, main: T && suivre ? {x: -T.arr.x, y: T.arr.y} : null}]);   // x du monde : le repère de l'équipe 1 est retourné
+      for (const x of e.ev.splice(0)) if (vu && (x === 'but:1' || x === 'arret:0' || x === 'poteau' || x === 'dehors' || x === 'contre:0')) res = x;
+    }
+    return {res, vu};
+  };
+  let sans = 0, avecFort = 0, avecFaible = 0, n = 0, manuel = true;
+  for (let g = 1; g <= 40; g++) {
+    const a = essai(g, 90, false), b = essai(g, 90, true), c = essai(g, 45, true);
+    if (!a.vu) continue; n++; manuel &&= a.vu.manuel === true;
+    if (a.res === 'arret:0') sans++; if (b.res === 'arret:0') avecFort++; if (c.res === 'arret:0') avecFaible++;
+  }
+  verif('mode gardien : le tir adverse n’est pas décidé d’avance', n >= 30 && manuel, {n, manuel});
+  verif('sans bouger les mains, presque aucun arrêt ; en suivant le ballon, un bon gardien en arrête beaucoup', sans <= n * .25 && avecFort >= n * .5, {n, sans, avecFort});
+  verif('un gardien faible arrête moins qu’un bon gardien avec le même geste', avecFaible < avecFort, {avecFaible, avecFort});
 }
 process.exit(bilan() ? 1 : 0);

@@ -115,7 +115,13 @@ const Match7 = (() => {
     const p = type === 'chabala' ? cl(.55 - .35 * men01 + .25 * cl((.25 - pg.reac) / .11), .12, .7) : type === 'lob' ? (sorti > .5 ? .12 : .9) : besoin <= 0 ? .93 : dispo <= 0 ? 0 : cl(.5 + (peut - besoin) / .7) * .97;
     const sauve = cadre && e.r() < p, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
     K.plonge = {x0: kx, x: kx + (s.x - kx) * k, y: 1.15 + (s.y - 1.15) * k, t0: e.t + Math.max(0, tf - Math.max(.12, dispo)), t1: e.t + tf, f};
-    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote};
+    // gardien dirigé par un joueur (mode gardien : il dessine sa parade) : rien n'est décidé d'avance. Ses mains partent tout de suite mais
+    // vont à la vitesse de ses stats (VIT et RÉF ; plus lentes s'il a mordu à une feinte, sur un rebond ou une vrille, ou lobé alors qu'il
+    // est sorti) ; l'arrêt : ses mains à moins de « rayon » (PHY : envergure) du ballon quand il arrive
+    const man = !!e.gardienH?.[1 - f], lobe2 = lobe && sorti > .5;
+    if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true};
+    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, rayon: pg.env * (lobe2 ? .5 : .8),
+      vitG: pg.vit * cl(1 - (tf - dispo) / .36, .15, 1) * (lobe2 ? .3 : 1)};
     e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
     e.ev.push('tir'); if (parfait) e.ev.push('parfait:' + f);
     if (!type) e.ev.push(`geste:tirer:${i}`);
@@ -163,7 +169,8 @@ const Match7 = (() => {
         if (haut > 0 && haut < 2.42 + o.p.bloc * .5 && dxz < (haut > 1.25 ? o.p.bloc + .1 : .3)) {
           lb.vz = Math.abs(lb.vz) * .25; lb.vx *= .3; lb.vy = 3.5; b.vol = null; b.libre = {lb, f, a: i, t: e.t + .5}; e.ev.push('contre:' + o.eq); return; }
       }
-      if (z0 > .55 && lb.z <= .55 && T.sauve) { e.stats[1 - f].arrets++; rendre(e, 1 - f, 'arret:' + (1 - f)); return; }
+      const pl = e.J[gb(1 - f)].plonge;
+      if (z0 > .55 && lb.z <= .55 && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; rendre(e, 1 - f, 'arret:' + (1 - f)); return; }
       if (lb.z <= 0) {
         const poteau = (Math.abs(Math.abs(lb.x) - 1.54) < .1 && lb.y < 2.1) || (Math.abs(lb.y - 2.04) < .1 && Math.abs(lb.x) < 1.6);
         if (poteau) { rendre(e, 1 - f, 'poteau'); return; }
@@ -181,7 +188,7 @@ const Match7 = (() => {
       if (d > a) { j.vx += dx / d * a; j.vz += dz / d * a; } else { j.vx += dx; j.vz += dz; }
       j.x += j.vx * e.dt; j.z += j.vz * e.dt;
       if (Math.hypot(j.vx, j.vz) > .6) j.cap = Math.atan2(j.vx, j.vz);
-      if (c.btn) { j.btn = true; j.ch = Math.min(1, j.ch + e.dt / CHARGE); }
+      if (c.btn && !(j.btn && j.ch >= 1)) { j.btn = true; j.ch = Math.min(1, j.ch + e.dt / CHARGE); }   // charge pleine : il saute sans attendre le relâché
       else if (j.btn) { j.h = j.p.saut * (.4 + .6 * j.ch) * (frein < 1 ? .75 : 1); j.vy = Math.sqrt(2 * G * j.h); j.tApex = j.vy / G;
         j.btn = false; j.ch = 0; j.air = true; j.tAir = 0; j.vx *= .92; j.vz *= .92; if (e.b.porteur === j.i) e.ev.push('saut'); }
       horsZones(j);
@@ -266,11 +273,12 @@ const Match7 = (() => {
     const suite = (k, d) => { const l = I.hist.slice(-k); return l.length === k && t - l[0].t <= d ? l.map(x => x.d).join('') : ''; };
     const somme = d => I.rot.reduce((a, x) => a + (t - x.t <= d ? x.da : 0), 0), tour = d => Math.abs(somme(d)) * 180 / Math.PI;
     const vide = () => { I.hist.length = 0; I.rot.length = 0; };
-    const aBas = !!h.a && !I.a0, aHaut = !h.a && I.a0, bBas = !!h.b && !I.b0;
+    const aBas = !!h.a && !I.a0, bBas = !!h.b && !I.b0;
     if (aBas) I.aT = t; if (bBas) I.bT = t;
     I.a0 = !!h.a; I.b0 = !!h.b;
-    // le bouton vert ne charge le saut qu'après 0,12 s : un appui bref (feinte de tir, combo) ne fait pas sauter
-    const c = {mx: h.mx, mz: h.mz, btn: !!h.a && t - I.aT >= .12, ax: h.ax, ay: h.ay};
+    // le bouton vert fait toujours sauter, même d'un appui bref (retour de Maël, 1er déc. 2026 : « souvent j'appuie mais ça ne saute pas » :
+    // un appui de moins de 0,12 s ne faisait rien) ; un geste au bouton vert (tir en appui, feinte…) met I.aT dans le futur : pas de saut
+    const c = {mx: h.mx, mz: h.mz, btn: !!h.a && t >= I.aT, ax: h.ax, ay: h.ay};
     I.dist += Math.hypot(j.vx, j.vz) * e.dt; if (I.dist > 3 && !I.couru) { I.couru = true; e.ev.push(`geste:courir:${j.i}`); }
     if (j.g && t - j.g.t0 < j.g.T && j.g.bloque) return {...c, mx: 0, mz: 0, btn: false};
     const por = b.porteur === j.i;
@@ -281,7 +289,7 @@ const Match7 = (() => {
       else if (dAdv < 1.8 && tour(.6) >= 150 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.6)) || 1, adv); vide(); }
       else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
-      else if (aHaut && t - I.aT < .14) { I.taps.push(t); if (I.taps.length >= 2 && t - I.taps[I.taps.length - 2] < .4) { I.taps.length = 0; feinteTir(e, j); } }
+      else if (aBas && dir === 'b') { feinteTir(e, j); vide(); I.aT = t + 9; c.btn = false; }   // bas + vert sans défenseur au contact : feinte de tir
       if (bBas && b.porteur === j.i) {
         const q = tour(.3);
         if (q >= 70 && q < 200 && n > .5) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {dos: true}); geste(e, j, 'passe-dos', .5); } vide(); }
@@ -296,7 +304,13 @@ const Match7 = (() => {
       } else I.pend = null;
     } else if (por) {   // ── en l'air, après un saut ──
       c.btn = false; I.pend = null;
-      if (I.lob && t >= I.lob) { I.lob = 0; tirSpecial(e, j, 'lob', c); }
+      if (h.tir) {   // tir dessiné au doigt : le trait donne le point visé et la variante du tir
+        const T = h.tir, cc = {ax: cl(+T.ax || 0, -1.2, 1.2), ay: cl(+T.ay || 0, -1, 1)}; I.lob = 0;
+        let type = ['roucoulette', 'lob', 'desaxe', 'chabala', 'plongeant'].includes(T.type) ? T.type : '';
+        if (type === 'plongeant' && !['AG', 'AD', 'PIV'].includes(j.role)) type = '';
+        if (type) tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
+      }
+      else if (I.lob && t >= I.lob) { I.lob = 0; tirSpecial(e, j, 'lob', c); }
       else if (aBas) {
         if (I.lob) { I.lob = 0; tirSpecial(e, j, 'chabala', c); }
         else if (lz > .8 && Math.abs(lx) < .5) I.lob = t + .22;   // bas + vert : le lob part 0,2 s plus tard (un 2e appui avant = chabala)
@@ -390,7 +404,10 @@ const Match7 = (() => {
   function gardiens(e) {
     for (const eq of [0, 1]) {
       const K = e.J[gb(eq)], f = 1 - eq, b = e.b;   // f : l'équipe qui attaque son but
-      if (K.plonge) { const p = K.plonge, k = cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), w = mon(f, {x: p.x0 + (p.x - p.x0) * k * .8, z: .6});
+      if (K.plonge?.manuel && e.tir && !e.tir.fini && e.mains?.[eq]) {   // ses mains vont vers le point demandé (x du monde, y = hauteur)
+        const p = K.plonge, c = e.mains[eq], tx = cl(loc(f, {x: +c.x || 0, z: 0}).x, -2.3, 2.3), ty = cl(+c.y || 0, .1, 2.7), dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = e.tir.vitG * e.dt;
+        if (d > v) { p.x += dx / d * v; p.y += dy / d * v; } else { p.x = tx; p.y = ty; } }
+      if (K.plonge) { const p = K.plonge, k = p.manuel ? 1 : cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), w = mon(f, {x: p.x0 + (p.x - p.x0) * k * .8, z: .6});
         K.x = w.x; K.z = w.z; K.hx = p.x0 + (p.x - p.x0) * k; K.hy = 1.15 + (p.y - 1.15) * k; if (e.t > p.t1 + .9 && !e.tir) K.plonge = null; }
       else { const P = loc(f, b), c = e.poss === f ? cl(P.x * K.p.place, -1.05, 1.05) : 0, l = loc(f, K), v = 3 * e.dt, por = b.porteur >= 0 ? e.J[b.porteur] : null;
         // il sort fermer l'angle devant un tireur qui s'élance près de la zone (un lob passe alors par-dessus lui)
@@ -424,10 +441,12 @@ const Match7 = (() => {
       if (s < score) { score = s; mieux = i; } }
     return mieux;
   }
-  // une image. cmds[eq] = {mx, mz (joystick), a (saut / tir / contre, maintenu), b (passe / changer), ax, ay (visée)} ou rien (ordinateur) ; passe : [{x, z}, …] = une passe dessinée (points du sol), envoyée une seule fois
+  // une image. cmds[eq] = {mx, mz (joystick), a (saut / tir / contre, maintenu), b (passe / changer), ax, ay (visée)} ou rien (ordinateur) ;
+  // tir : {ax, ay, type, cote} = le tir dessiné, envoyé une seule fois ; gardien : true = cette équipe arrête elle-même les tirs, main : {x, y} = où vont ses mains
   function pas(e, dt, cmds = []) {
     e.dt = dt; e.t += dt;
     if (e.phase === 'fin') return e;
+    e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {
       const a = e.apres; e.apres = null; e.phase = 'jeu';
@@ -461,14 +480,10 @@ const Match7 = (() => {
       if (j.m.dissu) frein *= .6;
       if (j.m.interFin === undefined && j.m.inter) j.m.interFin = j.m.inter;
       if (j.m.interFin && e.t >= j.m.interFin) { if (b.porteur !== j.i) j.gele = e.t + .35; j.m.interFin = j.m.inter = 0; }
-      // le receveur d'une passe dessinée court seul vers la fin du trait tant que le joueur ne touche pas au joystick
+      // le receveur d'un croisé court seul vers sa place tant que le joueur ne touche pas au joystick
       if (actif && h && j.m.appel && e.t < j.m.appel.t && b.vol?.a === j.i && Math.hypot(h.mx || 0, h.mz || 0) < .2) Object.assign(c, vers(j, j.m.appel, .3));
       if (actif && b.porteur === j.i) {
-        if (h && h.passe?.length) {   // passe dessinée : au coéquipier le plus proche de la fin du trait
-          const pts = h.passe.slice(0, 12).map(q => ({x: cl(+q.x || 0, -9.7, 9.7), z: cl(+q.z || 0, .4, 39.6)})), fin = pts[pts.length - 1];
-          const a = champ(j.eq).filter(i => i !== j.i).sort((x, y) => dist(e.J[x], fin) - dist(e.J[y], fin))[0];
-          if (dist(e.J[a], fin) < 9) { horsZones(fin); passer(e, j.i, a, pts); } }
-        else if (c.passeA !== undefined) passer(e, j.i, c.passeA);
+        if (c.passeA !== undefined) passer(e, j.i, c.passeA);
         else if (j.air && (h ? c.tirer : c.btn && !j.btnAir)) tirer(e, j.i, c.ax || 0, c.ay || 0);
       }
       j.btnAir = j.air && !!c.btn;

@@ -31,7 +31,7 @@ const essais = {
   // ── en attaque, au sol ──
   debordement: e => jouer(e, [BAS, 6], [N, 2], [G, 6], [N, 2], [D, 6]),
   'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
-  'feinte-tir': e => jouer(e, [{a: true}, 6], [N, 6], [{a: true}, 6], [N, 4]),
+  'feinte-tir': e => jouer(e, [BAS, 6], [{mz: 1, a: true}, 4], [N, 4]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
   'tir-appui': e => jouer(e, [HAUT, 6], [N, 3], [HAUT, 6], [{mz: -1, a: true}, 4], [N, 60]),
   'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },

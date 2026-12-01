@@ -2346,6 +2346,9 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .du-btn2 span { text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
 .du-btn2.on { border-color: var(--accent); transform: scale(.93); }
 .du-fini .du-btn2 { display: none; }
+/* vue du tireur et mode gardien (tir et parade dessinés au doigt) : le chrono s'efface ; en mode gardien les boutons aussi (on dessine partout) */
+.du-pov .du-temps, .du-pov .du-accro, .du-pov .du-joy { opacity: 0; }
+.du-vise .du-btn, .du-vise .du-btn2 { opacity: 0; pointer-events: none; }
 .mj-match .du-btn { font-size: .95rem; }
 /* match : bouton vert (saut, tir, contre) et bouton rouge (passe, changer), comme sur la page « Touches » (demande de Maël, 30 nov. 2026) */
 .mj-match .du-btn, .mj-match .du-air .du-btn { background: rgba(46, 190, 110, .55); border-color: #8af2b2; }

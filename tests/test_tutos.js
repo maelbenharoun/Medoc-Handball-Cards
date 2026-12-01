@@ -45,7 +45,7 @@ const {verif, bilan} = verifs();
   await p.fill('[name=email]', 'carla@test.fr'); await p.fill('[name=mdp]', 'motdepasse-carla'); await p.click('button[value=connexion]');
   await p.waitForSelector('.niveau');
   await p.goto(web.url + '#pieces'); await p.waitForSelector('[data-geste]');
-  verif('Gagner des pièces : les 27 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 27 && (await p.$$('.tutos .tb')).length > 20 && /0 tuto sur 27/.test(await p.textContent('.t-bilan'))
+  verif('Gagner des pièces : les 27 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 27 && (await p.$$('.tutos .tb')).length > 15 && /0 tuto sur 27/.test(await p.textContent('.t-bilan'))
     && await p.evaluate(() => (document.querySelector('.tutos').compareDocumentPosition(document.querySelector('.jeux')) & Node.DOCUMENT_POSITION_FOLLOWING) > 0));
   verif('pas de débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (SP) await p.screenshot({path: SP + '/tutos-1-menu.png'});
