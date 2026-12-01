@@ -1348,7 +1348,7 @@ export async function match7(sc, cfg) {
     if (por) S.ballon.position.copy(J3[por.i].ballon());
     else S.ballon.position.set(b.x, b.y, b.z);
     // anneaux : mon joueur ; le receveur de la passe quand j'ai le ballon
-    anMoi.visible = !fini && !vue; anMoi.position.set(moi.x, .03, moi.z);
+    anMoi.visible = !fini && !vue && !moi.absent; anMoi.position.set(moi.x, .03, moi.z);
     const cible = jeu && !vue && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
     anPasse.visible = cible >= 0; if (cible >= 0) anPasse.position.set(e.J[cible].x, .03, e.J[cible].z);
     // caméra : haute, derrière le ballon, tournée vers le but que j'attaque
@@ -1390,7 +1390,14 @@ export async function match7(sc, cfg) {
   // la démo : les commandes de l'étape en cours (dt : temps de jeu, dtR : temps réel, pour le trait qui se dessine) ; joystick et boutons montrés
   function cmdDemo(dt, dtR) {
     const d = demo, j = e.J[e.ctl[0]], st = d.etapes[d.i]; let c = {};
-    if (!st) d.fini += dtR;
+    if (!st) { if (d.etapes.boucle && e.t < 60) { d.i = 0; d.t = 0; } else d.fini += dtR; }
+    else if (st.gardien) {   // mode gardien : le trait part des mains et va là où le ballon arrive ; les mains suivent
+      const T = e.tir && e.tir.f === 1 && !e.tir.fini ? e.tir : null, pl = e.J[6].plonge;
+      if (T && pl && vue === 'gb') { d.vu = true; d.t += dtR; const u = cl(d.t / .45), a = S.ecran(-pl.x0, 1.15, ZGB), w = {x: -pl.x0 + (-T.arr.x + pl.x0) * u, y: 1.15 + (T.arr.y - 1.15) * u}, b2 = S.ecran(w.x, w.y, ZGB);
+        C.main = w; poly.setAttribute('points', `${a.x},${a.y} ${b2.x},${b2.y}`); }
+      else if (d.vu && !T) { d.vu = false; d.i++; d.t = 0; C.main = null; poly.setAttribute('points', ''); }
+      else if (!T && (d.t += dtR) > 3) { d.i++; d.t = 0; }
+    }
     else if (st.trait) {
       if (!d.tr) { if (peutTirer() && vue === 'tir') d.tr = {pts: formeTrait(st.trait), t: 0}; else if ((d.t += dtR) > 2) { d.i++; d.t = 0; } }
       if (d.tr) { const T = d.tr; T.t += dtR; const n = Math.max(1, Math.min(T.pts.length, Math.ceil(T.t / .75 * T.pts.length)));

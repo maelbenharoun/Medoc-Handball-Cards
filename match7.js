@@ -50,7 +50,8 @@ const Match7 = (() => {
     // seuls ces joueurs sont sur le terrain, les autres sont absents (ni joués, ni montrés). Sans t.avec : les deux équipes entières
     const A = t.avec, mi = ROLES.indexOf(role), mx = ATT[role][0];   // mi : mon joueur (toujours l'équipe 0)
     const enFace = A && (A.a || []).includes('D') ? champ(1).sort((x, y) => Math.abs(DEFX[e.J[x].role] - mx) - Math.abs(DEFX[e.J[y].role] - mx))[0] : -1;
-    const present = j => !A || j.i === mi || j.i === enFace || ((j.eq === 0 ? A.n : A.a) || []).includes(j.role);
+    const present = j => !A || (j.i === mi && !A.seul) || j.i === enFace ||   // seul : sans mon joueur de champ (tuto du gardien : le tireur et mon gardien)
+      ((j.eq === 0 ? A.n : A.a) || []).includes(j.role);
     for (const j of e.J) {
       Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, exclu: 0, g: null, m: {}});
       j.absent = !present(j); if (j.absent && !j.gb) j.exclu = 1e9;
@@ -178,7 +179,7 @@ const Match7 = (() => {
           lb.vz = Math.abs(lb.vz) * .25; lb.vx *= .3; lb.vy = 3.5; b.vol = null; b.libre = {lb, f, a: i, t: e.t + .5}; e.ev.push('contre:' + o.eq); return; }
       }
       const pl = e.J[gb(1 - f)].plonge;
-      if (z0 > .55 && lb.z <= .55 && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; rendre(e, 1 - f, 'arret:' + (1 - f)); return; }
+      if (z0 > .55 && lb.z <= .55 && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; if (T.manuel) e.ev.push(`geste:arreter:${gb(1 - f)}`); rendre(e, 1 - f, 'arret:' + (1 - f)); return; }   // arrêt d'un gardien dirigé : le geste « arrêter »
       if (lb.z <= 0) {
         const poteau = (Math.abs(Math.abs(lb.x) - 1.54) < .1 && lb.y < 2.1) || (Math.abs(lb.y - 2.04) < .1 && Math.abs(lb.x) < 1.6);
         if (poteau) { rendre(e, 1 - f, 'poteau'); return; }
@@ -558,6 +559,8 @@ const Match7 = (() => {
       'vol-ballon': () => [{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.5}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .5}],
       'contre-un-bras': () => [{c: N, t: .5}, {c: Dr, t: .1}, {c: {mx: 1, a: true}, t: .25}, {c: N, t: .6}],
       dissuasion: () => [{c: N, t: .5}, {c: {b: true}, t: .7}, {c: N, t: .3}],
+      // arrêter : il attend le tir, puis ses mains vont au ballon (étape « gardien », jouée par l'affichage) ; recommence tant que l'arrêt n'est pas fait
+      arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
   return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};

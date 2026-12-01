@@ -15,7 +15,7 @@ const {verif, bilan} = verifs();
   const pieces = async () => (await q('select pieces from profils where user_id = $1', [al.id]))[0].pieces;
   // la liste : mêmes gestes et mêmes récompenses que touches.js
   const srv = (await q('select tuto_gestes() g'))[0].g, tarif = (await q("select param('tuto_pieces') t"))[0].t;
-  verif('les 26 gestes du serveur sont ceux de touches.js', JSON.stringify(Object.keys(srv).sort()) === JSON.stringify(T.TOUS.map(m => m.id).sort()));
+  verif('les 27 gestes du serveur sont ceux de touches.js', JSON.stringify(Object.keys(srv).sort()) === JSON.stringify(T.TOUS.map(m => m.id).sort()));
   verif('mêmes récompenses que touches.js (20 pour une base, 50 pour un combo)', T.TOUS.every(m => tarif[srv[m.id]] === m.pieces), T.TOUS.filter(m => tarif[srv[m.id]] !== m.pieces).map(m => m.id));
   const p0 = await pieces();
   let r = await rpc(db, al.id, 'tuto_valider', ['debordement']);
@@ -30,7 +30,7 @@ const {verif, bilan} = verifs();
   await Promise.all([rpc(db, al.id, 'tuto_valider', ['lob']).catch(() => {}), rpc(db, al.id, 'tuto_valider', ['lob']).catch(() => {})]);
   verif('deux validations simultanées : une seule récompense', await pieces() === p0 + 120, await pieces() - p0);
   for (const m of T.TOUS) await rpc(db, al.id, 'tuto_valider', [m.id]);
-  verif('les 26 tutos : 1 120 pièces en tout, pas une de plus', await pieces() === p0 + 1120 && (await q('select jsonb_array_length(tutos) n from profils where user_id = $1', [al.id]))[0].n === 26, await pieces() - p0);
+  verif('les 27 tutos : 1 170 pièces en tout, pas une de plus', await pieces() === p0 + 1170 && (await q('select jsonb_array_length(tutos) n from profils where user_id = $1', [al.id]))[0].n === 27, await pieces() - p0);
   const a2 = await sb.creerUtilisateur('bob@test.fr', 'motdepasse-bob');
   r = await rpcJoueur(db, a2.id, 'tuto_valider', ['courir']).catch(e => ({erreur: String(e.message || e)}));
   verif('sans profil de joueur : refusé', !!r?.erreur, r);
@@ -45,7 +45,7 @@ const {verif, bilan} = verifs();
   await p.fill('[name=email]', 'carla@test.fr'); await p.fill('[name=mdp]', 'motdepasse-carla'); await p.click('button[value=connexion]');
   await p.waitForSelector('.niveau');
   await p.goto(web.url + '#pieces'); await p.waitForSelector('[data-geste]');
-  verif('Gagner des pièces : les 26 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 26 && (await p.$$('.tutos .tb')).length > 15 && /0 tuto sur 26/.test(await p.textContent('.t-bilan'))
+  verif('Gagner des pièces : les 27 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 27 && (await p.$$('.tutos .tb')).length > 15 && /0 tuto sur 27/.test(await p.textContent('.t-bilan'))
     && await p.evaluate(() => (document.querySelector('.tutos').compareDocumentPosition(document.querySelector('.jeux')) & Node.DOCUMENT_POSITION_FOLLOWING) > 0));
   verif('pas de débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (SP) await p.screenshot({path: SP + '/tutos-1-menu.png'});
@@ -66,7 +66,7 @@ const {verif, bilan} = verifs();
   verif('la passe valide le tuto : « Réussi ! +20 pièces », données par le serveur', ok && (await p.textContent('.j7-resultat')).includes('+20 pièces') && await piecesC() === c0 + 20, [await p.textContent('.j7-resultat'), await piecesC() - c0]);
   if (SP) await p.screenshot({path: SP + '/tutos-3-reussi.png'});
   await p.click('.du-fin'); await p.waitForSelector('.tc.fait [data-geste=passer]', {timeout: 8000}).catch(() => {});
-  verif('retour au menu : le tuto est coché, 1 sur 26, 20 pièces', !!(await p.$('.tc.fait [data-geste=passer]')) && (await p.textContent('.t-bilan')).includes('1 tuto sur 26 · 20 pièces'), await p.textContent('.t-bilan'));
+  verif('retour au menu : le tuto est coché, 1 sur 27, 20 pièces', !!(await p.$('.tc.fait [data-geste=passer]')) && (await p.textContent('.t-bilan')).includes('1 tuto sur 27 · 20 pièces'), await p.textContent('.t-bilan'));
   verif('aucune erreur dans la page', erreurs.length === 0, erreurs);
   await b.close();
   bilan(); process.exit(0);

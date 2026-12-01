@@ -45,6 +45,7 @@ const Touches = (() => {
       {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
       {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
       {id: 'dissuasion', avec: {a: ['DC', 'PIV']}, nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
+      {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : dessine ta parade, des mains de ton gardien jusqu’au ballon. Ses mains suivent ton doigt à la vitesse de ses stats.', stat: 'RÉF'},
     ]},
   ];
   // dessins : une flèche (tournée selon la direction), des arcs pour les tours de joystick
@@ -64,6 +65,7 @@ const Touches = (() => {
     angle: ['tj mot', '<span>∟</span><small>angle au sol</small>', 'un angle droit dessiné au sol, dans la zone'],
     crochet: ['tj mot', '<span>↱</span><small>de côté</small>', 'un trait qui part de côté puis va au but'],
     creux: ['tj mot', '<span>⌣⌒</span><small>bas, courbe</small>', 'un trait vers le bas puis une courbe'],
+    parade: ['tj mot', '<span>✋╱</span><small>mains ➜ ballon</small>', 'un trait dessiné des mains du gardien jusqu’au ballon'],
     V: ['tb vert', 'V', 'bouton vert'], R: ['tb rouge', 'R', 'bouton rouge'],
     Vm: ['tb vert', 'V<small>tenu</small>', 'bouton vert maintenu'], Rm: ['tb rouge', 'R<small>tenu</small>', 'bouton rouge maintenu'],
   };
