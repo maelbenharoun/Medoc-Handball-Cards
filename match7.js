@@ -189,7 +189,7 @@ const Match7 = (() => {
       // interception : un adversaire sur la trajectoire, bras tendus
       // (un défenseur qui tente l'interception ou fait de la dissuasion couvre plus large ; une passe dans le dos ne s'intercepte pas)
       if (k > .15 && k < .92 && !v.sansInter) for (const i of champ(1 - c.eq)) { const o = e.J[i], large = e.t < (o.m.inter || 0) ? 1.9 : o.m.dissu ? 1.5 : 1; if (o.exclu > e.t || v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > (.5 + .35 * o.p.prise) * large) continue;
-        v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); return; } }
+        v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); if (large > 1.6) e.ev.push(`geste:interception:${i}`); return; } }
       if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7;
         if (c.m.kungfu) { c.m.kungfu = 0; if (c.air) { c.m.volee = true; /* il a le ballon en l'air : son tir fera le kung-fu */ e.ev.push(`geste:reprise-volee:${v.a}`); } } if (v.rebond && e.ia[c.eq]) Object.assign(e.ia[c.eq], {drive: true, t0: null, td: e.t, hold: .2, aim: null, err: null, w: 0, tw: 0}); }
       return;
@@ -385,7 +385,7 @@ const Match7 = (() => {
       const vP = P ? {x: loc(eq, P).x - loc(eq, j).x, z: loc(eq, P).z - loc(eq, j).z} : null, versLui = vP && (Math.abs(vP.z) >= Math.abs(vP.x) ? (vP.z < 0 ? 'h' : 'b') : vP.x < 0 ? 'g' : 'd');
       if (aBas) {
         if (b.vol?.type === 'passe' || (n > .8 && P && dir === versLui && dP > 2.4 && !P.air && !P.btn)) {   // interception : il se jette dans la ligne de passe
-          j.m.inter = t + .55; geste(e, j, 'interception', .55); j.vx += (h.mx || 0) * 4; j.vz += (h.mz || 0) * 4; I.aT = t + 9; c.btn = false; }
+          j.m.inter = t + .55; geste(e, j, 'interception-essai', .55); j.vx += (h.mx || 0) * 4; j.vz += (h.mz || 0) * 4; I.aT = t + 9; c.btn = false; }
         else if (Math.abs(lx) > .8 && Math.abs(lz) < .5) { j.m.unBras = {w: Math.sign(h.mx || 0), t: t + 1.6}; e.ev.push(`geste:contre-un-bras:${j.i}`); }
       }
       if (bBas) {
@@ -621,7 +621,12 @@ const Match7 = (() => {
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .1}, {trait: 'tir'}],   // la passe en l'air, puis le tir du partenaire
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
     stopper: () => [{c: versP, t: 8, j: e => { const q = porteur(e); return !!q && !!q.stoppe; }}, {c: N, t: .8}],   // il fonce sur le porteur
-    interception: () => [{c: N, t: 15, j: e => e.b.vol?.type === 'passe'}, {c: {mx: 1, a: true}, t: .12}, {c: N, t: .5}],
+    // interception : il se place à 1,4 m de la ligne de passe entre les deux attaquants (sur la ligne, ils ne se passeraient pas le ballon), attend
+    // la passe, puis se jette vers le ballon ; il recommence tant qu'il n'a pas récupéré le ballon
+    interception: () => { const A = e => e.J[9], Bq = e => e.J[8], pt = e => ({x: (A(e).x + Bq(e).x) / 2, z: (A(e).z + Bq(e).z) / 2 + 1.4});
+      const va = (e, j, c) => { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); return n < .25 ? {} : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}; };
+      return Object.assign([{c: (e, j) => va(e, j, pt(e)), t: 20, j: (e, j) => e.b.vol?.type === 'passe' && Math.hypot(e.b.x - j.x, e.b.z - j.z) < 2.6},
+        {c: (e, j) => { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n, a: true}; }, t: .12}, {c: N, t: .7}], {boucle: true}); },
       'vol-ballon': () => [{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.5}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .5}],
       'contre-un-bras': () => [{c: N, t: .5}, {c: Dr, t: .1}, {c: {mx: 1, a: true}, t: .25}, {c: N, t: .6}],
       dissuasion: () => [{c: N, t: .5}, {c: {b: true}, t: .7}, {c: N, t: .3}],

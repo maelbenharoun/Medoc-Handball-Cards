@@ -47,7 +47,9 @@ const essais = {
   'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3]); let k = 0; while (k++ < 360 && !(e.b.porteur >= 0 && e.b.porteur !== 1 && e.J[e.b.porteur].air)) jouer(e, [N, 1]); jouer(e, [{tir: {ax: .4, ay: .3, type: ''}}, 1], [N, 4]); },   // la passe en l'air, puis le tir du partenaire
   // ── en défense (l'adversaire a le ballon) ──
   stopper: e => { for (let k = 0; k < 720 && !fait(e, 'stopper'); k++) { const p = e.J[e.b.porteur] || e.b, j = moi(e), n = Math.hypot(p.x - j.x, p.z - j.z) || 1; jouer(e, [{mx: (p.x - j.x) / n, mz: (p.z - j.z) / n}, 1]); } },   // je fonce sur le porteur
-  interception: e => { let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 2400) jouer(e, [N, 1]); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
+  // interception : à 1,4 m de la ligne de passe, je me jette vers le ballon quand il passe ; jusqu'à le récupérer
+  interception: e => { for (let k = 0; k < 120 * 90 && !fait(e, 'interception'); k++) { const j = moi(e), A = e.J[9], B2 = e.J[8], c = {x: (A.x + B2.x) / 2, z: (A.z + B2.z) / 2 + 1.4}, v = e.b.vol?.type === 'passe' && Math.hypot(e.b.x - j.x, e.b.z - j.z) < 2.6;
+    if (v) { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; jouer(e, [{mx: dx / n, mz: dz / n, a: true}, 14], [N, 80]); } else { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); jouer(e, [n < .25 ? N : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}, 1]); } } },
   'vol-ballon': e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.2; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]); },
   'contre-un-bras': e => jouer(e, [{mx: 1, a: true}, 40], [N, 4]),
   dissuasion: e => jouer(e, [{b: true}, 50], [N, 4]),
@@ -216,6 +218,13 @@ for (const m of tous) {
   verif('bon passeur contre gardien mal placé : il part souvent sur le premier saut ; l’inverse : rarement', a1.parti > a1.n * .6 && a2.parti < a2.n * .4, [a1, a2]);
   const tous2 = {nP: a1.nP + a2.nP, nR: a1.nR + a2.nR, bP: a1.tauxParti * a1.nP + a2.tauxParti * a2.nP, bR: a1.tauxReste * a1.nR + a2.tauxReste * a2.nR};
   verif('parti en parade, il encaisse nettement plus souvent que resté en place', tous2.bP / tous2.nP > tous2.bR / tous2.nR + .15, [tous2.bP / tous2.nP, tous2.bR / tous2.nR]);
+}
+{ // interception (Maël, 1er déc. 2026) : la tentative ne suffit pas, il faut récupérer le ballon
+  const e = tuto('interception', 'def'); let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 4800) jouer(e, [N, 1]);
+  const j = moi(e); j.x = 9; j.z = 36; jouer(e, [{mx: 1, a: true}, 3], [N, 60]);
+  verif('se jeter loin du ballon : la tentative est faite, le tuto n’est pas validé', fait(e, 'interception-essai') && !fait(e, 'interception') && !ok(e));
+  const e2 = tuto('interception', 'def'); essais.interception(e2);
+  verif('ballon récupéré : interception, tuto validé, et c’est mon joueur qui a le ballon', fait(e2, 'interception') && ok(e2) && vus(e2).includes('interception:0'), vus(e2).filter(x => x.startsWith('geste') || x.startsWith('inter')).slice(-4));
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

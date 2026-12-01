@@ -41,7 +41,7 @@ const Touches = (() => {
     ]},
     {groupe: 'En défense', mouvements: [
       {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers'], effet: 'Fonce sur le porteur : au contact, il arrête son dribble et ne peut plus avancer, il lui reste la passe ou le tir. Par-derrière, tu risques 2 minutes.', stat: 'PHY'},
-      {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
+      {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Pendant leur passe, jette-toi vers le ballon : bras tendu dans la ligne de passe. Il faut récupérer le ballon ; ratée, tu sors de ta position.', stat: 'DÉF'},
       {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
       {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
       {id: 'dissuasion', avec: {a: ['DC', 'PIV']}, nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
