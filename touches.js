@@ -21,7 +21,7 @@ const Touches = (() => {
       {id: 'changer', avec: {n: ['ARG'], a: ['DC']}, nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
     ]},
     {groupe: 'En attaque, au sol', mouvements: [
-      {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
+      {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['qbas', 'opp'], effet: 'Quart de cercle au joystick, du bas vers un côté, puis bascule de l’autre côté : feinte d’un côté, départ de l’autre, le défenseur en face est pris à contre-pied.', stat: 'VIT'},
       {id: 'demi-tour-contact', avec: {a: ['D']}, nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
       {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['Vm', 'R'], effet: 'Arme ton saut (vert tenu) puis annule avec le rouge : le défenseur saute, le gardien réagit, tu gardes le ballon.', stat: 'MEN'},
       {id: 'feinte-passe', avec: {n: ['ARG'], a: ['D']}, nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
@@ -53,10 +53,11 @@ const Touches = (() => {
   const JETONS = {
     h: ['tj fl', FLECHE, 'haut'], b: ['tj fl bas', FLECHE, 'bas'], g: ['tj fl gau', FLECHE, 'gauche'], d: ['tj fl dro', FLECHE, 'droite'],
     demi: ['tj', arc('M4.5 13a7.5 7.5 0 0 1 15 0M19.5 8.4V13h-4.6') + '<small>demi</small>', 'demi-tour du joystick'],
+    qbas: ['tj', arc('M12 19A8 8 0 0 1 4 11M4 15.6V11h4.6') + '<small>bas ➜ côté</small>', 'quart de cercle du bas vers un côté'],
     quart: ['tj', arc('M5 17A9 9 0 0 1 14 8M14 3.4V8H9.4') + '<small>quart</small>', 'quart de tour du joystick'],
     cote: ['tj mot', '<span>◀ ▶</span><small>tenu</small>', 'gauche ou droite maintenu'],
     vers: ['tj mot', '<span>➜</span><small>vers lui</small>', 'vers le porteur ou la passe'],
-    opp: ['tj mot', '<span>↩</span><small>opposé</small>', 'direction opposée'],
+    opp: ['tj mot', '<span>⇄</span><small>autre côté</small>', 'bascule du côté opposé'],
     joy: ['tj mot', '<span>◉</span><small>joystick</small>', 'joystick'],
     air: ['tj mot', '<span>⤴</span><small>en l’air</small>', 'en l’air'],
     tr: ['tj mot', '<span>╱</span><small>trait</small>', 'un trait dessiné au doigt jusqu’au but'],

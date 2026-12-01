@@ -29,7 +29,7 @@ const essais = {
   contrer: e => jouer(e, [{a: true}, 40], [N, 4]),
   changer: e => jouer(e, [{b: true}, 8], [N, 4]),
   // ── en attaque, au sol ──
-  debordement: e => jouer(e, [BAS, 6], [N, 2], [G, 6], [N, 2], [D, 6]),
+  debordement: e => { jouer(e, [BAS, 8]); for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 + .5 * i / 20); jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [G, 6], [D, 12]); },   // quart de cercle du bas vers la gauche, puis à droite
   'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
   'feinte-tir': e => jouer(e, [{a: true}, 20], [{a: true, b: true}, 6], [N, 30]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),

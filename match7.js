@@ -292,7 +292,7 @@ const Match7 = (() => {
     const por = b.porteur === j.i;
     if (por && !j.air) {   // ── en attaque, au sol ──
       I.lob = 0;
-      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, s3 = suite(3, .7), s2 = suite(2, .5);
+      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, s3 = suite(3, .85), s2 = suite(2, .5);   // débordement : quart de cercle du bas vers un côté, puis l'autre côté (bas, gauche, droite ou bas, droite, gauche)
       if (nouveau && (s3 === 'bgd' || s3 === 'bdg')) { debordement(e, j, s3 === 'bgd' ? 1 : -1, adv); vide(); }
       else if (dAdv < 1.8 && tour(.6) >= 150 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.6)) || 1, adv); vide(); }
       else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
@@ -538,7 +538,7 @@ const Match7 = (() => {
       passer: () => [{c: N, t: .5}, {c: G, t: .25}, {c: {mx: -1, b: true}, t: .2}, {c: G, t: .3}],
       contrer: () => [{c: N, t: 14, j: e => { const q = porteur(e); return !!q && (q.air || q.btn); }}, {c: {a: true}, t: .2}, {c: N, t: .5}],
       changer: () => [{c: N, t: .8}, {c: {b: true}, t: .12}, {c: N, t: .4}],
-      debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: B, t: .12}, {c: N, t: .04}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: N, t: .8}],
+      debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: B, t: .1}, tourne(Math.PI, 1.5 * Math.PI, .2), {c: G, t: .06}, {c: Dr, t: .14}, {c: N, t: .8}],   // quart de cercle du bas vers la gauche, puis à droite
       'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
       'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
       'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
