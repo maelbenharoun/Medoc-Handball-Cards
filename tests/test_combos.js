@@ -166,6 +166,23 @@ for (const m of tous) {
   verif('le ballon part à hauteur de hanche (1 m au-dessus des pieds) et n’est pas contré', e.tir !== undefined && Math.abs(y0 - 1) < .15 && !vus(e).some(x => x.startsWith('contre')), [y0, vus(e).slice(-5)]);
   { const e2 = tuto('tir-hanche'); coller(e2, .7); jouer(e2, [HAUT, 30]); coller(e2, .7); jouer(e2, [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 30]); verif('bas + vert au contact n’est plus une combinaison : c’est un saut', !fait(e2, 'tir-hanche')); }
 }
+{ // chabala (Maël, 1er déc. 2026) : le ballon passe juste au-dessus de la tête du gardien et retombe sous la barre ; elle n'est pas toujours arrêtée
+  let n = 0, auDessus = 0, buts = 0, arrets = 0; const hauteurs = [];
+  for (let g = 1; g <= 60; g++) { const e = tuto('chabala', 'att', 'DC', g), K = e.J[13]; jouer(e, [HAUT, 60]); sauter(e); jouer(e, [{tir: {ax: 0, ay: .8, type: 'chabala'}}, 1]);
+    const T = e.tir; if (!T) continue; n++; const lb = T.lb; let yK = null, k = 0;
+    while (k++ < 400 && e.tir && !vus(e).some(x => x === 'but:0' || x === 'arret:1' || x === 'dehors' || x === 'poteau')) { const z0 = lb.z; jouer(e, [N, 1]); if (yK === null && z0 > T.zG && lb.z <= T.zG) yK = lb.y; }
+    if (yK !== null) hauteurs.push(+yK.toFixed(2)); if (yK !== null && yK >= 1.85 && yK <= 2.25) auDessus++;
+    if (vus(e).includes('but:0')) buts++; if (vus(e).includes('arret:1')) arrets++; }
+  verif('le ballon passe juste au-dessus de la tête du gardien (1,85 à 2,25 m)', n >= 55 && auDessus >= n * .7, {n, auDessus, hauteurs: hauteurs.slice(0, 8)});
+  verif('elle marque souvent, et n’est pas toujours arrêtée', buts >= n * .35 && arrets <= n * .65, {n, buts, arrets});
+}
+{ // le tir d'une démo de tuto n'est jamais arrêté ; hors d'un tuto, la marque « démo » ne change rien
+  let arr = 0; for (let g = 1; g <= 30; g++) { const e = tuto('tirer', 'att', 'DC', g); jouer(e, [HAUT, 60]); sauter(e); jouer(e, [{tir: {ax: 0, ay: 0, type: '', demo: true}}, 1], [N, 240]); if (vus(e).includes('arret:1')) arr++; }
+  verif('démo d’un tuto : même un tir en plein centre n’est pas arrêté', arr === 0, arr);
+  const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 3}); let k = 0; while (e.phase !== 'jeu' && k++ < 600) M.pas(e, H, [{}]);
+  const j = e.J[e.ctl[0]]; j.x = 0; j.z = 8.5; for (let q = 0; q < 30; q++) M.pas(e, H, [{a: true}]); for (let q = 0; q < 20; q++) M.pas(e, H, [{}]); M.pas(e, H, [{tir: {ax: 0, ay: 0, type: '', demo: true}}]);
+  verif('en match, « démo » est ignoré', e.demoTir === false && !!e.tir);
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }

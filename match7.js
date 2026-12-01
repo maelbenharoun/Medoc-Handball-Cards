@@ -116,7 +116,13 @@ const Match7 = (() => {
     const lb = {x: L.x + (type === 'desaxe' ? cote * cl(dx, .3, .85) : 0), y: j.y + (type === 'hanche' ? 1 : sol ? 1.9 : 2.1), z: L.z - .25, vx: 0, vy: 0, vz: 0};
     if (type === 'plongeant') { lb.x *= .62; lb.z = Math.max(1.6, lb.z - 1.1); }
     const v = j.p.tir * (.72 + .28 * q) * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
-    if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // en cloche : il retombe sous la barre
+    // Chabala (Maël, 1er déc. 2026 : « il doit passer juste au-dessus de la tête ») : feinte d'un tir fort vers le bas, le gardien se baisse, le
+    // poignet casse et le ballon flotte juste au-dessus de sa tête (1,95 m à sa hauteur), puis retombe sous la barre, dans l'axe du gardien.
+    // Ce n'est pas une grande cloche : on prend le vol le plus court qui passe au-dessus de lui.
+    if (type === 'chabala') { const Kc = e.J[gb(1 - f)], lk = loc(f, Kc), zk = cl(lk.z, .55, 1.3), xk = lk.x + Math.cos(ang) * ray * .4; let T = .45, vy = 0;
+      for (; T <= 1.2; T += .05) { vy = (1.5 - lb.y) / T + .5 * G * T; const tk = T * (lb.z - zk) / lb.z; if (lb.y + vy * tk - .5 * G * tk * tk >= 1.95) break; }
+      lb.vx = (xk - lb.x) / T; lb.vz = -lb.z / T; lb.vy = vy; }
+    else if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // lob : en cloche, il retombe sous la barre
     // roucoulette (demande de Maël, 1er déc. 2026 : « avec le rebond sur le sol le ballon prend un effet et rentre dans le but ») : il part à côté
     // (90 cm au-delà du point visé, du côté opposé au tireur), touche le sol à 1,5 m du but, et l'effet le ramène dans le but
     else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v); lb.cibleX = tx; lb.rest = .22; }   // c'est un tir en bas : il rebondit à peine et rentre au ras du sol (Maël, 1er déc. 2026)
@@ -128,11 +134,13 @@ const Match7 = (() => {
     // le gardien réagit moins vite s'il vient de mordre à une feinte de tir, et sur la vrille d'une roucoulette
     // (0,03 s d'avance : placé plus près du tireur, il a moins de temps ; sans elle, les arrêts de l'ordinateur tombaient de 40 % à 26 % des tirs)
     const dispo = .03 + tf - pg.reac - (reb ? pg.rebond : 0) - (e.t < (K.m.feinte || 0) ? .12 : 0) - (type === 'roucoulette' ? .05 + .09 * pas01 : 0), d = Math.hypot(s.x - kx, (s.y - 1.15) * .9) * (1 - sorti * .1);
-    const besoin = Math.max(0, d - pg.env), peut = pg.vit * Math.max(0, dispo), cadre = Math.abs(s.x) < 1.56 && s.y < 2.08;
-    // lob : imparable par-dessus un gardien sorti, facile pour un gardien resté sur sa ligne ; la chabala (feinte en l'air) le fait plonger avant
-    const p = type === 'chabala' ? cl(.55 - .35 * men01 + .25 * cl((.25 - pg.reac) / .11), .12, .7) : type === 'lob' ? (sorti > .5 ? .12 : .9) : besoin <= 0 ? .93 : dispo <= 0 ? 0 : cl(.5 + (peut - besoin) / .7) * .97;
-    const sauve = !K.absent && cadre && e.r() < p, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
+    const besoin = Math.max(0, d - pg.env), peut = pg.vit * Math.max(0, dispo), cadre = type === 'chabala' || (Math.abs(s.x) < 1.56 && s.y < 2.08);
+    // lob : imparable par-dessus un gardien sorti, facile pour un gardien resté sur sa ligne ; chabala : il mord à la feinte selon le MEN du tireur
+    // et ses propres réflexes (10 à 60 % d'arrêts : il reste debout, ou se relève à temps)
+    const p = type === 'chabala' ? cl(.45 - .35 * men01 + .25 * cl((.25 - pg.reac) / .11), .1, .6) : type === 'lob' ? (sorti > .5 ? .12 : .9) : besoin <= 0 ? .93 : dispo <= 0 ? 0 : cl(.5 + (peut - besoin) / .7) * .97;
+    const sauve = !K.absent && cadre && e.r() < p && !e.demoTir, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
     K.plonge = {x0: kx, x: kx + (s.x - kx) * k, y: 1.15 + (s.y - 1.15) * k, t0: e.t + Math.max(0, tf - Math.max(.12, dispo)), t1: e.t + tf, f, z0: zG};
+    if (type === 'chabala' && !sauve) Object.assign(K.plonge, {x: kx, y: .45, t0: e.t});   // il a mordu à la feinte : il se baisse, le ballon passe au-dessus
     // gardien dirigé par un joueur (mode gardien : il dessine sa parade) : rien n'est décidé d'avance. Ses mains partent tout de suite mais
     // vont à la vitesse de ses stats (VIT et RÉF ; plus lentes s'il a mordu à une feinte, sur un rebond ou une vrille, ou lobé alors qu'il
     // est sorti) ; l'arrêt : ses mains à moins de « rayon » (PHY : envergure) du ballon quand il arrive
@@ -143,7 +151,7 @@ const Match7 = (() => {
       // retour de Maël (1er déc. 2026 : « le gardien ne répond pas assez vite, impossible à arrêter pour un humain ») : ses mains vont bien plus vite
       // (4 à 10 m/s selon VIT et RÉF, au lieu de 1 à 4) : un bon gardien touche la lucarne s'il part dans la première moitié du vol
       vitG: pg.vit * cl(2.2 - 4 * (tf - dispo), .5, 1.7) * (lobe2 ? .3 : 1)};
-    e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
+    e.demoTir = false; e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
     e.ev.push('tir'); if (parfait) e.ev.push('parfait:' + f);
     if (!type) e.ev.push(`geste:tirer:${i}`);
   }
@@ -348,6 +356,7 @@ const Match7 = (() => {
       c.btn = false; I.pend = null;
       if (h.tir) {   // tir dessiné au doigt : le trait donne le point visé et la variante du tir
         const T = h.tir, cc = {ax: cl(+T.ax || 0, -1.2, 1.2), ay: cl(+T.ay || 0, -1, 1), dx: +T.dx || .65}; I.lob = 0;
+        e.demoTir = !!(T.demo && e.tuto);   // la démo d'un tuto montre le geste réussi : le gardien ne l'arrête pas (jamais hors d'un tuto)
         let type = ['roucoulette', 'lob', 'desaxe', 'chabala', 'plongeant', 'hanche'].includes(T.type) ? T.type : '';
         if (type === 'plongeant' && !['AG', 'AD', 'PIV'].includes(j.role)) type = '';
         if (type) { tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); if (type === 'hanche') geste(e, j, 'tir-hanche', .6); } else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }

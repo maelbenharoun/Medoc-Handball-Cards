@@ -1172,7 +1172,7 @@ export async function match7(sc, cfg) {
     if (n >= 3 && long > 60) {
       let iH = 0; G.forEach((g, i) => { if (g.y > G[iH].y) iH = i; });
       if (G[iH].y > 2.35 && gf.y < 2.15 && iH > 0 && iH < n && G[iH].y - G[0].y > .5) {   // une courbe par-dessus la barre qui retombe dans le but : lob
-        res.type = G.slice(0, iH).some(g => g.y < G[0].y - .3) ? 'chabala' : 'lob';   // d'abord vers le bas (la feinte), puis la cloche : chabala
+        res.type = 'lob';
       } else {   // le plus grand changement de direction du trait
         const k = Math.min(3, Math.floor(n / 2)); let iC = -1, aC = 0;
         for (let i = k; i <= n - k; i++) { const ux = Q[i].x - Q[i - k].x, uy = Q[i].y - Q[i - k].y, vx = Q[i + k].x - Q[i].x, vy = Q[i + k].y - Q[i].y;
@@ -1185,6 +1185,9 @@ export async function match7(sc, cfg) {
     }
     // tir désaxé (Maël, 1er déc. 2026) : c'est le point de départ du trait qui le décide : commencé à côté du tireur (40 cm ou plus), le ballon
     // part de là, à côté du contre
+    // chabala (Maël, 1er déc. 2026 : « trop compliquée à faire ») : le trait finit juste au-dessus de la tête du gardien (à 50 cm près, de 1,7 à 2,6 m
+    // de haut, là où il se tient) : tir doux qui flotte au-dessus de lui
+    if (!res.type) { const Kg = e.J[13], kp = S.surZ(fin.x, fin.y, Kg.z); if (kp && Math.abs(kp.x - Kg.x) < .5 && kp.y > 1.7 && kp.y < 2.6) res.type = 'chabala'; }
     // tir à la hanche (« pareil pour le costal ») : le trait commence bas, à hauteur de hanche (moins de 1,25 m au-dessus de ses pieds) : le ballon part de là, sous les bras du contre
     if (!res.type && povCam) { const dep = S.surZ(P[0].x, P[0].y, povCam.tz), off = dep ? dep.x - povCam.tx : 0, haut = dep ? dep.y - e.J[e.ctl[0]].y : 9;
       if (haut < 1.25) res.type = 'hanche'; else if (Math.abs(off) >= .4) { res.type = 'desaxe'; res.cote = Math.sign(off); res.dx = Math.min(.85, Math.abs(off)); } }
@@ -1396,7 +1399,7 @@ export async function match7(sc, cfg) {
     const bez = (a, c, b, n = 14) => Array.from({length: n}, (_, i) => { const u = (i + 1) / n, v = 1 - u; return {x: v * v * a.x + 2 * u * v * c.x + u * u * b.x, y: v * v * a.y + 2 * u * v * c.y + u * u * b.y}; });
     const cible = S.ecran(1.05, 1.55, 0), haut = S.ecran(.3, 4.3, 0), dedans = S.ecran(.3, 1.5, 0);
     if (type === 'lob') return [P0, ...bez(P0, haut, dedans)];
-    if (type === 'chabala') { const b2 = {x: P0.x, y: P0.y + 70}; return [P0, ...seg(P0, b2, 4), ...bez(b2, haut, dedans)]; }
+    if (type === 'chabala') { const Kg = e.J[13]; return [P0, ...seg(P0, S.ecran(Kg.x, 2.1, Kg.z), 10)]; }   // un trait droit jusqu'au-dessus de la tête du gardien
     if (type === 'roucoulette') { const sol = S.ecran(e.J[e.ctl[0]].x * .35, 0, 2.4), fin = S.ecran(.9, .8, 0); return [P0, ...seg(P0, sol), ...seg(sol, fin)]; }
     if (type === 'desaxe') { const b2 = S.ecran(tj.x + .75, tj.y + 1.9, tj.z); return [b2, ...seg(b2, cible, 10)]; }   // le trait commence à côté du tireur
     if (type === 'hanche') { const b2 = S.ecran(tj.x + .3, tj.y + .95, tj.z); return [b2, ...seg(b2, S.ecran(.9, .7, 0), 10)]; }   // il commence bas, à sa hanche
@@ -1427,7 +1430,7 @@ export async function match7(sc, cfg) {
         const u = presse ? 1 : cl((T.t - .3) / T.dur), fait = u * T.long; let n = 1; while (n < T.pts.length && T.cum[n] <= fait) n++;
         const A = T.pts[n - 1], B = T.pts[Math.min(n, T.pts.length - 1)], k = n < T.pts.length ? (fait - T.cum[n - 1]) / Math.max(1e-6, T.cum[n] - T.cum[n - 1]) : 0, bout = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
         poly.setAttribute('points', [...T.pts.slice(0, n), bout].map(q => `${q.x},${q.y}`).join(' ')); doigtA(bout);
-        if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
+        if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } res.demo = true; if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
     } else { d.t += dt; c = typeof st.c === 'function' ? st.c(e, j, cl(d.t / st.t)) : st.c; if (d.t >= st.t || st.j?.(e, j)) { d.i++; d.t = 0; } }
     const n = Math.hypot(c.mx || 0, c.mz || 0), on = n > .1;
     joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * .26}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
