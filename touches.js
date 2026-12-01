@@ -41,12 +41,12 @@ const Touches = (() => {
       {id: 'kung-fu', avec: {n: ['PIV'], a: ['GB']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['air', 'R', 'tr'], effet: 'Passe en suspension vers un partenaire qui saute tout seul dans la zone, puis dessine son tir avant qu’il retombe : c’est son tir qui fait le kung-fu.', stat: 'PAS'},
     ]},
     {groupe: 'En défense', mouvements: [
-      {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers'], effet: 'Fonce sur le porteur : au contact, il arrête son dribble et ne peut plus avancer, il lui reste la passe ou le tir. Par-derrière, tu risques 2 minutes.', stat: 'PHY'},
+      {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers'], effet: 'Fonce sur le porteur : au contact, il arrête son dribble et ne peut plus avancer. Il a 3 secondes pour passer ou tirer, sinon le ballon est rendu. Par-derrière, tu risques 2 minutes.', stat: 'PHY'},
       {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Pendant leur passe, jette-toi vers le ballon : bras tendu dans la ligne de passe. Il faut récupérer le ballon ; ratée, tu sors de ta position.', stat: 'DÉF'},
       {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un joueur qui dribble : main sur le ballon pendant le rebond, tu le récupères. Trop loin, ton joueur reste sur place un instant ; s’il ne dribble pas, c’est une faute.', stat: 'DÉF'},
       {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
-      {id: 'dissuasion', avec: {a: ['DC', 'PIV']}, nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
-      {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : dessine ta parade, des mains de ton gardien jusqu’au ballon. Ses mains suivent ton doigt à la vitesse de ses stats.', stat: 'RÉF'},
+      {id: 'dissuasion', avec: {a: ['DC', 'ARG']}, nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Rouge tenu : ton défenseur monte sur l’attaquant sans ballon le plus proche et se met entre lui et le porteur. Tant qu’il le tient, on ne lui passe plus le ballon.', stat: 'DÉF'},
+      {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : dessine ta parade, de ton gardien jusqu’au ballon. Sa parade (main, bras ou jambe) suit ton doigt à la vitesse de ses stats.', stat: 'RÉF'},
     ]},
   ];
   const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);
@@ -69,7 +69,7 @@ const Touches = (() => {
     depbas: ['tj mot', '<span>╱•</span><small>départ en bas</small>', 'un trait qui commence à la hanche du joueur'],
     crochet: ['tj mot', '<span>•╱</span><small>départ à côté</small>', 'un trait qui commence à côté du joueur'],
     tete: ['tj mot', '<span>╱◠</span><small>au-dessus de sa tête</small>', 'un trait qui finit juste au-dessus de la tête du gardien'],
-    parade: ['tj mot', '<span>✋╱</span><small>mains ➜ ballon</small>', 'un trait dessiné des mains du gardien jusqu’au ballon'],
+    parade: ['tj mot', '<span>✋╱</span><small>gardien ➜ ballon</small>', 'un trait dessiné du gardien jusqu’au ballon'],
     V: ['tb vert', 'V', 'bouton vert'], R: ['tb rouge', 'R', 'bouton rouge'],
     Vm: ['tb vert', 'V<small>tenu</small>', 'bouton vert maintenu'], Rm: ['tb rouge', 'R<small>tenu</small>', 'bouton rouge maintenu'],
   };

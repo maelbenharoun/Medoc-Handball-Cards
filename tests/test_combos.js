@@ -53,7 +53,7 @@ const essais = {
     if (v) { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; jouer(e, [{mx: dx / n, mz: dz / n, a: true}, 14], [N, 80]); } else { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); jouer(e, [n < .25 ? N : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}, 1]); } } },
   'vol-ballon': e => { for (let k = 0; k < 40 && !fait(e, 'vol-ballon'); k++) { let n = 0; while (n++ < 1200 && !(e.b.porteur === 9 && !e.J[9].air && !e.J[9].stoppe && Math.hypot(e.J[9].vx, e.J[9].vz) > 1)) jouer(e, [N, 1]); const p = e.J[9], j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 80]); } },   // à côté du dribbleur : bas + rouge
   'contre-un-bras': e => jouer(e, [{mx: 1, a: true}, 40], [N, 4]),
-  dissuasion: e => jouer(e, [{b: true}, 50], [N, 4]),
+  dissuasion: e => { for (let k = 0; k < 720 && !fait(e, 'dissuasion'); k++) jouer(e, [{b: true}, 1]); jouer(e, [N, 4]); },   // rouge tenu : il monte sur l'attaquant sans ballon
   // le gardien : mes mains vont là où le ballon arrive, jusqu'à ce qu'un tir soit arrêté
   arreter: e => { let k = 0; while (k++ < 120 * 90 && !ok(e)) { const T = e.tir && e.tir.f === 1 && !e.tir.fini ? e.tir : null; M.pas(e, H, [{gardien: true, main: T ? {x: -T.arr.x, y: T.arr.y} : null}]); vus(e); } },
 };
@@ -72,7 +72,7 @@ for (const m of tous) {
 { // stopper le porteur (Maël, 1er déc. 2026) : lui foncer dessus suffit ; il arrête son dribble et ne peut plus avancer
   const fonce = (e, n = 720) => { for (let k = 0; k < n && !fait(e, 'stopper'); k++) { const p = e.J[e.b.porteur] || e.b, j = moi(e), d = Math.hypot(p.x - j.x, p.z - j.z) || 1; jouer(e, [{mx: (p.x - j.x) / d, mz: (p.z - j.z) / d}, 1]); } };
   { const e = tuto('stopper', 'def'); fonce(e); const p = e.J[9];
-    verif('foncer sur le porteur, sans aucun bouton : il est stoppé', fait(e, 'stopper') && p.stoppe === true && ok(e), vus(e).filter(x => x.startsWith('geste')).slice(-3));
+    verif('foncer sur le porteur, sans aucun bouton : il est stoppé', fait(e, 'stopper') && !!p.stoppe && ok(e), vus(e).filter(x => x.startsWith('geste')).slice(-3));
     const z0 = p.z, x0 = p.x; let max = 0; for (let k = 0; k < 180 && e.b.porteur === 9 && !p.air && !vus(e).some(x => x.startsWith('coup-franc')); k++) { jouer(e, [G, 1]); if (!vus(e).some(x => x.startsWith('coup-franc'))) max = Math.max(max, Math.hypot(p.x - x0, p.z - z0)); }
     verif('dribble arrêté : il n’avance plus (je m’écarte : il reste sur place)', max < .4, max); }
   { const e = tuto('stopper', 'def'), p = e.J[9]; p.x = 0; p.z = 31.5; p.stoppe = true; moi(e).x = 6; jouer(e, [N, 240]);
@@ -255,6 +255,21 @@ for (const m of tous) {
     verif('un trait qui finit dans la zone : il s’arrête au bord de la zone, sans y entrer', vus(e).includes('course:5') && zmin > 6.2 && zmin < 7.2, zmin); }
   { const e = tuto('course'), a = e.J[5], x0 = a.x, z0 = a.z; jouer(e, [{course: {i: 5, pts: [{x: x0 + 3.5, z: z0 + 2}]}}, 1], [N, 40], [{mx: .6, mz: -.8, b: true}, 30], [N, 200]);
     verif('passe dans la course : il reçoit le ballon et la course s’arrête', e.b.porteur === 5 && !a.m.course, [e.b.porteur, vus(e).filter(x => !x.startsWith('geste')).slice(-4)]); }
+}
+{ // comme en vrai (Maël, 1er déc. 2026) : 3 secondes après un dribble arrêté ; dissuasion = monter sur un attaquant sans ballon
+  { const e = tuto('stopper', 'def'), p = e.J[9]; p.x = 0; p.z = 22; p.vx = p.vz = 0; p.stoppe = e.t + 3; const j0 = moi(e); j0.x = 6; j0.z = 36; let rendu = -1; const t0 = e.t;   // loin du but : ni tir, ni partenaire
+    for (let k = 0; k < 600 && rendu < 0; k++) { jouer(e, [N, 1]); if (vus(e).includes('trois-secondes:1')) rendu = e.t - t0; }
+    verif('dribble arrêté, ni passe ni tir : ballon rendu au bout de 3 secondes', rendu > 2.9 && rendu < 3.3, [rendu, vus(e).slice(-4)]); }
+  { const e = tuto('dissuasion', 'def'), j = moi(e);
+    jouer(e, [{b: true}, 20]); verif('rouge tenu un instant, encore loin : pas encore de dissuasion', !fait(e, 'dissuasion') && !ok(e));
+    for (let k = 0; k < 900 && !fait(e, 'dissuasion'); k++) jouer(e, [{b: true}, 1]);
+    const A = e.J[j.m.dissu?.a ?? 8], P = e.J[e.b.porteur] || e.b, entre = Math.hypot(j.x - P.x, j.z - P.z) < Math.hypot(A.x - P.x, A.z - P.z) + .3;
+    verif('rouge tenu : mon défenseur monte sur l’attaquant sans ballon, entre lui et le porteur ; tuto validé', fait(e, 'dissuasion') && ok(e) && A.i !== e.b.porteur && Math.hypot(j.x - A.x, j.z - A.z) < 1.7 && entre, [A.i, e.b.porteur, Math.hypot(j.x - A.x, j.z - A.z), entre]); }
+  { let avec = 0, sans = 0;
+    for (let g = 1; g <= 12; g++) { for (const tenir of [true, false]) { const e = M.creer({equipes: [eq(80), eq(70)], duree: 90, graine: g, tuto: {geste: 'aucun', cote: 'def', role: 'DC', avec: {a: ['DC', 'ARG']}}}); let n = 0;
+      for (let k = 0; k < 120 * 12; k++) { M.pas(e, H, [tenir ? {b: true} : {}]); for (const x of e.ev.splice(0)) if (x === 'passe') n++; }
+      if (tenir) avec += n; else sans += n; } }
+    verif('tant que je tiens l’arrière sans ballon, l’ordinateur ne lui passe presque plus le ballon', avec <= sans * .4 && sans >= 6, {avec, sans}); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
