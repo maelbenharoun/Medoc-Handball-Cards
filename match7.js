@@ -94,7 +94,15 @@ const Match7 = (() => {
     const pts = [{x: j.x, z: j.z}, ...(chemin || [])]; let d = 0; for (let i = 1; i < pts.length; i++) d += dist(pts[i - 1], pts[i]);
     const fin = pts[pts.length - 1]; if (chemin) { c.m.appel = {x: fin.x, z: fin.z, t: e.t + 2.5}; d += Math.min(3, dist(fin, c)) * .5; } else d = dist(j, c);
     b.porteur = -1; b.vol = {type: 'passe', de, a, x0: j.x, y0: j.y + 1.7, z0: j.z, t0: e.t, T: Math.max(o.kungfu ? .5 : .2, d / v), vus: {}, pts: chemin ? pts : null, sansInter: !!o.dos, rebond: !!o.rebond, haut: o.longue ? 1.9 : o.kungfu ? 1.4 : 0};
-    if (o.kungfu) c.m.kungfu = e.t + b.vol.T;
+    if (o.kungfu) { c.m.kungfu = e.t + b.vol.T;
+      // Le gardien face au kung-fu (Maël, 1er déc. 2026 : « s'il fait une parade sur le premier saut il doit être en retard sur le deuxième tir, sinon
+      // il est bien placé ») : il croit au tir du premier joueur selon la qualité de passe de celui-ci contre son propre placement (20 à 85 %).
+      // S'il y croit, il part en parade du côté du premier tireur : hors de position, et 0,22 s de retard sur le tir du partenaire. Sinon il
+      // se replace normalement entre le nouveau porteur et le centre du but. (Un gardien dirigé par un joueur décide lui-même.)
+      const K = e.J[gb(1 - j.eq)], f = j.eq;
+      if (!K.absent && !e.gardienH?.[1 - f] && !K.plonge && e.r() < cl(.5 + .5 * (cl((.4 - j.p.disp) / .3) - cl((K.p.place - .1) / .12)), .2, .85)) {
+        const kx = loc(f, K).x, cote = Math.sign(loc(f, j).x - kx) || (e.r() < .5 ? -1 : 1);
+        K.plonge = {x0: kx, x: cl(kx + cote * .9, -1.4, 1.4), y: 1.45, t0: e.t, t1: e.t + .28, f, z0: cl(loc(f, K).z, .55, 1.3), faux: true}; K.m.parti = e.t + b.vol.T + 1; e.ev.push('gardien-parti:' + (1 - f)); } }
     e.ev.push('passe'); e.serie++;
   }
   const qualite = j => { if (!j.air) return 0; const d = Math.abs(j.tAir - j.tApex); return d <= j.p.fen ? 1 : cl(1 - (d - j.p.fen) / Math.max(.1, j.tApex) * .85, .3, 1); };
@@ -137,7 +145,7 @@ const Match7 = (() => {
     const K = e.J[gb(1 - f)], pg = K.p, kx = loc(f, K).x, sorti = K.m.sorti || 0, pas01 = cl((.4 - j.p.disp) / .3), men01 = cl((j.p.fen - .05) / .09);
     // le gardien réagit moins vite s'il vient de mordre à une feinte de tir, et sur la vrille d'une roucoulette
     // (0,03 s d'avance : placé plus près du tireur, il a moins de temps ; sans elle, les arrêts de l'ordinateur tombaient de 40 % à 26 % des tirs)
-    const dispo = .03 + tf - pg.reac - (reb ? pg.rebond : 0) - (e.t < (K.m.feinte || 0) ? .12 : 0) - (type === 'roucoulette' ? .05 + .09 * pas01 : 0), d = Math.hypot(s.x - kx, (s.y - 1.15) * .9) * (1 - sorti * .1);
+    const dispo = .03 + tf - pg.reac - (reb ? pg.rebond : 0) - (e.t < (K.m.feinte || 0) ? .12 : 0) - (e.t < (K.m.parti || 0) ? .22 : 0) - (type === 'roucoulette' ? .05 + .09 * pas01 : 0), d = Math.hypot(s.x - kx, (s.y - 1.15) * .9) * (1 - sorti * .1);
     const besoin = Math.max(0, d - pg.env), peut = pg.vit * Math.max(0, dispo), cadre = type === 'chabala' || (Math.abs(s.x) < 1.56 && s.y < 2.08);
     // lob : imparable par-dessus un gardien sorti, facile pour un gardien resté sur sa ligne ; chabala : il mord à la feinte selon le MEN du tireur
     // et ses propres réflexes (10 à 60 % d'arrêts : il reste debout, ou se relève à temps)

@@ -193,6 +193,17 @@ for (const m of tous) {
   verif('il tire avant de retomber : kung-fu, tuto validé', fait(e, 'kung-fu') && ok(e));
   { const e2 = tuto('kung-fu', 'att', 'ARG'); sauter(e2); jouer(e2, [{mx: -1, b: true}, 3], [N, 300]); verif('il retombe sans tirer : pas de kung-fu', !fait(e2, 'kung-fu') && !ok(e2)); }
 }
+{ // kung-fu et gardien (Maël, 1er déc. 2026) : parti en parade sur le premier saut, il est en retard sur le tir du partenaire ; sinon il est bien placé
+  const serie = (passeur, gardien) => { let parti = 0, n = 0, butsP = 0, nP = 0, butsR = 0, nR = 0;
+    for (let g = 1; g <= 80; g++) { const e = M.creer({equipes: [{...eq(80), joueurs: M.ROLES.map(role => ({role, nom: role, s: {...st(80), pas: passeur}}))}, {...eq(80), gb: {nom: 'G', s: {...st(80), pla: gardien}}}], duree: 90, graine: g, tuto: {geste: 'kung-fu', cote: 'att', role: 'ARG', avec: T.par('kung-fu').avec}});
+      sauter(e); jouer(e, [{mx: -1, b: true}, 3]); const p = vus(e).some(x => x.startsWith('gardien-parti')); let k = 0; while (k++ < 360 && !(e.b.porteur === 5 && e.J[5].air)) jouer(e, [N, 1]);
+      if (e.b.porteur !== 5) continue; n++; if (p) parti++; jouer(e, [{tir: {ax: .75, ay: .5, type: ''}}, 1], [N, 200]); const but = vus(e).includes('but:0'); if (p) { nP++; if (but) butsP++; } else { nR++; if (but) butsR++; } }
+    return {n, parti, tauxParti: nP ? butsP / nP : 0, tauxReste: nR ? butsR / nR : 0, nP, nR}; };
+  const a1 = serie(92, 50), a2 = serie(50, 92);
+  verif('bon passeur contre gardien mal placé : il part souvent sur le premier saut ; l’inverse : rarement', a1.parti > a1.n * .6 && a2.parti < a2.n * .4, [a1, a2]);
+  const tous2 = {nP: a1.nP + a2.nP, nR: a1.nR + a2.nR, bP: a1.tauxParti * a1.nP + a2.tauxParti * a2.nP, bR: a1.tauxReste * a1.nR + a2.tauxReste * a2.nR};
+  verif('parti en parade, il encaisse nettement plus souvent que resté en place', tous2.bP / tous2.nP > tous2.bR / tous2.nR + .15, [tous2.bP / tous2.nP, tous2.bR / tous2.nR]);
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }
