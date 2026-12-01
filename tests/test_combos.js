@@ -16,9 +16,9 @@ const N = {}, HAUT = {mz: -1}, BAS = {mz: 1}, G = {mx: -1}, D = {mx: 1};
 const coller = (e, d = 1.2) => { const j = moi(e), o = e.J.filter(x => x.eq === 1 && !x.gb && !x.absent).sort((x, y) => Math.hypot(x.x - j.x, x.z - j.z) - Math.hypot(y.x - j.x, y.z - j.z))[0] || e.J[9]; o.x = j.x; o.z = j.z - d; o.m.tx = o.x; o.m.tz = o.z; };   // un défenseur juste devant moi
 const sauter = e => jouer(e, [{a: true}, 40], [N, 2]);
 
-// la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 27
+// la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 26
 const tous = T.LISTE.flatMap(g => g.mouvements);
-verif('touches.js : 27 gestes, chacun avec son identifiant et sa situation de tuto', tous.length === 27 && tous.every(m => m.id && m.tuto && m.pieces > 0) && new Set(tous.map(m => m.id)).size === 27, tous.filter(m => !m.id || !m.tuto).map(m => m.nom));
+verif('touches.js : 26 gestes, chacun avec son identifiant et sa situation de tuto', tous.length === 26 && tous.every(m => m.id && m.tuto && m.pieces > 0) && new Set(tous.map(m => m.id)).size === 26, tous.filter(m => !m.id || !m.tuto).map(m => m.nom));
 
 const essais = {
   // ── les bases ──
@@ -31,7 +31,7 @@ const essais = {
   // ── en attaque, au sol ──
   debordement: e => jouer(e, [BAS, 6], [N, 2], [G, 6], [N, 2], [D, 6]),
   'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
-  'feinte-tir': e => jouer(e, [BAS, 6], [{mz: 1, a: true}, 4], [N, 4]),
+  'feinte-tir': e => jouer(e, [{a: true}, 20], [{a: true, b: true}, 6], [N, 30]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
   'tir-appui': e => jouer(e, [HAUT, 6], [N, 3], [HAUT, 6], [{mz: -1, a: true}, 4], [N, 60]),
   'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },
@@ -40,12 +40,11 @@ const essais = {
   croise: e => jouer(e, [G, 6], [N, 2], [D, 6], [{mx: 1, b: true}, 4], [N, 4]),
   'passe-longue': e => jouer(e, [{b: true}, 60], [N, 4]),
   // ── en l'air ──
-  roucoulette: e => { jouer(e, [{a: true}, 30]); for (let i = 0; i <= 30; i++) { const a = 2 * Math.PI * i / 30; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a), a: i < 12}, 1]); } jouer(e, [{mx: .3, mz: -.3, a: true}, 3], [N, 4]); },
-  lob: e => { sauter(e); jouer(e, [{mz: 1, a: true}, 3], [BAS, 40]); },
-  'tir-desaxe': e => { sauter(e); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
-  chabala: e => { sauter(e); jouer(e, [{mz: 1, a: true}, 4], [BAS, 6], [{mz: 1, a: true}, 4], [N, 4]); },
+  roucoulette: e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: -1, type: 'roucoulette'}}, 1], [N, 4]); },
+  lob: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'lob'}}, 1], [N, 40]); },
+  'tir-desaxe': e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: .5, type: 'desaxe', cote: 1}}, 1], [N, 4]); },
+  chabala: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'chabala'}}, 1], [N, 4]); },
   'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3], [N, 4]); },
-  'tir-plongeant': e => { sauter(e); jouer(e, [{mz: -1, a: true}, 3], [N, 4]); },
   // ── en défense (l'adversaire a le ballon) ──
   stopper: e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.4; jouer(e, [HAUT, 5], [N, 2], [HAUT, 5], [{mz: -1, b: true}, 3], [N, 4]); },
   interception: e => { let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 2400) jouer(e, [N, 1]); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
@@ -90,6 +89,13 @@ for (const m of tous) {
   verif('chaque geste a sa démo, qui valide le tuto à 60 images par seconde', rates.length === 0, rates);
   const lents = []; for (const m of tous) { let n = 0; for (let g = 1; g <= 6; g++) if (rejouer(m, g, 1 / 30)) n++; if (n < 5) lents.push(`${m.id} ${n}/6`); }
   verif('et aussi à 30 images par seconde (téléphone lent)', lents.length === 0, lents);
+}
+{ // audit du 1er déc. 2026 (Maël : « des tutos obsolètes et des combos qui se répètent ») : deux gestes n'ont jamais les mêmes touches dans la même situation
+  const cle = m => (m.tuto === 'def' ? 'def' : 'att') + ' ' + m.seq.join(' '), vues = {}, doubles = [];
+  for (const m of tous) { const k = cle(m); if (vues[k]) doubles.push(`${vues[k]} = ${m.id} (${k})`); vues[k] = m.id; }
+  verif('aucune séquence en double', doubles.length === 0, doubles);
+  { const e = tuto('feinte-tir'); essais['feinte-tir'](e); verif('feinte de tir (vert tenu puis rouge) : le joueur ne saute pas et garde le ballon', !moi(e).air && e.b.porteur === moi(e).i && fait(e, 'feinte-tir'), vus(e).slice(-6)); }
+  { const e = tuto('tirer'); sauter(e); jouer(e, [{mz: 1, a: true}, 3], [N, 30]); verif('en l’air, plus de combo au joystick : bas + vert donne un tir normal, pas un lob', (e.tir?.type ?? '') === '' && !fait(e, 'lob'), [e.tir?.type, vus(e).slice(-5)]); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

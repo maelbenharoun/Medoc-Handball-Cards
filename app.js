@@ -1277,7 +1277,7 @@ function vueJouer() {
     <a class="porte championnat" href="#championnat"><span class="porte-ic" aria-hidden="true">🏆</span><b>Championnat VS Ordi</b>
       <small>${e.matchDirect ? '<em class="md-porte">Match en cours : reprends-le</em> · ' : ''}${pc ? `${esc(pc.type === 'legendes' ? pc.nom : pc.groupe + ' · ' + pc.nom)} · ` : ''}${e.matchMax ? `${matchsDispo(e)}/${e.matchMax} match${matchsDispo(e) > 1 ? 's' : ''} en réserve (${rechargeMatch()})` : `${matchsDispo(e)} match${matchsDispo(e) > 1 ? 's' : ''} aujourd’hui`} · de la Promotion aux Légendes</small></a>
     <a class="porte pieces" href="#pieces"><span class="porte-ic" aria-hidden="true"><i class="coin"></i></span><b>Tutos et mini-jeux <em class="nouveau">Nouveau</em></b>
-      <small>${(S().tutos || []).length} tuto${(S().tutos || []).length > 1 ? 's' : ''} sur 27 : apprends les gestes du match, des pièces à chaque tuto · ${essais} essai${essais > 1 ? 's' : ''} de mini-jeux aujourd’hui</small></a>
+      <small>${(S().tutos || []).length} tuto${(S().tutos || []).length > 1 ? 's' : ''} sur ${Touches.TOUS.length} : apprends les gestes du match, des pièces à chaque tuto · ${essais} essai${essais > 1 ? 's' : ''} de mini-jeux aujourd’hui</small></a>
     <a class="porte duel" href="#duel"><span class="porte-ic" aria-hidden="true">🤾</span><b>Duel 1 contre 1 <em class="nouveau">Nouveau</em></b>
       <small>Tu diriges ton joueur : cours, saute, tire, défends · ses 6 stats font la différence</small></a>
     <a class="porte defis" href="#defis"><span class="porte-ic" aria-hidden="true">🧩</span><b>Défis</b>
@@ -1417,7 +1417,7 @@ function vuePieces() {
   // tuto rempli donnant des pièces ») ; les 4 mini-jeux du jour restent dessous (une quête de la semaine et les pièces du jour en dépendent)
   const faits = e.tutos || [], T = typeof Touches !== 'undefined' ? Touches : null, gagne = T ? T.TOUS.filter(g => faits.includes(g.id)).reduce((a, g) => a + g.pieces, 0) : 0;
   const tutos = T ? `<h1>Tutos du match</h1>
-    <p class="sub">Un joystick et deux boutons : apprends les 27 gestes du match. Chaque tuto réussi donne des pièces, une seule fois. 🪙</p>
+    <p class="sub">Un joystick et deux boutons : apprends les ${Touches.TOUS.length} gestes du match. Chaque tuto réussi donne des pièces, une seule fois. 🪙</p>
     <p class="pieces-tete t-bilan"><b>${faits.length}</b> tuto${faits.length > 1 ? 's' : ''} sur ${T.TOUS.length} · ${gagne} pièces gagnées</p>
     <div class="tutos">${T.html(faits)}</div>` : '';
   return `${retour('jouer', 'Jouer')}${tutos}<h1>${T ? 'Mini-jeux du jour' : 'Gagner des pièces'}</h1>
@@ -4836,7 +4836,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=123').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=124').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

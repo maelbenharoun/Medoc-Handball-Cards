@@ -4129,12 +4129,12 @@ end $$;
 -- Tutos du match (demande de Maël, 30 nov. 2026 : « un tuto pour chaque geste (à la Street Fighter), chaque tuto rempli donnant des
 -- pièces ») : 27 gestes, ceux de touches.js (identifiant → 'base' ou 'combo' : garder les deux listes identiques, tests/test_tutos.js les
 -- compare). Le tuto se joue dans la page (match 7 contre 7 d'entraînement, sans serveur) : le serveur ne peut pas vérifier le geste, il ne
--- donne donc qu'une petite récompense, une seule fois par geste (tuto_pieces : 20 pour une base, 50 pour un combo ; 1 170 pièces en tout).
+-- donne donc qu'une petite récompense, une seule fois par geste (tuto_pieces : 20 pour une base, 50 pour un combo ; 26 gestes, 1 120 pièces en tout ; le tir en plongeant n'est plus un tuto : c'est le tir dessiné d'un ailier ou d'un pivot).
 create or replace function tuto_gestes() returns jsonb language sql immutable as $$
   select '{"courir": "base", "sauter": "base", "tirer": "base", "passer": "base", "contrer": "base", "changer": "base",
     "debordement": "combo", "demi-tour-contact": "combo", "feinte-tir": "combo", "feinte-passe": "combo", "tir-appui": "combo", "tir-hanche": "combo",
     "passe-dos": "combo", "passe-pivot": "combo", "croise": "combo", "passe-longue": "combo",
-    "roucoulette": "combo", "lob": "combo", "tir-desaxe": "combo", "chabala": "combo", "kung-fu": "combo", "tir-plongeant": "combo",
+    "roucoulette": "combo", "lob": "combo", "tir-desaxe": "combo", "chabala": "combo", "kung-fu": "combo",
     "stopper": "combo", "interception": "combo", "vol-ballon": "combo", "contre-un-bras": "combo", "dissuasion": "combo"}'::jsonb
 $$;
 create or replace function tuto_valider(p_geste text) returns jsonb language plpgsql security definer set search_path = public as $$

@@ -297,8 +297,8 @@ const Match7 = (() => {
       else if (dAdv < 1.8 && tour(.6) >= 150 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.6)) || 1, adv); vide(); }
       else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
-      else if (aBas && dir === 'b') { feinteTir(e, j); vide(); I.aT = t + 9; c.btn = false; }   // bas + vert sans défenseur au contact : feinte de tir
-      if (bBas && b.porteur === j.i) {
+      if (bBas && h.a && j.btn) { feinteTir(e, j); vide(); j.btn = false; j.ch = 0; I.aT = t + 9; c.btn = false; }   // feinte de tir : il arme son saut (vert tenu), le rouge l'annule
+      else if (bBas && b.porteur === j.i) {
         const q = tour(.3);
         if (q >= 70 && q < 200 && n > .5) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {dos: true}); geste(e, j, 'passe-dos', .5); } vide(); }
         else if (s2 === 'bh' && j.role !== 'PIV' && !(e.J[eq * 7 + 5].exclu > e.t)) { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
@@ -318,15 +318,8 @@ const Match7 = (() => {
         if (type === 'plongeant' && !['AG', 'AD', 'PIV'].includes(j.role)) type = '';
         if (type) tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
       }
-      else if (I.lob && t >= I.lob) { I.lob = 0; tirSpecial(e, j, 'lob', c); }
-      else if (aBas) {
-        if (I.lob) { I.lob = 0; tirSpecial(e, j, 'chabala', c); }
-        else if (lz > .8 && Math.abs(lx) < .5) I.lob = t + .22;   // bas + vert : le lob part 0,2 s plus tard (un 2e appui avant = chabala)
-        else if (tour(1.2) >= 270) tirSpecial(e, j, 'roucoulette', c);
-        else if (Math.abs(lx) > .85 && Math.abs(lz) < .5) tirSpecial(e, j, 'desaxe', c, Math.sign(lx));
-        else if (lz < -.85 && Math.abs(lx) < .5 && ['AG', 'AD', 'PIV'].includes(j.role)) tirSpecial(e, j, 'plongeant', c);
-        else c.tirer = true;
-      } else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu', .6); } }
+      else if (aBas) c.tirer = true;   // sans dessin (clavier) : un tir droit, visé au joystick ; les variantes ne se font plus qu'au trait
+      else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu', .6); } }
     } else if (e.poss !== eq && !j.air) {   // ── en défense ──
       const P = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null, dP = P ? dist(P, j) : 99;
       j.m.dissu = false; I.pend = null; I.lob = 0;
@@ -547,7 +540,7 @@ const Match7 = (() => {
       changer: () => [{c: N, t: .8}, {c: {b: true}, t: .12}, {c: N, t: .4}],
       debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: B, t: .12}, {c: N, t: .04}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: N, t: .8}],
       'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
-      'feinte-tir': () => [{c: N, t: .5}, {c: B, t: .15}, {c: {mz: 1, a: true}, t: .12}, {c: N, t: .8}],
+      'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
       'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
       'tir-appui': () => [{c: N, t: .5}, {c: H, t: .12}, {c: N, t: .06}, {c: H, t: .12}, {c: {mz: -1, a: true}, t: .1}, {c: N, t: 1}],
       'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
@@ -555,7 +548,7 @@ const Match7 = (() => {
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
       croise: () => [{c: N, t: .5}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: 1}],
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .5}, {c: N, t: .8}],
-      roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'), 'tir-plongeant': () => tir('tir'),
+      roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
     stopper: () => { const face = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z + 1.7 - j.z, n = Math.hypot(dx, dz); return n < .15 ? {} : {mx: dx / Math.max(n, .5), mz: dz / Math.max(n, .5)}; };

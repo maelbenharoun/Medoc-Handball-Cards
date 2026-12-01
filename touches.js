@@ -15,7 +15,7 @@ const Touches = (() => {
     {groupe: 'Les bases', mouvements: [
       {id: 'courir', avec: {}, nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur le plus proche en défense.'},
       {id: 'sauter', avec: {}, nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['V'], effet: 'Un appui suffit. Maintiens pour charger : plus tu charges, plus tu montes.', stat: 'PHY'},
-      {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait.', stat: 'TIR'},
+      {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait. Un ailier ou un pivot tire en plongeant vers la zone, avec plus d’angle.', stat: 'TIR'},
       {id: 'passer', avec: {n: ['ARG']}, nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Vers le coéquipier dans la direction du joystick (anneau blanc).', stat: 'PAS'},
       {id: 'contrer', avec: {n: ['GB'], a: ['DC']}, nom: 'Contrer', tuto: 'def', role: 'DC', pieces: 20, seq: ['V'], effet: 'En défense : saute bras levés devant le tireur.', stat: 'DÉF'},
       {id: 'changer', avec: {n: ['ARG'], a: ['DC']}, nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
@@ -23,7 +23,7 @@ const Touches = (() => {
     {groupe: 'En attaque, au sol', mouvements: [
       {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
       {id: 'demi-tour-contact', avec: {a: ['D']}, nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
-      {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Sans défenseur au contact : le défenseur et le gardien réagissent, tu gardes le ballon.', stat: 'MEN'},
+      {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['Vm', 'R'], effet: 'Arme ton saut (vert tenu) puis annule avec le rouge : le défenseur saute, le gardien réagit, tu gardes le ballon.', stat: 'MEN'},
       {id: 'feinte-passe', avec: {n: ['ARG'], a: ['D']}, nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
       {id: 'tir-appui', avec: {a: ['GB']}, nom: 'Tir en appui', tuto: 'att', role: 'ARG', pieces: 50, seq: ['h', 'h', 'V'], effet: 'Tir sans saut, très rapide, moins précis : pour surprendre à 9 m.', stat: 'TIR'},
       {id: 'tir-hanche', avec: {a: ['D', 'GB']}, nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
@@ -37,8 +37,7 @@ const Touches = (() => {
       {id: 'lob', avec: {a: ['GB']}, nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'courbe'], effet: 'Dessine une courbe qui passe au-dessus de la barre et retombe dans le but. Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
       {id: 'tir-desaxe', avec: {a: ['D', 'GB']}, nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait sur le côté, puis va au but. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
       {id: 'chabala', avec: {a: ['GB']}, nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'creux'], effet: 'Dessine d’abord vers le bas, puis la courbe du lob. Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
-      {id: 'kung-fu', avec: {n: ['PIV']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['joy', 'R'], effet: 'Passe en suspension vers un partenaire qui saute dans la zone : il reprend avec le bouton vert.', stat: 'PAS'},
-      {id: 'tir-plongeant', avec: {a: ['GB']}, nom: 'Tir en plongeant', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'tr'], effet: 'Ailier ou pivot : leur tir dessiné part en plongeant vers la zone, avec plus d’angle.', stat: 'VIT'},
+      {id: 'kung-fu', avec: {n: ['PIV']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['air', 'R'], effet: 'Passe en suspension vers un partenaire qui saute tout seul dans la zone : dessine ensuite son tir.', stat: 'PAS'},
     ]},
     {groupe: 'En défense', mouvements: [
       {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
@@ -53,8 +52,6 @@ const Touches = (() => {
   const arc = d => `<svg viewBox="0 0 24 24" aria-hidden="true" class="arc"><path d="${d}"/></svg>`;
   const JETONS = {
     h: ['tj fl', FLECHE, 'haut'], b: ['tj fl bas', FLECHE, 'bas'], g: ['tj fl gau', FLECHE, 'gauche'], d: ['tj fl dro', FLECHE, 'droite'],
-    hm: ['tj fl tenu', FLECHE + '<small>tenu</small>', 'haut maintenu'],
-    tour: ['tj', arc('M12 4.5a7.5 7.5 0 1 1-6.9 4.6M5.1 4.6v4.6h4.6') + '<small>tour</small>', 'tour complet du joystick'],
     demi: ['tj', arc('M4.5 13a7.5 7.5 0 0 1 15 0M19.5 8.4V13h-4.6') + '<small>demi</small>', 'demi-tour du joystick'],
     quart: ['tj', arc('M5 17A9 9 0 0 1 14 8M14 3.4V8H9.4') + '<small>quart</small>', 'quart de tour du joystick'],
     cote: ['tj mot', '<span>◀ ▶</span><small>tenu</small>', 'gauche ou droite maintenu'],
@@ -68,7 +65,7 @@ const Touches = (() => {
     crochet: ['tj mot', '<span>↱</span><small>de côté</small>', 'un trait qui part de côté puis va au but'],
     creux: ['tj mot', '<span>⌣⌒</span><small>bas, courbe</small>', 'un trait vers le bas puis une courbe'],
     V: ['tb vert', 'V', 'bouton vert'], R: ['tb rouge', 'R', 'bouton rouge'],
-    V2: ['tb vert', 'V<small>×2</small>', 'bouton vert tapé deux fois'], Vm: ['tb vert', 'V<small>tenu</small>', 'bouton vert maintenu'], Rm: ['tb rouge', 'R<small>tenu</small>', 'bouton rouge maintenu'],
+    Vm: ['tb vert', 'V<small>tenu</small>', 'bouton vert maintenu'], Rm: ['tb rouge', 'R<small>tenu</small>', 'bouton rouge maintenu'],
   };
   const jeton = j => j === 'ou' ? '<em class="t-ou">ou</em>' : `<i class="${JETONS[j][0]}" role="img" aria-label="${JETONS[j][2]}">${JETONS[j][1]}</i>`;
   const sequence = m => m.seq.map(jeton).join('');
