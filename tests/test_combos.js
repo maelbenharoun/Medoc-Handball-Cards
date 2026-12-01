@@ -7,13 +7,13 @@ const st = n => ({tir: n, pas: n, def: n, men: n, phy: n, vit: n, ref: n, pla: n
 const eq = n => ({joueurs: M.ROLES.map(role => ({role, nom: role, s: st(n)})), gb: {nom: 'GB', s: st(n)}});
 const H = 1 / 120;
 // une situation de tuto, et de quoi jouer une suite de commandes : [commandes, nombre d'images]
-const tuto = (geste, cote = 'att', role = 'DC', graine = 3) => M.creer({equipes: [eq(80), eq(70)], duree: 90, graine, tuto: {geste, cote, role}});
+const tuto = (geste, cote = 'att', role = 'DC', graine = 3) => M.creer({equipes: [eq(80), eq(70)], duree: 90, graine, tuto: {geste, cote, role, avec: T.par(geste)?.avec}});   // la situation d'entraînement du geste : seuls les joueurs utiles
 const vus = e => { const l = e.vus ||= []; l.push(...e.ev.splice(0)); return l; };
 const jouer = (e, ...suite) => { for (const [c, n] of suite) for (let i = 0; i < n; i++) { M.pas(e, H, [c]); vus(e); } return e; };
 const fait = (e, nom) => vus(e).some(x => x.startsWith(`geste:${nom}:`)), ok = e => vus(e).includes('tuto-ok');
 const moi = e => e.J[e.ctl[0]];
 const N = {}, HAUT = {mz: -1}, BAS = {mz: 1}, G = {mx: -1}, D = {mx: 1};
-const coller = (e, d = 1.2) => { const j = moi(e), o = e.J[9]; o.x = j.x; o.z = j.z - d; o.m.tx = o.x; o.m.tz = o.z; };   // un défenseur juste devant moi
+const coller = (e, d = 1.2) => { const j = moi(e), o = e.J.filter(x => x.eq === 1 && !x.gb && !x.absent).sort((x, y) => Math.hypot(x.x - j.x, x.z - j.z) - Math.hypot(y.x - j.x, y.z - j.z))[0] || e.J[9]; o.x = j.x; o.z = j.z - d; o.m.tx = o.x; o.m.tz = o.z; };   // un défenseur juste devant moi
 const sauter = e => jouer(e, [{a: true}, 40], [N, 2]);
 
 // la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 27
@@ -68,6 +68,16 @@ for (const m of tous) {
 { let ex = 0, cf = 0; for (let g = 1; g <= 30; g++) { const e = tuto('stopper', 'def', 'DC', g); const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z - 1.4;   // mal placé : derrière le porteur
     jouer(e, [BAS, 5], [N, 2], [BAS, 5], [{mz: 1, b: true}, 3], [N, 4]); if (vus(e).includes('exclusion:0')) ex++; if (vus(e).some(x => x.startsWith('coup-franc'))) cf++; }
   verif('stopper mal placé : une exclusion de temps en temps, jamais de coup franc', ex > 3 && ex < 27 && cf === 0, {ex, cf}); }
+{ // situations d'entraînement (demande de Maël, 1er déc. 2026) : seuls les joueurs utiles au geste sont sur le terrain
+  const la = id => { const m = T.par(id), e = tuto(id, m.tuto, m.role); return e.J.filter(j => !j.absent).map(j => (j.eq ? 'a:' : 'n:') + j.role).sort().join(' '); };
+  verif('courir : mon joueur, seul', la('courir') === 'n:DC', la('courir'));
+  verif('tirer : mon joueur et le gardien adverse', la('tirer') === 'a:GB n:DC', la('tirer'));
+  verif('débordement : mon joueur et un défenseur, sans gardien', la('debordement').split(' ').length === 2 && !la('debordement').includes('GB'), la('debordement'));
+  verif('contrer : un attaquant, mon défenseur et mon gardien', la('contrer') === 'a:DC n:DC n:GB', la('contrer'));
+  verif('aucun tuto ne met les deux équipes entières', T.TOUS.every(m => la(m.id).split(' ').length <= 4), T.TOUS.map(m => [m.id, la(m.id).split(' ').length]).filter(x => x[1] > 4));
+  { const e = tuto('debordement', 'att', 'ARG'), j = moi(e), d = e.J.find(x => x.eq === 1 && !x.absent); verif('le défenseur est placé juste en face de moi', Math.abs(d.x - j.x) < 1.5 && d.z < j.z, [d.x, j.x]); }
+  { const e = tuto('tirer'); let k = 0; while (k++ < 4000) { M.pas(e, H, []); } verif('les absents ne bougent pas et ne touchent jamais le ballon', e.J.filter(j => j.absent && !j.gb).every(j => j.x > 10)); }
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }

@@ -1214,13 +1214,13 @@ export async function match7(sc, cfg) {
   const majScore = () => { if (TU) { score.innerHTML = `<span class="du-sc"><b>Tuto</b></span><small>${TU.nom}${TU.fait ? ' · déjà réussi' : ` · +${TU.pieces} pièces`}</small>`; return; }
     score.innerHTML = `<span class="du-sc"><i>${noms[0]}</i><b>${e.score[0]} – ${e.score[1]}</b><i>${noms[1]}</i></span><small>${e.phase === 'fin' ? 'Match terminé' : `${e.per === 1 ? '1re' : '2e'} mi-temps · ${horloge()}`}</small>`; };
   function nouveau() {
-    e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role} : null});
+    e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
     const cles = e.J.map(j => `m${j.i}`); S.cacherJoueurs(cles);
     J3 = e.J.map((j, i) => { const o = S.joueur(cles[i], j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc', RG[j.eq]); o.mettre(j.x, 0, j.z, j.cap); o.passeT = o.recT = o.joieT = -9; o.gs = null; if (j.gb) { o.ancre = true; o.aller('gardien', 0); } return o; });
     pars = [null, null]; porAvant = -1; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();
-    if (TU) { annonce(TU.nom, TU.cote === 'def' ? 'Ils attaquent : fais le geste en défense' : 'Tu as le ballon : fais le geste', null, 1800); miniAide(''); }
+    if (TU) { annonce(TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
     else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Vert : saute, puis dessine ton tir · Rouge : passe'); }
     vue = ''; vueFin = 0; C.tir = C.main = null; effacerTrait();
   }
@@ -1282,6 +1282,7 @@ export async function match7(sc, cfg) {
     }
     e.J.forEach((j, i) => {
       const o = J3[i], v = Math.hypot(j.vx, j.vz), rep = o.R.rep;
+      o.g.visible = !j.absent; if (j.absent) return;   // situation d'entraînement : seuls les joueurs utiles sont là
       if (j.exclu > e.t) { o.mettre(j.x, 0, j.z, -Math.PI / 2); o.aller('repos', .3); return; }   // exclu : sur le côté
       if (j.gb) {   // gardien : il se décale sur sa ligne, puis sa parade du pack (dans le repère de l'équipe qui l'attaque)
         let ky = 0; const p = j.plonge;

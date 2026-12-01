@@ -7,42 +7,45 @@
 // id : le nom du geste dans le moteur (événement « geste:<id>:<joueur> » de match7.js). tuto : la situation de son tuto ('att' : j'ai le
 // ballon, 'def' : l'adversaire l'a) et role : le poste que j'y joue. pieces : la récompense du tuto réussi (une seule fois ; la même
 // valeur est écrite dans supabase/schema.sql, paramètre tutos : les garder identiques). stat : la stat des cartes qui compte.
+// avec : qui est sur le terrain pendant le tuto, en plus de mon joueur (demande de Maël, 1er déc. 2026 : « pas un match complet, une
+// situation d'entraînement, avec un défenseur ou un gardien que si c'est nécessaire ») : n = mes coéquipiers, a = les adversaires, par
+// poste ; 'GB' = le gardien ; 'D' = un défenseur placé juste en face de moi.
 const Touches = (() => {
   const LISTE = [
     {groupe: 'Les bases', mouvements: [
-      {id: 'courir', nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur le plus proche en défense.'},
-      {id: 'sauter', nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['V'], effet: 'Un appui suffit. Maintiens pour charger : plus tu charges, plus tu montes.', stat: 'PHY'},
-      {id: 'tirer', nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait.', stat: 'TIR'},
-      {id: 'passer', nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Vers le coéquipier dans la direction du joystick (anneau blanc).', stat: 'PAS'},
-      {id: 'contrer', nom: 'Contrer', tuto: 'def', role: 'DC', pieces: 20, seq: ['V'], effet: 'En défense : saute bras levés devant le tireur.', stat: 'DÉF'},
-      {id: 'changer', nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
+      {id: 'courir', avec: {}, nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur le plus proche en défense.'},
+      {id: 'sauter', avec: {}, nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['V'], effet: 'Un appui suffit. Maintiens pour charger : plus tu charges, plus tu montes.', stat: 'PHY'},
+      {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait.', stat: 'TIR'},
+      {id: 'passer', avec: {n: ['ARG']}, nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Vers le coéquipier dans la direction du joystick (anneau blanc).', stat: 'PAS'},
+      {id: 'contrer', avec: {n: ['GB'], a: ['DC']}, nom: 'Contrer', tuto: 'def', role: 'DC', pieces: 20, seq: ['V'], effet: 'En défense : saute bras levés devant le tireur.', stat: 'DÉF'},
+      {id: 'changer', avec: {n: ['ARG'], a: ['DC']}, nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
     ]},
     {groupe: 'En attaque, au sol', mouvements: [
-      {id: 'debordement', nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
-      {id: 'demi-tour-contact', nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
-      {id: 'feinte-tir', nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Sans défenseur au contact : le défenseur et le gardien réagissent, tu gardes le ballon.', stat: 'MEN'},
-      {id: 'feinte-passe', nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
-      {id: 'tir-appui', nom: 'Tir en appui', tuto: 'att', role: 'ARG', pieces: 50, seq: ['h', 'h', 'V'], effet: 'Tir sans saut, très rapide, moins précis : pour surprendre à 9 m.', stat: 'TIR'},
-      {id: 'tir-hanche', nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
-      {id: 'passe-dos', nom: 'Passe dans le dos', tuto: 'att', role: 'DC', pieces: 50, seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
-      {id: 'passe-pivot', nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
-      {id: 'croise', nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'd', 'R', 'ou', 'd', 'g', 'R'], effet: 'Course croisée avec ton voisin et remise : le défenseur doit choisir.', stat: 'MEN'},
-      {id: 'passe-longue', nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
+      {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['b', 'g', 'd', 'ou', 'b', 'd', 'g'], effet: 'Feinte d’un côté, départ de l’autre : le défenseur en face est pris à contre-pied.', stat: 'VIT'},
+      {id: 'demi-tour-contact', avec: {a: ['D']}, nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
+      {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Sans défenseur au contact : le défenseur et le gardien réagissent, tu gardes le ballon.', stat: 'MEN'},
+      {id: 'feinte-passe', avec: {n: ['ARG'], a: ['D']}, nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
+      {id: 'tir-appui', avec: {a: ['GB']}, nom: 'Tir en appui', tuto: 'att', role: 'ARG', pieces: 50, seq: ['h', 'h', 'V'], effet: 'Tir sans saut, très rapide, moins précis : pour surprendre à 9 m.', stat: 'TIR'},
+      {id: 'tir-hanche', avec: {a: ['D', 'GB']}, nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
+      {id: 'passe-dos', avec: {n: ['ARG'], a: ['D']}, nom: 'Passe dans le dos', tuto: 'att', role: 'DC', pieces: 50, seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
+      {id: 'passe-pivot', avec: {n: ['PIV']}, nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
+      {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'd', 'R', 'ou', 'd', 'g', 'R'], effet: 'Course croisée avec ton voisin et remise : le défenseur doit choisir.', stat: 'MEN'},
+      {id: 'passe-longue', avec: {n: ['AG']}, nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
     ]},
     {groupe: 'En l’air, après un saut', mouvements: [
-      {id: 'roucoulette', nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'angle'], effet: 'Dessine un angle droit posé au sol, dans la zone. Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
-      {id: 'lob', nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'courbe'], effet: 'Dessine une courbe qui passe au-dessus de la barre et retombe dans le but. Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
-      {id: 'tir-desaxe', nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait sur le côté, puis va au but. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
-      {id: 'chabala', nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'creux'], effet: 'Dessine d’abord vers le bas, puis la courbe du lob. Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
-      {id: 'kung-fu', nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['joy', 'R'], effet: 'Passe en suspension vers un partenaire qui saute dans la zone : il reprend avec le bouton vert.', stat: 'PAS'},
-      {id: 'tir-plongeant', nom: 'Tir en plongeant', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'tr'], effet: 'Ailier ou pivot : leur tir dessiné part en plongeant vers la zone, avec plus d’angle.', stat: 'VIT'},
+      {id: 'roucoulette', avec: {a: ['GB']}, nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'angle'], effet: 'Dessine un angle droit posé au sol, dans la zone. Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
+      {id: 'lob', avec: {a: ['GB']}, nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'courbe'], effet: 'Dessine une courbe qui passe au-dessus de la barre et retombe dans le but. Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
+      {id: 'tir-desaxe', avec: {a: ['D', 'GB']}, nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait sur le côté, puis va au but. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
+      {id: 'chabala', avec: {a: ['GB']}, nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'creux'], effet: 'Dessine d’abord vers le bas, puis la courbe du lob. Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
+      {id: 'kung-fu', avec: {n: ['PIV']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['joy', 'R'], effet: 'Passe en suspension vers un partenaire qui saute dans la zone : il reprend avec le bouton vert.', stat: 'PAS'},
+      {id: 'tir-plongeant', avec: {a: ['GB']}, nom: 'Tir en plongeant', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'tr'], effet: 'Ailier ou pivot : leur tir dessiné part en plongeant vers la zone, avec plus d’angle.', stat: 'VIT'},
     ]},
     {groupe: 'En défense', mouvements: [
-      {id: 'stopper', nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
-      {id: 'interception', nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
-      {id: 'vol-ballon', nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
-      {id: 'contre-un-bras', nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
-      {id: 'dissuasion', nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
+      {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
+      {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
+      {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
+      {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
+      {id: 'dissuasion', avec: {a: ['DC', 'PIV']}, nom: 'Dissuasion', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Bras écartés, tu fermes les passes au pivot ; tu te déplaces moins vite.', stat: 'DÉF'},
     ]},
   ];
   // dessins : une flèche (tournée selon la direction), des arcs pour les tours de joystick

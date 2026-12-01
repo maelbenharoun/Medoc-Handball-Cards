@@ -46,10 +46,17 @@ const Match7 = (() => {
   // geste demandé n'est pas fait ; pas d'horloge, pas de score. tuto = {geste, cote: 'att' | 'def', role}. Le geste réussi : événement « tuto-ok »
   function scenario(e) {
     const t = e.tuto, att = t.cote !== 'def', eq = att ? 0 : 1, role = t.role || 'DC', i = eq * 7 + ROLES.indexOf(role);
+    // situation d'entraînement (t.avec = {n: mes coéquipiers, a: les adversaires}, par poste ; 'GB' ; 'D' = un défenseur juste en face de moi) :
+    // seuls ces joueurs sont sur le terrain, les autres sont absents (ni joués, ni montrés). Sans t.avec : les deux équipes entières
+    const A = t.avec, mi = ROLES.indexOf(role), mx = ATT[role][0];   // mi : mon joueur (toujours l'équipe 0)
+    const enFace = A && (A.a || []).includes('D') ? champ(1).sort((x, y) => Math.abs(DEFX[e.J[x].role] - mx) - Math.abs(DEFX[e.J[y].role] - mx))[0] : -1;
+    const present = j => !A || j.i === mi || j.i === enFace || ((j.eq === 0 ? A.n : A.a) || []).includes(j.role);
     for (const j of e.J) {
       Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, exclu: 0, g: null, m: {}});
+      j.absent = !present(j); if (j.absent && !j.gb) j.exclu = 1e9;
       if (j.gb) { j.x = 0; j.z = j.eq === 0 ? 39.4 : .6; j.plonge = null; continue; }
       const l = j.eq === eq ? {x: ATT[j.role][0], z: ATT[j.role][1] + (j.role === 'PIV' ? 0 : 1.2)} : {x: DEFX[j.role], z: zoneZ(DEFX[j.role], 6.45)};
+      if (j.i === enFace) { l.x = mx * .85; l.z = zoneZ(l.x, 6.45); }
       const w = mon(eq, l); j.x = w.x; j.z = w.z; j.cap = j.eq === 0 ? Math.PI : 0;
     }
     e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}]; e.lu = [lecteur(), lecteur()];
@@ -113,13 +120,14 @@ const Match7 = (() => {
     const besoin = Math.max(0, d - pg.env), peut = pg.vit * Math.max(0, dispo), cadre = Math.abs(s.x) < 1.56 && s.y < 2.08;
     // lob : imparable par-dessus un gardien sorti, facile pour un gardien resté sur sa ligne ; la chabala (feinte en l'air) le fait plonger avant
     const p = type === 'chabala' ? cl(.55 - .35 * men01 + .25 * cl((.25 - pg.reac) / .11), .12, .7) : type === 'lob' ? (sorti > .5 ? .12 : .9) : besoin <= 0 ? .93 : dispo <= 0 ? 0 : cl(.5 + (peut - besoin) / .7) * .97;
-    const sauve = cadre && e.r() < p, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
+    const sauve = !K.absent && cadre && e.r() < p, k = sauve ? 1 : cl((peut + pg.env * .6) / Math.max(.2, d)) * .9;
     K.plonge = {x0: kx, x: kx + (s.x - kx) * k, y: 1.15 + (s.y - 1.15) * k, t0: e.t + Math.max(0, tf - Math.max(.12, dispo)), t1: e.t + tf, f};
     // gardien dirigé par un joueur (mode gardien : il dessine sa parade) : rien n'est décidé d'avance. Ses mains partent tout de suite mais
     // vont à la vitesse de ses stats (VIT et RÉF ; plus lentes s'il a mordu à une feinte, sur un rebond ou une vrille, ou lobé alors qu'il
     // est sorti) ; l'arrêt : ses mains à moins de « rayon » (PHY : envergure) du ballon quand il arrive
-    const man = !!e.gardienH?.[1 - f], lobe2 = lobe && sorti > .5;
+    const man = !!e.gardienH?.[1 - f] && !K.absent, lobe2 = lobe && sorti > .5;
     if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true};
+    if (K.absent) K.plonge = null;
     e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, rayon: pg.env * (lobe2 ? .5 : .8),
       vitG: pg.vit * cl(1 - (tf - dispo) / .36, .15, 1) * (lobe2 ? .3 : 1)};
     e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
@@ -239,7 +247,7 @@ const Match7 = (() => {
   // croisé : remise au voisin (cote = 1 : celui de droite), qui croise derrière le passeur ; les défenseurs d'en face hésitent
   function croise(e, j, cote) {
     const k = CHAINE.indexOf(j.role), role = k < 0 ? null : CHAINE[k + cote]; if (!role) return false;
-    const a = j.eq * 7 + ROLES.indexOf(role), L = loc(j.eq, j), w = mon(j.eq, {x: L.x - cote * 1.2, z: Math.max(7, L.z - 1.8)});
+    const a = j.eq * 7 + ROLES.indexOf(role), L = loc(j.eq, j); if (e.J[a].exclu > e.t) return false; const w = mon(j.eq, {x: L.x - cote * 1.2, z: Math.max(7, L.z - 1.8)});
     passer(e, j.i, a); e.J[a].m.appel = {x: w.x, z: w.z, t: e.t + 1.2}; geste(e, j, 'croise', .6); e.ev.push(`geste:croise-reception:${a}`);
     for (const o of adversaires(e, j).slice(0, 2)) if (e.r() < .35 + .4 * p01.men(j)) o.gele = e.t + .3;
     return true;
@@ -293,7 +301,7 @@ const Match7 = (() => {
       if (bBas && b.porteur === j.i) {
         const q = tour(.3);
         if (q >= 70 && q < 200 && n > .5) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {dos: true}); geste(e, j, 'passe-dos', .5); } vide(); }
-        else if (s2 === 'bh' && j.role !== 'PIV') { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
+        else if (s2 === 'bh' && j.role !== 'PIV' && !(e.J[eq * 7 + 5].exclu > e.t)) { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
         else if ((s2 === 'gd' || s2 === 'dg') && croise(e, j, s2 === 'gd' ? 1 : -1)) vide();
         else I.pend = {t, lx, lz, mx: h.mx || 0, mz: h.mz || 0};
       }
@@ -362,7 +370,7 @@ const Match7 = (() => {
       else {   // une passe : au voisin, ou au pivot s'il est démarqué
         const k = CHAINE.indexOf(j.role), voisins = (k < 0 ? ['ARG', 'DC', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean);
         if (j.role !== 'PIV' && r() < .22) voisins.push('PIV'); if (k >= 0 && r() < .15) voisins.push(CHAINE[k + 2] || CHAINE[k - 2]);
-        const c = voisins.map(x => f * 7 + ROLES.indexOf(x)).filter(i => i !== j.i && ligneLibre(e, j.i, i));
+        const c = voisins.map(x => f * 7 + ROLES.indexOf(x)).filter(i => i !== j.i && !(e.J[i].exclu > e.t) && ligneLibre(e, j.i, i));
         if (c.length) return {passeA: c[Math.floor(r() * c.length)]};
         m.tDec = e.t + .3; return {};
       }
@@ -404,6 +412,7 @@ const Match7 = (() => {
   function gardiens(e) {
     for (const eq of [0, 1]) {
       const K = e.J[gb(eq)], f = 1 - eq, b = e.b;   // f : l'équipe qui attaque son but
+      if (K.absent) continue;
       if (K.plonge?.manuel && e.tir && !e.tir.fini && e.mains?.[eq]) {   // ses mains vont vers le point demandé (x du monde, y = hauteur)
         const p = K.plonge, c = e.mains[eq], tx = cl(loc(f, {x: +c.x || 0, z: 0}).x, -2.3, 2.3), ty = cl(+c.y || 0, .1, 2.7), dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = e.tir.vitG * e.dt;
         if (d > v) { p.x += dx / d * v; p.y += dy / d * v; } else { p.x = tx; p.y = ty; } }
@@ -426,7 +435,8 @@ const Match7 = (() => {
       if (cible >= 0 && e.J[cible].eq === eq) { if (!e.J[cible].gb) e.ctl[eq] = cible; }
       else if (e.poss !== eq) {
         const ordre = champ(eq).filter(i => !(e.J[i].exclu > e.t)).sort((x, y) => dist(e.J[x], b) - dist(e.J[y], b)), cur = e.ctl[eq];
-        if (B) { e.ctl[eq] = ordre[(ordre.indexOf(cur) + 1) % 3]; e.ev.push(`geste:changer:${e.ctl[eq]}`); }   // rouge en défense : changer de joueur (les 3 plus proches)
+        if (!ordre.length) {}   // situation d'entraînement : mon seul joueur est exclu
+        else if (B) { e.ctl[eq] = ordre[(ordre.indexOf(cur) + 1) % Math.min(3, ordre.length)]; e.ev.push(`geste:changer:${e.ctl[eq]}`); }   // rouge en défense : changer de joueur (les 3 plus proches)
         else if (e.J[cur].exclu > e.t) e.ctl[eq] = ordre[0];
         else if (e.ctlSerie !== e.serie && dist(e.J[cur], b) > dist(e.J[ordre[0]], b) + 2.5) e.ctl[eq] = ordre[0];   // le ballon a changé de mains : le mieux placé
       }
@@ -436,7 +446,7 @@ const Match7 = (() => {
   // la passe du joueur : vers le coéquipier dans la direction du joystick, sinon le plus proche
   function cibleePasse(e, j, mx, mz) {
     const n = Math.hypot(mx, mz); let mieux = -1, score = 1e9;
-    for (const i of champ(j.eq)) { if (i === j.i) continue; const o = e.J[i], d = dist(o, j);
+    for (const i of champ(j.eq)) { if (i === j.i || e.J[i].exclu > e.t) continue; const o = e.J[i], d = dist(o, j);
       const s = n > .3 ? Math.acos(cl(((o.x - j.x) * mx + (o.z - j.z) * mz) / (d * n || 1), -1, 1)) + d * .01 : d * .1;
       if (s < score) { score = s; mieux = i; } }
     return mieux;
@@ -461,7 +471,7 @@ const Match7 = (() => {
     diriges(e, cmds);
     // qui sort sur le porteur : le défenseur dont la place est la plus proche de lui
     e.sortant = -1;
-    if (b.porteur >= 0 && !e.J[b.porteur].gb) { const C = loc(e.poss, e.J[b.porteur]); if (C.z < 12.5) e.sortant = champ(1 - e.poss).sort((x, y) => Math.abs(DEFX[e.J[x].role] - C.x) - Math.abs(DEFX[e.J[y].role] - C.x))[0]; }
+    if (b.porteur >= 0 && !e.J[b.porteur].gb) { const C = loc(e.poss, e.J[b.porteur]); if (C.z < 12.5) e.sortant = champ(1 - e.poss).filter(i => !(e.J[i].exclu > e.t)).sort((x, y) => Math.abs(DEFX[e.J[x].role] - C.x) - Math.abs(DEFX[e.J[y].role] - C.x))[0]; }
     let atterri = -1; e.contact = false;
     for (const j of e.J) {
       if (j.gb) continue;
@@ -497,7 +507,7 @@ const Match7 = (() => {
     // contacts : on ne se traverse pas ; un défenseur placé entre le porteur et le but l'accroche, tenu assez longtemps = coup franc
     const por = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null;
     for (let i = 0; i < 14; i++) for (let k = i + 1; k < 14; k++) {
-      const p = e.J[i], q = e.J[k]; if (p.gb || q.gb) continue;
+      const p = e.J[i], q = e.J[k]; if (p.gb || q.gb || p.exclu > e.t || q.exclu > e.t) continue;   // ni gardien, ni joueur sorti (exclu, absent d'une situation)
       const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz);
       if (por && p.eq !== q.eq && (p === por || q === por) && !p.air && !q.air) { const o = p === por ? q : p, lp = loc(por.eq, por), lo = loc(por.eq, o);
         if (d < .8 + .2 * o.p.prise && lo.z < lp.z + .35 && !(o.exclu > e.t) && !(por.g?.elan && e.t - por.g.t0 < por.g.T)) { e.contact = true; e.seuil = cl(.9 + .6 * por.p.tenue - .45 * o.p.prise, .5, 1.5); } }
