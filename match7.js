@@ -78,7 +78,17 @@ const Match7 = (() => {
     recu(e, eq * 7 + 2);
   }
   const pause = (e, s, apres) => { e.phase = 'pause'; e.tPause = e.t + s; e.apres = e.tuto ? {tuto: true} : apres; };
-  function recu(e, i) { const j = e.J[i]; for (const q of e.J) q.stoppe = false; e.serie++; e.ia[j.eq] = {tDec: e.t + .45 + e.r() * .9}; e.accro = 0; }
+  // Course dessinée (demande de Maël, 1er déc. 2026 : « dessiner une trajectoire depuis un joueur non porteur de balle le fasse bouger dans cette
+  // direction, ça permettrait de faire des enclenchements ») : commandes course = {i: un de mes joueurs de champ sans ballon, pts: 8 points du sol
+  // au plus}. Seulement quand mon équipe a le ballon. Il suit le trait en sprintant (jamais dans la zone : le trait est ramené à 6,7 m), attend 2 s au bout, puis reprend sa
+  // place ; la course s'arrête s'il reçoit le ballon ou si le ballon est perdu. Arrivé au bout d'une course de 3 m ou plus : « geste:course ».
+  function lancerCourse(e, eq, c) {
+    const j = e.J[+c.i]; if (!j || j.eq !== eq || j.gb || j.absent || j.exclu > e.t || e.poss !== eq || e.b.porteur === j.i || e.phase !== 'jeu' || !Array.isArray(c.pts)) return;
+    const pts = c.pts.slice(0, 8).map(p => { const L = loc(eq, {x: cl(+p.x || 0, -9.6, 9.6), z: cl(+p.z || 0, .5, 39.5)}); L.z = Math.max(L.z, zoneZ(L.x, 6.7)); return mon(eq, L); });
+    if (!pts.length) return; let long = 0, a = j; for (const p of pts) { long += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
+    j.m.course = {pts, k: 0, t: e.t + 8, long, fin: false}; e.ev.push(`course:${j.i}`);
+  }
+  function recu(e, i) { const j = e.J[i]; if (j.m) j.m.course = null; for (const q of e.J) q.stoppe = false; e.serie++; e.ia[j.eq] = {tDec: e.t + .45 + e.r() * .9}; e.accro = 0; }
   // ballon rendu à l'autre équipe (zone, jeu passif, tir manqué, arrêt) : son gardien relance
   function rendre(e, eq, pourquoi) {
     if (e.tuto) { if (pourquoi) e.ev.push(pourquoi); e.tir = null; e.b.vol = null; return pause(e, 1.1); }   // tuto : on recommence la situation
@@ -445,8 +455,12 @@ const Match7 = (() => {
   }
   function iaChamp(e, j) {
     const b = e.b, f = e.poss;
+    if (j.m.course && (j.eq !== f || b.porteur === j.i || e.t > j.m.course.t)) j.m.course = null;   // ballon perdu, ballon reçu, ou course finie
     if (j.eq === f) {   // en attaque : à sa place (le receveur d'une passe va au ballon)
       if (b.porteur === j.i) return iaPorteur(e, j);
+      if (j.m.course) { const co = j.m.course, der = co.k === co.pts.length - 1, pt = co.pts[co.k];   // course dessinée : il suit le trait, puis attend au bout
+        if (Math.hypot(pt.x - j.x, pt.z - j.z) < (der ? .35 : .9)) { if (!der) co.k++; else if (!co.fin) { co.fin = true; co.t = e.t + 2; if (co.long >= 3) e.ev.push(`geste:course:${j.i}`); } }
+        return vers(j, co.pts[co.k], .3); }
       if (j.m.appel && e.t < j.m.appel.t && (b.vol?.a === j.i || e.t < (j.m.croise || 0))) return vers(j, j.m.appel, .3);   // receveur d'une passe, ou voisin d'un croisé qui passe dans le dos du porteur   // passe dessinée : il court là où elle arrive
       const s = ATT[placeDe(j)], P = b.porteur >= 0 ? loc(f, e.J[b.porteur]) : loc(f, b), recul = Math.max(0, P.z - 16);   // pendant la montée de balle, personne ne part seul devant
       const bouge = Math.sin(e.t * .9 + j.i * 2.1);
@@ -519,6 +533,7 @@ const Match7 = (() => {
     e.dt = dt; e.t += dt;
     if (e.phase === 'fin') return e;
     e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
+    for (const q of [0, 1]) if (cmds[q]?.course) lancerCourse(e, q, cmds[q].course);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {
       const a = e.apres; e.apres = null; e.phase = 'jeu';
@@ -622,6 +637,8 @@ const Match7 = (() => {
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
       croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 2}],
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .75}, {c: N, t: .8}],
+      // course dessinée : le doigt part du pivot (le partenaire qu'on voit à l'écran d'un téléphone) et trace sa course, en arc, vers l'extérieur
+      course: () => [{c: N, t: .6}, {course: e => { const a = e.J[5]; return {i: 5, pts: [{x: a.x + 1, z: a.z + .7}, {x: a.x + 1.9, z: a.z + 1.7}, {x: a.x + 2.3, z: a.z + 2.9}]}; }}, {c: N, t: 6, j: e => !e.J[5].m.course || e.J[5].m.course.fin}, {c: N, t: .5}],
       roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => [{c: N, t: 1}, {c: {a: true}, t: .3}, {c: N, t: .12}, {trait: 'desaxe'}],   // il saute de loin : le défenseur sort au contre, juste devant lui
       chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .1}, {trait: 'tir'}],   // la passe en l'air, puis le tir du partenaire

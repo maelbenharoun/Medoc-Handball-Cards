@@ -16,9 +16,9 @@ const N = {}, HAUT = {mz: -1}, BAS = {mz: 1}, G = {mx: -1}, D = {mx: 1};
 const coller = (e, d = 1.2) => { const j = moi(e), o = e.J.filter(x => x.eq === 1 && !x.gb && !x.absent).sort((x, y) => Math.hypot(x.x - j.x, x.z - j.z) - Math.hypot(y.x - j.x, y.z - j.z))[0] || e.J[9]; o.x = j.x; o.z = j.z - d; o.m.tx = o.x; o.m.tz = o.z; };   // un défenseur juste devant moi
 const sauter = e => jouer(e, [{a: true}, 40], [N, 2]);
 
-// la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 27
+// la liste de touches.js : chaque geste a un identifiant, une situation de tuto, et il y en a 28
 const tous = T.LISTE.flatMap(g => g.mouvements);
-verif('touches.js : 27 gestes, chacun avec son identifiant et sa situation de tuto', tous.length === 27 && tous.every(m => m.id && m.tuto && m.pieces > 0) && new Set(tous.map(m => m.id)).size === 27, tous.filter(m => !m.id || !m.tuto).map(m => m.nom));
+verif('touches.js : 28 gestes, chacun avec son identifiant et sa situation de tuto', tous.length === 28 && tous.every(m => m.id && m.tuto && m.pieces > 0) && new Set(tous.map(m => m.id)).size === 28, tous.filter(m => !m.id || !m.tuto).map(m => m.nom));
 
 const essais = {
   // ── les bases ──
@@ -39,6 +39,7 @@ const essais = {
   'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
   croise: e => jouer(e, [G, 6], [N, 2], [G, 6], [{mx: -1, b: true}, 4], [N, 4]),
   'passe-longue': e => jouer(e, [{b: true}, 84], [N, 4]),
+  course: e => { const a = e.J[5]; jouer(e, [{course: {i: 5, pts: [{x: a.x + 1.5, z: a.z + .8}, {x: a.x + 3.5, z: a.z + 2}]}}, 1], [N, 600]); },   // la course du pivot, dessinée
   // ── en l'air ──
   roucoulette: e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: -1, type: 'roucoulette'}}, 1], [N, 4]); },
   lob: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'lob'}}, 1], [N, 40]); },
@@ -96,12 +97,13 @@ for (const m of tous) {
   { const e = tuto('tirer'); let k = 0; while (k++ < 4000) { M.pas(e, H, []); } verif('les absents ne bougent pas et ne touchent jamais le ballon', e.J.filter(j => j.absent && !j.gb).every(j => j.x > 10)); }
 }
 { // démos des tutos (demande de Maël, 1er déc. 2026) : l'ordinateur fait chaque geste à la vitesse d'un joueur, dans sa situation, et le tuto se valide
-  const rejouer = (m, graine, pasT) => { const e = tuto(m.id, m.tuto, m.role, graine), et = M.DEMOS[m.id](); let i = 0, t = 0, k = 0, tir = null, main = null, vuT = false;
+  const rejouer = (m, graine, pasT) => { const e = tuto(m.id, m.tuto, m.role, graine), et = M.DEMOS[m.id](); let i = 0, t = 0, k = 0, tir = null, main = null, vuT = false, course = null;
     while (k++ < (et.boucle ? 120 : 40) / pasT && !ok(e)) { if (i >= et.length && et.boucle) i = 0; const j = moi(e), s = et[i]; let c = {};
       if (s && s.gardien) { const T = e.tir && e.tir.f === 1 && !e.tir.fini ? e.tir : null; if (T) { main = {x: -T.arr.x, y: T.arr.y}; vuT = true; } else { main = null; if (vuT) { vuT = false; i++; t = 0; } } }
+      else if (s && s.course) { course = s.course(e); i++; t = 0; }
       else if (s && s.trait) { if (e.b.porteur === j.i && j.air && !e.tir) { tir = {ax: .65, ay: .6, type: s.trait === 'tir' ? (['AG', 'AD', 'PIV'].includes(j.role) ? 'plongeant' : '') : s.trait, cote: 1}; i++; t = 0; } else if ((t += pasT) > 2) { i++; t = 0; } }
       else if (s) { t += pasT; c = typeof s.c === 'function' ? s.c(e, j, Math.min(1, t / s.t)) : s.c; if (t >= s.t || s.j?.(e, j)) { i++; t = 0; } }
-      for (let q = 0; q < Math.round(pasT * 120); q++) { M.pas(e, H, [{mx: c.mx || 0, mz: c.mz || 0, a: !!c.a, b: !!c.b, tir, gardien: true, main}]); tir = null; vus(e); } }
+      for (let q = 0; q < Math.round(pasT * 120); q++) { M.pas(e, H, [{mx: c.mx || 0, mz: c.mz || 0, a: !!c.a, b: !!c.b, tir, course, gardien: true, main}]); tir = null; course = null; vus(e); } }
     return ok(e); };
   const rates = [];
   for (const m of tous) { if (!M.DEMOS[m.id]) { rates.push(m.id + ' (pas de démo)'); continue; } let n = 0; for (let g = 1; g <= 6; g++) if (rejouer(m, g, 1 / 60)) n++; if (n < 5) rates.push(`${m.id} ${n}/6`); }
@@ -139,7 +141,7 @@ for (const m of tous) {
 { // déblocage dans l'ordre (demande de Maël, 1er déc. 2026)
   verif('au départ, seul le premier tuto est ouvert', T.TOUS.filter(m => T.ouvert(m.id, [])).map(m => m.id).join() === 'courir');
   verif('un tuto réussi ouvre le suivant, pas plus', T.ouvert('sauter', ['courir']) && !T.ouvert('tirer', ['courir']) && T.ouvert('courir', ['courir']));
-  verif('le menu : les tutos fermés ont un bouton désactivé', (T.html(['courir']).match(/disabled/g) || []).length === 25);
+  verif('le menu : les tutos fermés ont un bouton désactivé', (T.html(['courir']).match(/disabled/g) || []).length === 26);
 }
 { // le croisé (demande de Maël, 1er déc. 2026) : le porteur s'engage vers son voisin, qui passe dans son dos ; remise ; ils échangent leurs places
   const e = tuto('croise'), dc = moi(e), arg = e.J[1], x0 = {dc: dc.x, arg: arg.x}; essais.croise(e);
@@ -237,6 +239,22 @@ for (const m of tous) {
     jouer(e, [{mz: -1}, 80]); verif('puis il repart', Math.hypot(j.x - x0, j.z - z0) > .5, Math.hypot(j.x - x0, j.z - z0)); }
   { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); p.stoppe = true; p.vx = p.vz = 0; j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]);
     verif('à portée d’un porteur qui ne dribble pas : pas de ballon', !fait(e, 'vol-ballon') && e.b.porteur !== j.i && !ok(e)); }
+}
+{ // course dessinée (Maël, 1er déc. 2026) : un trait depuis un partenaire sans ballon le fait courir le long du trait
+  { const e = tuto('course'), a = e.J[5], x0 = a.x, z0 = a.z, fin = {x: x0 + 3.5, z: z0 + 2};
+    jouer(e, [{course: {i: 5, pts: [{x: x0 + 1.5, z: z0 + .8}, fin]}}, 1], [N, 60]);
+    verif('la course est lancée : il part tout de suite, le long du trait', vus(e).includes('course:5') && Math.hypot(a.x - x0, a.z - z0) > .8 && !ok(e), Math.hypot(a.x - x0, a.z - z0));
+    jouer(e, [N, 300]);
+    verif('il arrive au bout du trait : tuto validé, et il y attend', fait(e, 'course') && ok(e) && Math.hypot(a.x - fin.x, a.z - fin.z) < .6, [a.x, a.z, fin]);
+    jouer(e, [N, 420]); verif('puis il reprend sa place', Math.hypot(a.x - fin.x, a.z - fin.z) > 1.5 && !a.m.course, [a.x, a.z]); }
+  { const e = tuto('course'), a = e.J[5]; jouer(e, [{course: {i: 5, pts: [{x: a.x + .8, z: a.z + .3}]}}, 1], [N, 300]);
+    verif('une course trop courte (moins de 3 m) ne valide pas le tuto', vus(e).includes('course:5') && !fait(e, 'course') && !ok(e)); }
+  { const e = tuto('course'), j = moi(e), x0 = j.x, z0 = j.z; jouer(e, [{course: {i: j.i, pts: [{x: 0, z: 20}]}}, 1], [{course: {i: 9, pts: [{x: 0, z: 20}]}}, 1], [{course: {i: 6, pts: [{x: 0, z: 20}]}}, 1], [N, 60]);
+    verif('ni le porteur, ni un adversaire, ni le gardien ne reçoivent de course', !vus(e).some(x => x.startsWith('course:')) && Math.hypot(j.x - x0, j.z - z0) < .3); }
+  { const e = tuto('course'), a = e.J[5]; a.x = 4; a.z = 12; let zmin = 99; jouer(e, [{course: {i: 5, pts: [{x: 0, z: 2}]}}, 1]); for (let k = 0; k < 300; k++) { jouer(e, [N, 1]); zmin = Math.min(zmin, a.z); }
+    verif('un trait qui finit dans la zone : il s’arrête au bord de la zone, sans y entrer', vus(e).includes('course:5') && zmin > 6.2 && zmin < 7.2, zmin); }
+  { const e = tuto('course'), a = e.J[5], x0 = a.x, z0 = a.z; jouer(e, [{course: {i: 5, pts: [{x: x0 + 3.5, z: z0 + 2}]}}, 1], [N, 40], [{mx: .6, mz: -.8, b: true}, 30], [N, 200]);
+    verif('passe dans la course : il reçoit le ballon et la course s’arrête', e.b.porteur === 5 && !a.m.course, [e.b.porteur, vus(e).filter(x => !x.startsWith('geste')).slice(-4)]); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

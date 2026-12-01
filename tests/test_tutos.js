@@ -15,7 +15,7 @@ const {verif, bilan} = verifs();
   const pieces = async () => (await q('select pieces from profils where user_id = $1', [al.id]))[0].pieces;
   // la liste : mêmes gestes et mêmes récompenses que touches.js
   const srv = (await q('select tuto_gestes() g'))[0].g, tarif = (await q("select param('tuto_pieces') t"))[0].t;
-  verif('les 27 gestes du serveur sont ceux de touches.js', JSON.stringify(Object.keys(srv).sort()) === JSON.stringify(T.TOUS.map(m => m.id).sort()));
+  verif('les 28 gestes du serveur sont ceux de touches.js', JSON.stringify(Object.keys(srv).sort()) === JSON.stringify(T.TOUS.map(m => m.id).sort()));
   verif('mêmes récompenses que touches.js (20 pour une base, 50 pour un combo)', T.TOUS.every(m => tarif[srv[m.id]] === m.pieces), T.TOUS.filter(m => tarif[srv[m.id]] !== m.pieces).map(m => m.id));
   const p0 = await pieces();
   // les tutos se débloquent l'un après l'autre : même ordre que touches.js, et un tuto ne se valide pas avant le précédent
@@ -35,7 +35,7 @@ const {verif, bilan} = verifs();
   await Promise.all([rpc(db, al.id, 'tuto_valider', ['sauter']).catch(() => {}), rpc(db, al.id, 'tuto_valider', ['sauter']).catch(() => {})]);
   verif('deux validations simultanées : une seule récompense', await pieces() === p0 + 40, await pieces() - p0);
   for (const m of T.TOUS) await rpc(db, al.id, 'tuto_valider', [m.id]);
-  verif('les 27 tutos dans l’ordre : 1 170 pièces en tout, pas une de plus', await pieces() === p0 + 1170 && (await q('select jsonb_array_length(tutos) n from profils where user_id = $1', [al.id]))[0].n === 27, await pieces() - p0);
+  verif('les 28 tutos dans l’ordre : 1 220 pièces en tout, pas une de plus', await pieces() === p0 + 1220 && (await q('select jsonb_array_length(tutos) n from profils where user_id = $1', [al.id]))[0].n === 28, await pieces() - p0);
   const a2 = await sb.creerUtilisateur('bob@test.fr', 'motdepasse-bob');
   r = await rpcJoueur(db, a2.id, 'tuto_valider', ['courir']).catch(e => ({erreur: String(e.message || e)}));
   verif('sans profil de joueur : refusé', !!r?.erreur, r);
@@ -51,9 +51,9 @@ const {verif, bilan} = verifs();
   await p.fill('[name=email]', 'carla@test.fr'); await p.fill('[name=mdp]', 'motdepasse-carla'); await p.click('button[value=connexion]');
   await p.waitForSelector('.niveau');
   await p.goto(web.url + '#pieces'); await p.waitForSelector('[data-geste]');
-  verif('Gagner des pièces : les 27 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 27 && (await p.$$('.tutos .tb')).length >= 1 && /3 tutos sur 27/.test(await p.textContent('.t-bilan'))
+  verif('Gagner des pièces : les 28 tutos, avec leurs touches, avant les mini-jeux', (await p.$$('[data-geste]')).length === 28 && (await p.$$('.tutos .tb')).length >= 1 && /3 tutos sur 28/.test(await p.textContent('.t-bilan'))
     && await p.evaluate(() => (document.querySelector('.tutos').compareDocumentPosition(document.querySelector('.jeux')) & Node.DOCUMENT_POSITION_FOLLOWING) > 0));
-  verif('les tutos suivants sont verrouillés : « passer » ouvert, « contrer » fermé', !(await p.$('[data-geste=passer][disabled]')) && !!(await p.$('[data-geste=contrer][disabled]')) && (await p.$$('.tc.verrou')).length === 23, (await p.$$('.tc.verrou')).length);
+  verif('les tutos suivants sont verrouillés : « passer » ouvert, « contrer » fermé', !(await p.$('[data-geste=passer][disabled]')) && !!(await p.$('[data-geste=contrer][disabled]')) && (await p.$$('.tc.verrou')).length === 24, (await p.$$('.tc.verrou')).length);
   verif('pas de débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (SP) await p.screenshot({path: SP + '/tutos-1-menu.png'});
   await p.click('[data-geste=passer]'); await p.evaluate(() => document.activeElement?.blur());
@@ -73,7 +73,7 @@ const {verif, bilan} = verifs();
   verif('la passe valide le tuto : « Réussi ! +20 pièces », données par le serveur', ok && (await p.textContent('.j7-resultat')).includes('+20 pièces') && await piecesC() === c0 + 20, [await p.textContent('.j7-resultat'), await piecesC() - c0]);
   if (SP) await p.screenshot({path: SP + '/tutos-3-reussi.png'});
   await p.click('.du-fin'); await p.waitForSelector('.tc.fait [data-geste=passer]', {timeout: 8000}).catch(() => {});
-  verif('retour au menu : le tuto est coché, 4 sur 27, le suivant s’ouvre', !!(await p.$('.tc.fait [data-geste=passer]')) && (await p.textContent('.t-bilan')).includes('4 tutos sur 27 · 80 pièces') && !(await p.$('[data-geste=contrer][disabled]')) && !!(await p.$('[data-geste=changer][disabled]')), await p.textContent('.t-bilan'));
+  verif('retour au menu : le tuto est coché, 4 sur 28, le suivant s’ouvre', !!(await p.$('.tc.fait [data-geste=passer]')) && (await p.textContent('.t-bilan')).includes('4 tutos sur 28 · 80 pièces') && !(await p.$('[data-geste=contrer][disabled]')) && !!(await p.$('[data-geste=changer][disabled]')), await p.textContent('.t-bilan'));
   verif('aucune erreur dans la page', erreurs.length === 0, erreurs);
   await b.close();
   bilan(); process.exit(0);

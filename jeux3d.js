@@ -1194,6 +1194,15 @@ export async function match7(sc, cfg) {
     if (!res.type && ['AG', 'AD', 'PIV'].includes(role)) res.type = 'plongeant';   // ailier, pivot : ils plongent vers la zone
     return res;
   }
+  // course dessinée (demande de Maël, 1er déc. 2026) : un doigt posé sur un partenaire sans ballon (à moins de 70 px de lui à l'écran) trace sa
+  // course ; doigt levé, le trait devient 8 points du sol au plus, envoyés une fois au moteur. Pas avant son tuto (sansCourse).
+  const sansCourse = !!TU && rangT(TU.geste) >= 0 && rangT(TU.geste) < rangT('course');
+  const partenairePres = p => { if (sansCourse || e.poss !== 0 || e.phase !== 'jeu') return -1; let m = -1, dm = 70;
+    for (let i = 0; i < 6; i++) { const j = e.J[i]; if (j.absent || j.exclu > e.t || i === e.b.porteur || i === e.ctl[0]) continue; const s = S.ecran(j.x, 1, j.z), d = Math.hypot(s.x - p.x, s.y - p.y); if (d < dm) { dm = d; m = i; } }
+    return m; };
+  const envoyerCourse = () => { const P = trait.pts;
+    if (P.length > 2) { const n = Math.min(8, P.length - 1), pts = []; for (let k = 1; k <= n; k++) { const q2 = P[Math.round(k * (P.length - 1) / n)], s = S.sol(q2.x, q2.y); if (s) pts.push({x: s.x, z: s.z}); } if (pts.length) C.course = {i: trait.qui, pts}; }
+    effacerTrait(); };
   const envoyerTir = () => { if (peutTirer() && trait.pts.length) C.tir = lireTir(trait.pts, e.J[e.ctl[0]].role); effacerTrait(); };
   const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
   z.addEventListener('pointerdown', e => {
@@ -1206,6 +1215,8 @@ export async function match7(sc, cfg) {
     if (trait.id === null && (vue === 'gb' || peutTirer())) { trait.id = e.pointerId; trait.mode = vue === 'gb' ? 'gb' : 'tir'; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait');
       if (trait.mode === 'gb') C.main = S.surZ(p.x, p.y, ZGB); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; }
     if (vue) return;
+    { const qi = trait.id === null ? partenairePres(p) : -1;   // le doigt est posé sur un partenaire sans ballon : je dessine sa course
+      if (qi >= 0) { trait.id = e.pointerId; trait.mode = 'course'; trait.qui = qi; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait'); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; } }
     if (joy.id !== null) return;
     joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
     joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.classList.add('on'); joyEl.firstElementChild.style.transform = '';
@@ -1221,7 +1232,7 @@ export async function match7(sc, cfg) {
     for (const [bt, k] of [[bA, 'a'], [bB, 'b']]) if (e.target === bt || bt.contains(e.target) || bt.hasPointerCapture?.(e.pointerId)) { C[k] = false; bt.classList.remove('on'); }
     if (e.pointerId === joy.id) { joy.id = null; C.mx = C.mz = 0; joyEl.classList.remove('on'); }
     if (e.pointerId === trait.id) {   // doigt levé : le tir part ; en mode gardien, les mains restent où le trait finit
-      if (trait.mode === 'tir' && e.type === 'pointerup') envoyerTir(); else effacerTrait();
+      if (trait.mode === 'tir' && e.type === 'pointerup') envoyerTir(); else if (trait.mode === 'course' && e.type === 'pointerup') envoyerCourse(); else effacerTrait();
     }
   };
   z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
@@ -1264,7 +1275,7 @@ export async function match7(sc, cfg) {
     if (demo) { annonce('Démo', 'Regarde le geste, à sa vraie vitesse', null, 1500); miniAide(''); }
     else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
     else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Vert : saute, puis dessine ton tir · Rouge : passe'); }
-    vue = ''; vueFin = 0; C.tir = C.main = null; effacerTrait();
+    vue = ''; vueFin = 0; C.tir = C.main = C.course = null; effacerTrait();
   }
   function evenements() {
     for (const ev of e.ev.splice(0)) {
@@ -1420,7 +1431,10 @@ export async function match7(sc, cfg) {
       else if (d.vu && !T) { d.vu = false; d.i++; d.t = 0; C.main = null; poly.setAttribute('points', ''); doigtA(null); }
       else if (!T && (d.t += dtR) > 3) { d.i++; d.t = 0; }
     }
-    else if (st.trait) {
+    else if (st.trait || st.course) {
+      if (!d.tr && st.course) { const co = st.course(e), a = e.J[co.i], W = [{x: a.x, z: a.z}, ...co.pts], pts = [];   // course dessinée : le trait part du partenaire, au sol
+        for (let i = 1; i < W.length; i++) for (let k = i === 1 ? 0 : 1; k <= 6; k++) pts.push(S.ecran(W[i - 1].x + (W[i].x - W[i - 1].x) * k / 6, .6, W[i - 1].z + (W[i].z - W[i - 1].z) * k / 6));
+        d.tr = {pts, t: 0, course: co}; }
       if (!d.tr) { if (peutTirer() && vue === 'tir') d.tr = {pts: formeTrait(st.trait), t: 0}; else if ((d.t += dtR) > 2) { d.i++; d.t = 0; } }
       // le trait se dessine à la vitesse d'un doigt (demande de Maël, 1er déc. 2026 : « montre le tracé avec une vitesse humaine ») : le doigt se
       // pose (0,3 s), trace à ~380 px par seconde (entre 0,8 et 1,6 s selon la longueur), puis se lève : le tir part. Un rond montre le doigt.
@@ -1430,7 +1444,8 @@ export async function match7(sc, cfg) {
         const u = presse ? 1 : cl((T.t - .3) / T.dur), fait = u * T.long; let n = 1; while (n < T.pts.length && T.cum[n] <= fait) n++;
         const A = T.pts[n - 1], B = T.pts[Math.min(n, T.pts.length - 1)], k = n < T.pts.length ? (fait - T.cum[n - 1]) / Math.max(1e-6, T.cum[n] - T.cum[n - 1]) : 0, bout = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
         poly.setAttribute('points', [...T.pts.slice(0, n), bout].map(q => `${q.x},${q.y}`).join(' ')); doigtA(bout);
-        if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } res.demo = true; if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
+        if (u >= 1 && T.course) { doigtA(null); C.course = T.course; d.tr = null; d.i++; d.t = 0; effacerTrait(); }
+        else if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } res.demo = true; if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
     } else { d.t += dt; c = typeof st.c === 'function' ? st.c(e, j, cl(d.t / st.t)) : st.c; if (d.t >= st.t || st.j?.(e, j)) { d.i++; d.t = 0; } }
     const n = Math.hypot(c.mx || 0, c.mz || 0), on = n > .1;
     joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * .26}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
@@ -1452,9 +1467,9 @@ export async function match7(sc, cfg) {
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
-      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : 1);
+      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1);   // un peu de ralenti pendant que je dessine une course
       const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; reste -= h; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

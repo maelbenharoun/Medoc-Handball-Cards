@@ -31,6 +31,7 @@ const Touches = (() => {
       {id: 'passe-pivot', avec: {n: ['PIV']}, nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
       {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'g', 'R', 'ou', 'd', 'd', 'R'], effet: 'Deux coups vers ton voisin, puis rouge : tu t’engages vers lui, il passe dans ton dos, remise, et vous échangez vos places. Le défenseur doit choisir.', stat: 'MEN'},
       {id: 'passe-longue', avec: {n: ['AG']}, nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
+      {id: 'course', avec: {n: ['PIV']}, nom: 'Lancer un partenaire', tuto: 'att', role: 'DC', pieces: 50, seq: ['depj'], effet: 'Pose ton doigt sur un partenaire sans ballon et dessine sa course : il la suit en sprintant, puis attend au bout. Pour lancer un enclenchement : il arrive lancé, tu lui passes le ballon.', stat: 'VIT'},
     ]},
     {groupe: 'En l’air, après un saut', mouvements: [
       {id: 'roucoulette', avec: {a: ['GB']}, nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'angle'], effet: 'Dessine un angle droit posé au sol, dans la zone. Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
@@ -61,6 +62,7 @@ const Touches = (() => {
     opp: ['tj mot', '<span>⇄</span><small>autre côté</small>', 'bascule du côté opposé'],
     joy: ['tj mot', '<span>◉</span><small>joystick</small>', 'joystick'],
     air: ['tj mot', '<span>⤴</span><small>en l’air</small>', 'en l’air'],
+    depj: ['tj mot', '<span>●╱</span><small>depuis un partenaire</small>', 'un trait dessiné au doigt depuis un partenaire sans ballon'],
     tr: ['tj mot', '<span>╱</span><small>trait</small>', 'un trait dessiné au doigt jusqu’au but'],
     courbe: ['tj mot', '<span>⌒</span><small>courbe</small>', 'une courbe dessinée par-dessus la barre'],
     angle: ['tj mot', '<span>∟</span><small>angle au sol</small>', 'un angle droit dessiné au sol, dans la zone'],
