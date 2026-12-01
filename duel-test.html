@@ -51,7 +51,7 @@
     <h1>Match de handball <em>Test</em></h1>
     <p>Version d’essai, sans compte : rien n’est enregistré, rien n’est gagné. Un vrai match 7 contre 7 où tu diriges ton équipe, et plus bas le duel 1 contre 1.</p>
   </div>
-  <a class="dt-lien" href="#touches"><span>Tutos : touches et combos<small id="dt-tutos-bilan">27 gestes à apprendre, des pièces à chaque tuto réussi</small></span><i aria-hidden="true">›</i></a>
+  <a class="dt-lien" href="#tutos"><span>Tutos : touches et combos<small id="dt-tutos-bilan">27 gestes à apprendre, des pièces à chaque tuto réussi</small></span><i aria-hidden="true">›</i></a>
 
   <section class="dt-bloc" aria-label="Match 7 contre 7">
     <h2>Match 7 contre 7</h2>
@@ -184,7 +184,7 @@ function majTutos() {
 }
 majTutos();
 $('#t-liste').addEventListener('click', e => { const b = e.target.closest('[data-geste]'); if (b) lancerTuto(b.dataset.geste); });
-function page() { const t = location.hash === '#touches'; $('#dt-touches').hidden = !t; $('#dt-accueil').hidden = t; scrollTo(0, 0); }
+function page() { const t = location.hash === '#tutos' || location.hash === '#touches'; $('#dt-touches').hidden = !t; $('#dt-accueil').hidden = t; scrollTo(0, 0); }
 addEventListener('hashchange', page); page();
 
 // ── le jeu : le même écran que dans Médoc Hand Cards (ouvrirDuel d'app.js), sans compte ──
