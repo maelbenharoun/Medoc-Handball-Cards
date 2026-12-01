@@ -29,7 +29,7 @@ const essais = {
   contrer: e => jouer(e, [{a: true}, 40], [N, 4]),
   changer: e => jouer(e, [{b: true}, 8], [N, 4]),
   // ── en attaque, au sol ──
-  debordement: e => { jouer(e, [BAS, 8]); for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 + .5 * i / 20); jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [G, 6], [D, 12]); },   // quart de cercle du bas vers la gauche, puis à droite
+  debordement: e => jouer(e, [N, 6], [G, 8], [D, 12]),   // gauche puis droite
   'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
   'feinte-tir': e => jouer(e, [{a: true}, 20], [{a: true, b: true}, 6], [N, 30]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
@@ -37,7 +37,7 @@ const essais = {
   'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },
   'passe-dos': e => { for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 * i / 14; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [{mx: 1, b: true}, 4], [N, 4]); },
   'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
-  croise: e => jouer(e, [G, 6], [N, 2], [D, 6], [{mx: 1, b: true}, 4], [N, 4]),
+  croise: e => jouer(e, [G, 6], [N, 2], [G, 6], [{mx: -1, b: true}, 4], [N, 4]),
   'passe-longue': e => jouer(e, [{b: true}, 60], [N, 4]),
   // ── en l'air ──
   roucoulette: e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: -1, type: 'roucoulette'}}, 1], [N, 4]); },
@@ -94,6 +94,9 @@ for (const m of tous) {
   const cle = m => (m.tuto === 'def' ? 'def' : 'att') + ' ' + m.seq.join(' '), vues = {}, doubles = [];
   for (const m of tous) { const k = cle(m); if (vues[k]) doubles.push(`${vues[k]} = ${m.id} (${k})`); vues[k] = m.id; }
   verif('aucune séquence en double', doubles.length === 0, doubles);
+  { const e = tuto('debordement', 'att', 'ARG'); jouer(e, [N, 6], [D, 8], [G, 12]); verif('débordement droite puis gauche : il part à gauche', fait(e, 'debordement') && moi(e).g?.cote === -1, moi(e).g); }
+  { const e = tuto('feinte-passe'); essais['feinte-passe'](e); verif('feinte de passe : l’inversion du joystick ne lance pas un débordement', fait(e, 'feinte-passe') && !fait(e, 'debordement'), vus(e).slice(-6)); }
+  { const e = tuto('croise'); essais.croise(e); verif('croisé (deux coups vers le voisin + rouge) : pas de débordement', fait(e, 'croise') && !fait(e, 'debordement')); }
   { const e = tuto('feinte-tir'); essais['feinte-tir'](e); verif('feinte de tir (vert tenu puis rouge) : le joueur ne saute pas et garde le ballon', !moi(e).air && e.b.porteur === moi(e).i && fait(e, 'feinte-tir'), vus(e).slice(-6)); }
   { const e = tuto('tirer'); sauter(e); jouer(e, [{mz: 1, a: true}, 3], [N, 30]); verif('en l’air, plus de combo au joystick : bas + vert donne un tir normal, pas un lob', (e.tir?.type ?? '') === '' && !fait(e, 'lob'), [e.tir?.type, vus(e).slice(-5)]); }
 }

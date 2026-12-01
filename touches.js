@@ -21,7 +21,7 @@ const Touches = (() => {
       {id: 'changer', avec: {n: ['ARG'], a: ['DC']}, nom: 'Changer de joueur', tuto: 'def', role: 'DC', pieces: 20, seq: ['R'], effet: 'En défense : passe au défenseur le plus proche du ballon.'},
     ]},
     {groupe: 'En attaque, au sol', mouvements: [
-      {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['qbas', 'opp'], effet: 'Quart de cercle au joystick, du bas vers un côté, puis bascule de l’autre côté : feinte d’un côté, départ de l’autre, le défenseur en face est pris à contre-pied.', stat: 'VIT'},
+      {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['g', 'd', 'ou', 'd', 'g'], effet: 'Avance, arrête-toi, puis gauche et droite (ou l’inverse) : feinte d’un côté, départ de l’autre, le défenseur en face est pris à contre-pied.', stat: 'VIT'},
       {id: 'demi-tour-contact', avec: {a: ['D']}, nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Pivot dos au défenseur, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
       {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['Vm', 'R'], effet: 'Arme ton saut (vert tenu) puis annule avec le rouge : le défenseur saute, le gardien réagit, tu gardes le ballon.', stat: 'MEN'},
       {id: 'feinte-passe', avec: {n: ['ARG'], a: ['D']}, nom: 'Feinte de passe', tuto: 'att', role: 'DC', pieces: 50, seq: ['R', 'opp'], effet: 'Le défenseur le plus proche part sur la fausse passe.', stat: 'PAS'},
@@ -29,7 +29,7 @@ const Touches = (() => {
       {id: 'tir-hanche', avec: {a: ['D', 'GB']}, nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
       {id: 'passe-dos', avec: {n: ['ARG'], a: ['D']}, nom: 'Passe dans le dos', tuto: 'att', role: 'DC', pieces: 50, seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
       {id: 'passe-pivot', avec: {n: ['PIV']}, nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
-      {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'd', 'R', 'ou', 'd', 'g', 'R'], effet: 'Course croisée avec ton voisin et remise : le défenseur doit choisir.', stat: 'MEN'},
+      {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'g', 'R', 'ou', 'd', 'd', 'R'], effet: 'Deux coups vers ton voisin, puis rouge : course croisée avec lui et remise, le défenseur doit choisir.', stat: 'MEN'},
       {id: 'passe-longue', avec: {n: ['AG']}, nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
     ]},
     {groupe: 'En l’air, après un saut', mouvements: [
@@ -53,7 +53,6 @@ const Touches = (() => {
   const JETONS = {
     h: ['tj fl', FLECHE, 'haut'], b: ['tj fl bas', FLECHE, 'bas'], g: ['tj fl gau', FLECHE, 'gauche'], d: ['tj fl dro', FLECHE, 'droite'],
     demi: ['tj', arc('M4.5 13a7.5 7.5 0 0 1 15 0M19.5 8.4V13h-4.6') + '<small>demi</small>', 'demi-tour du joystick'],
-    qbas: ['tj', arc('M12 19A8 8 0 0 1 4 11M4 15.6V11h4.6') + '<small>bas ➜ côté</small>', 'quart de cercle du bas vers un côté'],
     quart: ['tj', arc('M5 17A9 9 0 0 1 14 8M14 3.4V8H9.4') + '<small>quart</small>', 'quart de tour du joystick'],
     cote: ['tj mot', '<span>◀ ▶</span><small>tenu</small>', 'gauche ou droite maintenu'],
     vers: ['tj mot', '<span>➜</span><small>vers lui</small>', 'vers le porteur ou la passe'],

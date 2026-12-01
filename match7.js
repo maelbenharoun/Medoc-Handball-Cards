@@ -292,8 +292,9 @@ const Match7 = (() => {
     const por = b.porteur === j.i;
     if (por && !j.air) {   // ── en attaque, au sol ──
       I.lob = 0;
-      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, s3 = suite(3, .85), s2 = suite(2, .5);   // débordement : quart de cercle du bas vers un côté, puis l'autre côté (bas, gauche, droite ou bas, droite, gauche)
-      if (nouveau && (s3 === 'bgd' || s3 === 'bdg')) { debordement(e, j, s3 === 'bgd' ? 1 : -1, adv); vide(); }
+      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, s2 = suite(2, .5);
+      // débordement : gauche puis droite, ou l'inverse (il part du côté du 2e coup) ; pas pendant une passe en préparation (la feinte de passe inverse aussi le joystick)
+      if (nouveau && (s2 === 'gd' || s2 === 'dg') && !h.b && !I.pend) { debordement(e, j, s2 === 'gd' ? 1 : -1, adv); vide(); }
       else if (dAdv < 1.8 && tour(.6) >= 150 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.6)) || 1, adv); vide(); }
       else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
@@ -302,7 +303,7 @@ const Match7 = (() => {
         const q = tour(.3);
         if (q >= 70 && q < 200 && n > .5) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {dos: true}); geste(e, j, 'passe-dos', .5); } vide(); }
         else if (s2 === 'bh' && j.role !== 'PIV' && !(e.J[eq * 7 + 5].exclu > e.t)) { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
-        else if ((s2 === 'gd' || s2 === 'dg') && croise(e, j, s2 === 'gd' ? 1 : -1)) vide();
+        else if ((s2 === 'gg' || s2 === 'dd') && croise(e, j, s2 === 'dd' ? 1 : -1)) vide();   // croisé : deux coups vers le voisin, puis rouge
         else I.pend = {t, lx, lz, mx: h.mx || 0, mz: h.mz || 0};
       }
       if (I.pend && b.porteur === j.i) {   // passe : elle part au relâché (0,16 s au moins : le temps d'une feinte) ; maintenue = passe longue
@@ -538,7 +539,7 @@ const Match7 = (() => {
       passer: () => [{c: N, t: .5}, {c: G, t: .25}, {c: {mx: -1, b: true}, t: .2}, {c: G, t: .3}],
       contrer: () => [{c: N, t: 14, j: e => { const q = porteur(e); return !!q && (q.air || q.btn); }}, {c: {a: true}, t: .2}, {c: N, t: .5}],
       changer: () => [{c: N, t: .8}, {c: {b: true}, t: .12}, {c: N, t: .4}],
-      debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: B, t: .1}, tourne(Math.PI, 1.5 * Math.PI, .2), {c: G, t: .06}, {c: Dr, t: .14}, {c: N, t: .8}],   // quart de cercle du bas vers la gauche, puis à droite
+      debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: N, t: .1}, {c: G, t: .12}, {c: Dr, t: .14}, {c: N, t: .8}],   // il avance, s'arrête, gauche puis droite
       'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
       'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
       'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
@@ -546,7 +547,7 @@ const Match7 = (() => {
       'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
       'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
-      croise: () => [{c: N, t: .5}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: 1}],
+      croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 1}],
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .5}, {c: N, t: .8}],
       roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
