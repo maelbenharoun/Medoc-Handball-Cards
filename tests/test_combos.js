@@ -34,7 +34,7 @@ const essais = {
   'feinte-tir': e => jouer(e, [{a: true}, 20], [{a: true, b: true}, 6], [N, 30]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
   'tir-appui': e => jouer(e, [BAS, 6], [N, 3], [BAS, 6], [{mz: 1, a: true}, 4], [N, 60]),
-  'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },
+  'tir-hanche': e => { sauter(e); jouer(e, [{tir: {ax: .4, ay: -.3, type: 'hanche'}}, 1], [N, 4]); },
   'passe-dos': e => { for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 * i / 14; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [{mx: 1, b: true}, 4], [N, 4]); },
   'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
   croise: e => jouer(e, [G, 6], [N, 2], [G, 6], [{mx: -1, b: true}, 4], [N, 4]),
@@ -147,10 +147,10 @@ for (const m of tous) {
     if (rebond && Math.abs(rebond.vx - vx0 * .9) > 1 && Math.sign(rebond.vx) !== Math.sign(vx0)) tourne++;
     if (rebond && Math.abs(rebond.x) > 1.5) cote++;
     if (fin && fin.y < .45) bas++;
-    if (rebond && rebond.v >= rebond.v0 * .97) vif++;
+    if (rebond && rebond.v > rebond.v0 * .62 && rebond.v < rebond.v0 * .78) vif++;
     jouer(e, [N, 30]); if (vus(e).includes('but:0')) dedans++; else autres.push(vus(e).filter(x => !x.startsWith('geste')).slice(-3).join('+') + ' x=' + (fin ? fin.x.toFixed(2) + ' y=' + fin.y.toFixed(2) : '?')); }
   verif('le ballon change de direction au rebond (l’effet)', n >= 28 && tourne >= n - 2, {n, tourne});
-  verif('le ballon ne ralentit pas au rebond', vif >= n - 2, {n, vif});
+  verif('au rebond, le ballon ralentit d’environ 30 %', vif >= n - 2, {n, vif});
   verif('c’est un tir en bas : après le rebond, le ballon entre à moins de 45 cm du sol', bas >= n - 2, {n, bas});
   verif('et sans gardien il finit dans le but, alors qu’il a souvent rebondi hors de l’axe du but', dedans >= n * .8 && cote >= n * .3, {n, dedans, cote, autres: autres.slice(0, 6)});
 }
@@ -159,6 +159,12 @@ for (const m of tous) {
   { const e = tuto('tirer'), K = e.J[13], j = moi(e); jouer(e, [N, 240]); verif('porteur dans l’axe : le gardien est devant le centre du but', Math.abs(K.x) < .15 && K.z > .7 && K.z < 1.1, [K.x, K.z]); }
   { const e = tuto('roucoulette', 'att', 'AD'), K = e.J[13], j = moi(e); jouer(e, [N, 240]); verif('porteur à l’aile : le gardien est sur la ligne porteur → centre du but, près de son poteau', aligne(K, j) && K.x > .5, [K.x, K.z, j.x, j.z]); }
   { const e = tuto('tirer'), K = e.J[13], j = moi(e); jouer(e, [G, 360]); verif('il suit le porteur qui se déplace', aligne(K, j), [K.x, K.z, j.x, j.z]); }
+}
+{ // tir à la hanche dessiné (Maël, 1er déc. 2026 : « pareil pour le costal ») : il part bas et passe sous le contre
+  const e = tuto('tir-hanche'), j = moi(e); sauter(e); const d = e.J.find(x => x.eq === 1 && !x.gb && !x.absent); d.x = j.x; d.z = j.z - 1; d.y = .4; d.air = true; d.vy = 1; d.tAir = .1; d.tApex = .3;
+  jouer(e, [{tir: {ax: 0, ay: -.3, type: 'hanche'}}, 1]); const y0 = e.tir?.lb.y - j.y; jouer(e, [N, 60]);
+  verif('le ballon part à hauteur de hanche (1 m au-dessus des pieds) et n’est pas contré', e.tir !== undefined && Math.abs(y0 - 1) < .15 && !vus(e).some(x => x.startsWith('contre')), [y0, vus(e).slice(-5)]);
+  { const e2 = tuto('tir-hanche'); coller(e2, .7); jouer(e2, [HAUT, 30]); coller(e2, .7); jouer(e2, [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 30]); verif('bas + vert au contact n’est plus une combinaison : c’est un saut', !fait(e2, 'tir-hanche')); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

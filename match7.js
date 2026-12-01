@@ -102,8 +102,8 @@ const Match7 = (() => {
   function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { const roule = b.vy > -.9;   // il ne rebondit presque plus : il roule (sans le frottement d'un rebond à chaque image, qui l'arrêtait net)
     b.y = R; b.vy *= -(b.rest ?? .74); if (roule) { b.vy = 0; return false; } b.vx *= .9; b.vz *= .9;   // rest : rebond plus mou (roucoulette : le ballon reste bas)
     // roucoulette : l'effet donné au ballon le fait tourner au rebond, il repart vers le point visé dans le but (cibleX)
-    // (il ne perd pas de vitesse à ce rebond : il repart aussi vite qu'il est arrivé, droit vers le point visé ; Maël, 1er déc. 2026 : « après le rebond la balle est trop lente »)
-    if (b.cibleX !== undefined && b.vz < 0) { const vh = Math.hypot(b.vx, b.vz) / .9, dx = b.cibleX - b.x, dz = -b.z, n = Math.hypot(dx, dz) || 1; b.vx = dx / n * vh; b.vz = dz / n * vh; b.cibleX = undefined; }
+    // (il repart droit vers le point visé, à 70 % de la vitesse à laquelle il est arrivé : Maël, 1er déc. 2026, « fais ralentir un peu le rebond, environ 30 % »)
+    if (b.cibleX !== undefined && b.vz < 0) { const vh = Math.hypot(b.vx, b.vz) / .9 * .7, dx = b.cibleX - b.x, dz = -b.z, n = Math.hypot(dx, dz) || 1; b.vx = dx / n * vh; b.vz = dz / n * vh; b.cibleX = undefined; }
     return true; } return false; }
   // tir (comme le duel) : dans le repère d'attaque du tireur ; le gardien adverse réagit et va aussi loin qu'il peut
   // type : la variante du tir (combos) : appui (sans saut), hanche (sous le bras du défenseur : pas de contre), roucoulette (vrille au
@@ -331,7 +331,6 @@ const Match7 = (() => {
       else if (dAdv < 1.8 && tour(.9) >= 140 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.9)) || 1, adv); vide(); }
       // tir en appui : deux coups vers l'arrière puis vert (Maël, 1er déc. 2026 : « vers l'avant + saut » ne doit jamais être une combinaison : c'est la course d'élan de tous les tirs)
       else if (aBas && s2 === 'bb') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
-      else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       if (bBas && h.a && j.btn) { feinteTir(e, j); vide(); j.btn = false; j.ch = 0; I.aT = t + 9; c.btn = false; }   // feinte de tir : il arme son saut (vert tenu), le rouge l'annule
       else if (bBas && b.porteur === j.i) {
         const q = tour(.6);
@@ -349,9 +348,9 @@ const Match7 = (() => {
       c.btn = false; I.pend = null;
       if (h.tir) {   // tir dessiné au doigt : le trait donne le point visé et la variante du tir
         const T = h.tir, cc = {ax: cl(+T.ax || 0, -1.2, 1.2), ay: cl(+T.ay || 0, -1, 1), dx: +T.dx || .65}; I.lob = 0;
-        let type = ['roucoulette', 'lob', 'desaxe', 'chabala', 'plongeant'].includes(T.type) ? T.type : '';
+        let type = ['roucoulette', 'lob', 'desaxe', 'chabala', 'plongeant', 'hanche'].includes(T.type) ? T.type : '';
         if (type === 'plongeant' && !['AG', 'AD', 'PIV'].includes(j.role)) type = '';
-        if (type) tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
+        if (type) { tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); if (type === 'hanche') geste(e, j, 'tir-hanche', .6); } else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
       }
       else if (aBas) c.tirer = true;   // sans dessin (clavier) : un tir droit, visé au joystick ; les variantes ne se font plus qu'au trait
       else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu', .6); } }
@@ -584,7 +583,7 @@ const Match7 = (() => {
       'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
       'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
       'tir-appui': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .06}, {c: B, t: .12}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
-      'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
+      'tir-hanche': () => [{c: N, t: 1}, {c: {a: true}, t: .3}, {c: N, t: .12}, {trait: 'hanche'}],   // il saute de loin, le défenseur vient au contre : le trait part d'en bas
       'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
       croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 2}],

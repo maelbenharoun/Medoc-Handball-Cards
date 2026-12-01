@@ -1185,7 +1185,9 @@ export async function match7(sc, cfg) {
     }
     // tir désaxé (Maël, 1er déc. 2026) : c'est le point de départ du trait qui le décide : commencé à côté du tireur (40 cm ou plus), le ballon
     // part de là, à côté du contre
-    if (!res.type && povCam) { const dep = S.surZ(P[0].x, P[0].y, povCam.tz), off = dep ? dep.x - povCam.tx : 0; if (Math.abs(off) >= .4) { res.type = 'desaxe'; res.cote = Math.sign(off); res.dx = Math.min(.85, Math.abs(off)); } }
+    // tir à la hanche (« pareil pour le costal ») : le trait commence bas, à hauteur de hanche (moins de 1,25 m au-dessus de ses pieds) : le ballon part de là, sous les bras du contre
+    if (!res.type && povCam) { const dep = S.surZ(P[0].x, P[0].y, povCam.tz), off = dep ? dep.x - povCam.tx : 0, haut = dep ? dep.y - e.J[e.ctl[0]].y : 9;
+      if (haut < 1.25) res.type = 'hanche'; else if (Math.abs(off) >= .4) { res.type = 'desaxe'; res.cote = Math.sign(off); res.dx = Math.min(.85, Math.abs(off)); } }
     if (!res.type && ['AG', 'AD', 'PIV'].includes(role)) res.type = 'plongeant';   // ailier, pivot : ils plongent vers la zone
     return res;
   }
@@ -1397,6 +1399,7 @@ export async function match7(sc, cfg) {
     if (type === 'chabala') { const b2 = {x: P0.x, y: P0.y + 70}; return [P0, ...seg(P0, b2, 4), ...bez(b2, haut, dedans)]; }
     if (type === 'roucoulette') { const sol = S.ecran(e.J[e.ctl[0]].x * .35, 0, 2.4), fin = S.ecran(.9, .8, 0); return [P0, ...seg(P0, sol), ...seg(sol, fin)]; }
     if (type === 'desaxe') { const b2 = S.ecran(tj.x + .75, tj.y + 1.9, tj.z); return [b2, ...seg(b2, cible, 10)]; }   // le trait commence à côté du tireur
+    if (type === 'hanche') { const b2 = S.ecran(tj.x + .3, tj.y + .95, tj.z); return [b2, ...seg(b2, S.ecran(.9, .7, 0), 10)]; }   // il commence bas, à sa hanche
     return [P0, ...seg(P0, cible, 10)];
   }
   // la démo : les commandes de l'étape en cours (dt : temps de jeu, dtR : temps réel, pour le trait qui se dessine) ; joystick et boutons montrés
