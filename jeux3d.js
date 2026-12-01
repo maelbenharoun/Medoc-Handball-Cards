@@ -926,7 +926,7 @@ const GESTES = {
   'tir-appui': {clip: 'tir_appui_droite', lacherA: .25, T: .8}, 'tir-hanche': {clip: 'tir_hanche_droite', lacherA: .22, T: .8},
   'passe-dos': {clip: 'passe_dos_droite', de: 'lacher', T: .45}, 'passe-pivot': {clip: 'passe_rebond_pivot_droite', de: 'lacher', T: .45},
   croise: {clip: 'croise_remise_droite', T: .7}, 'croise-reception': {clip: 'croise_reception_droite', T: .9}, 'passe-longue': {clip: 'passe_longue_droite', de: 'lacher', T: .45},
-  'kung-fu': {clip: 'passe_en_suspension_droite', de: 'lacher', T: .5}, 'reprise-volee': {clip: 'reprise_de_volee_en_suspension_droite', de: 'contact', T: .25, fin: 'lacher'},
+  'kung-fu-passe': {clip: 'passe_en_suspension_droite', de: 'lacher', T: .5}, 'reprise-volee': {clip: 'reprise_de_volee_en_suspension_droite', de: 'contact', T: .25, fin: 'lacher'},
   interception: {clip: 'interception_droite', T: .7}, stopper: {clip: 'contact_neutralisation', T: .8}, 'vol-ballon': {clip: 'vol_ballon_bas_droite', T: .8},
 };
 // le tir d'un combo : son clip de suspension (du lâcher à la réception, comme gesteTir)

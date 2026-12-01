@@ -44,7 +44,7 @@ const essais = {
   lob: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'lob'}}, 1], [N, 40]); },
   'tir-desaxe': e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: .5, type: 'desaxe', cote: 1}}, 1], [N, 4]); },
   chabala: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'chabala'}}, 1], [N, 4]); },
-  'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3], [N, 4]); },
+  'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3]); let k = 0; while (k++ < 360 && !(e.b.porteur >= 0 && e.b.porteur !== 1 && e.J[e.b.porteur].air)) jouer(e, [N, 1]); jouer(e, [{tir: {ax: .4, ay: .3, type: ''}}, 1], [N, 4]); },   // la passe en l'air, puis le tir du partenaire
   // ── en défense (l'adversaire a le ballon) ──
   stopper: e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.4; jouer(e, [HAUT, 5], [N, 2], [HAUT, 5], [{mz: -1, b: true}, 3], [N, 4]); },
   interception: e => { let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 2400) jouer(e, [N, 1]); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
@@ -182,6 +182,16 @@ for (const m of tous) {
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 3}); let k = 0; while (e.phase !== 'jeu' && k++ < 600) M.pas(e, H, [{}]);
   const j = e.J[e.ctl[0]]; j.x = 0; j.z = 8.5; for (let q = 0; q < 30; q++) M.pas(e, H, [{a: true}]); for (let q = 0; q < 20; q++) M.pas(e, H, [{}]); M.pas(e, H, [{tir: {ax: 0, ay: 0, type: '', demo: true}}]);
   verif('en match, « démo » est ignoré', e.demoTir === false && !!e.tir);
+}
+{ // kung-fu (Maël, 1er déc. 2026) : la passe en suspension ne suffit pas, il faut le tir du partenaire en l'air
+  const e = tuto('kung-fu', 'att', 'ARG'); sauter(e); jouer(e, [{mx: -1, b: true}, 3], [N, 6]);
+  verif('après la passe en suspension : pas encore de kung-fu', !fait(e, 'kung-fu') && !ok(e) && fait(e, 'kung-fu-passe'));
+  let k = 0; while (k++ < 360 && !(e.b.porteur === 5 && e.J[5].air)) jouer(e, [N, 1]);
+  const reste = e.b.porteur === 5 ? 2 * e.J[5].tApex - e.J[5].tAir : 0;
+  verif('le pivot reçoit le ballon en l’air, avec au moins 0,3 s avant de retomber (le temps de dessiner au ralenti)', e.b.porteur === 5 && e.J[5].air && e.ctl[0] === 5 && reste > .3, reste);
+  jouer(e, [{tir: {ax: .3, ay: .2, type: ''}}, 1], [N, 4]);
+  verif('il tire avant de retomber : kung-fu, tuto validé', fait(e, 'kung-fu') && ok(e));
+  { const e2 = tuto('kung-fu', 'att', 'ARG'); sauter(e2); jouer(e2, [{mx: -1, b: true}, 3], [N, 300]); verif('il retombe sans tirer : pas de kung-fu', !fait(e2, 'kung-fu') && !ok(e2)); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

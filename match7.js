@@ -109,7 +109,11 @@ const Match7 = (() => {
   // type : la variante du tir (combos) : appui (sans saut), hanche (sous le bras du défenseur : pas de contre), roucoulette (vrille au
   // rebond), lob, desaxe (parti à côté du contre : cote = −1 ou 1), chabala (feinte puis lob), plongeant (plus près, plus d'angle)
   function tirer(e, i, ax, ay, type = '', cote = 0, dx = .65) {   // dx : de combien le tir désaxé part à côté (mètres)
-    const j = e.J[i], f = j.eq, L = loc(f, j), sol = type === 'appui' || type === 'hanche', q = sol ? .62 : qualite(j), lobe = type === 'lob' || type === 'chabala';
+    const j = e.J[i], f = j.eq, L = loc(f, j);
+    // kung-fu (Maël, 1er déc. 2026 : « il faut que le deuxième joueur tire pour réussir le kung-fu ») : le geste est fait quand le partenaire,
+    // qui a reçu la passe en l'air, tire avant de retomber
+    if (j.m.volee && j.air) { j.m.volee = false; e.ev.push(`geste:kung-fu:${i}`); }
+    const sol = type === 'appui' || type === 'hanche', q = sol ? .62 : qualite(j), lobe = type === 'lob' || type === 'chabala';
     const c = D.viser(lobe ? ax * .5 : type === 'desaxe' ? cl(ax, -.9, .9) : ax, lobe ? .55 : type === 'roucoulette' ? -1 : ay), parfait = q >= 1 && !sol;
     const disp = j.p.disp * (1 + 2.4 * (1 - q)) * (type === 'desaxe' ? 1.5 : type === 'roucoulette' ? .8 : 1), ang = e.r() * Math.PI * 2, ray = disp * Math.sqrt(e.r());
     const tx = c.x + Math.cos(ang) * ray, ty = c.y + Math.sin(ang) * ray * .7;
@@ -179,7 +183,7 @@ const Match7 = (() => {
       if (k > .15 && k < .92 && !v.sansInter) for (const i of champ(1 - c.eq)) { const o = e.J[i], large = e.t < (o.m.inter || 0) ? 1.9 : o.m.dissu ? 1.5 : 1; if (o.exclu > e.t || v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > (.5 + .35 * o.p.prise) * large) continue;
         v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); return; } }
       if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7;
-        if (c.m.kungfu) { c.m.kungfu = 0; if (c.air) e.ev.push(`geste:reprise-volee:${v.a}`); } if (v.rebond && e.ia[c.eq]) Object.assign(e.ia[c.eq], {drive: true, t0: null, td: e.t, hold: .2, aim: null, err: null, w: 0, tw: 0}); }
+        if (c.m.kungfu) { c.m.kungfu = 0; if (c.air) { c.m.volee = true; /* il a le ballon en l'air : son tir fera le kung-fu */ e.ev.push(`geste:reprise-volee:${v.a}`); } } if (v.rebond && e.ia[c.eq]) Object.assign(e.ia[c.eq], {drive: true, t0: null, td: e.t, hold: .2, aim: null, err: null, w: 0, tw: 0}); }
       return;
     }
     // tir en vol, dans le repère d'attaque du tireur
@@ -362,7 +366,7 @@ const Match7 = (() => {
         if (type) { tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); if (type === 'hanche') geste(e, j, 'tir-hanche', .6); } else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
       }
       else if (aBas) c.tirer = true;   // sans dessin (clavier) : un tir droit, visé au joystick ; les variantes ne se font plus qu'au trait
-      else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu', .6); } }
+      else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu-passe', .6); } }
     } else if (e.poss !== eq && !j.air) {   // ── en défense ──
       const P = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null, dP = P ? dist(P, j) : 99;
       j.m.dissu = false; I.pend = null; I.lob = 0;
@@ -527,7 +531,7 @@ const Match7 = (() => {
       }
       // kung-fu : le receveur court vers la zone et saute pour prendre la passe en l'air (tout seul, tant que le joueur ne le dirige pas)
       if (actif && j.m.kungfu && b.vol?.a === j.i && !j.air) { const L = loc(j.eq, j), k = 6.25 / Math.max(.1, D.dZone(L.x, L.z)), cx = cl(L.x, -1.5, 1.5);
-        if (j.m.kungfu - e.t < .3) { sauter(j, .85); const w = mon(j.eq, {x: 0, z: 0}), dn = Math.hypot(w.x - j.x, w.z - j.z) || 1; j.vx = (w.x - j.x) / dn * 3.5; j.vz = (w.z - j.z) / dn * 3.5; }
+        if (j.m.kungfu - e.t < .15) { sauter(j, .9); /* il saute tard : il lui reste du temps en l'air pour tirer */ const w = mon(j.eq, {x: 0, z: 0}), dn = Math.hypot(w.x - j.x, w.z - j.z) || 1; j.vx = (w.x - j.x) / dn * 3.5; j.vz = (w.z - j.z) / dn * 3.5; }
         else if (!h || Math.hypot(h.mx || 0, h.mz || 0) < .2) Object.assign(c, vers(j, mon(j.eq, {x: cx + (L.x - cx) * k, z: L.z * k}), .3)); }
       if (j.m.dissu) frein *= .6;
       if (j.m.interFin === undefined && j.m.inter) j.m.interFin = j.m.inter;
@@ -538,7 +542,7 @@ const Match7 = (() => {
         if (c.passeA !== undefined) passer(e, j.i, c.passeA);
         else if (j.air && (h ? c.tirer : c.btn && !j.btnAir)) tirer(e, j.i, c.ax || 0, c.ay || 0);
       }
-      j.btnAir = j.air && !!c.btn;
+      j.btnAir = j.air && !!c.btn; if (!j.air) j.m.volee = false;   // retombé sans tirer : pas de kung-fu
       if (b.porteur === j.i && e.accroPrev && !g?.elan) frein *= .55;
       const enAir = j.air;
       if (bouger(e, j, j.air ? {} : c, frein) && b.porteur === j.i) atterri = j.i;
@@ -599,7 +603,7 @@ const Match7 = (() => {
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .75}, {c: N, t: .8}],
       roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => [{c: N, t: 1}, {c: {a: true}, t: .3}, {c: N, t: .12}, {trait: 'desaxe'}],   // il saute de loin : le défenseur sort au contre, juste devant lui
       chabala: () => tir('chabala'),
-      'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
+      'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .1}, {trait: 'tir'}],   // la passe en l'air, puis le tir du partenaire
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
     stopper: () => { const face = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z + 1.7 - j.z, n = Math.hypot(dx, dz); return n < .15 ? {} : {mx: dx / Math.max(n, .5), mz: dz / Math.max(n, .5)}; };
       return [{c: face, t: 6, j: (e, j) => { const q = porteur(e); return !!q && Math.abs(q.x - j.x) < .5 && j.z > q.z + .9 && dP(e, j) < 2.1; }}, {c: N, t: .05}, {c: H, t: .1}, {c: N, t: .05}, {c: H, t: .1}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .5}]; },
