@@ -899,6 +899,7 @@ body.avec-intro { overflow: hidden; }
 .t3-trace { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2500; pointer-events: none; }
 .t3-trace polyline { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 8px rgba(255, 210, 87, .9)); }
 .passe-top .t3-trace polyline { stroke: #5bd68a; } .passe-rate .t3-trace polyline { stroke: #e5484d; }
+.t3-trace .tu-doigt { fill: rgba(255, 255, 255, .35); stroke: #fff; stroke-width: 3; }   /* démo d'un tuto : le doigt qui trace */
 .t3 .s3-vitesse { z-index: 2600; }
 /* bandeau sombre en haut des scènes 3D : le score et « Fermer » restent lisibles devant les murs clairs de la salle */
 .t3::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(110px + env(safe-area-inset-top)); z-index: 1; pointer-events: none;

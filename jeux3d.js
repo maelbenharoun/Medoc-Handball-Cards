@@ -1256,7 +1256,7 @@ export async function match7(sc, cfg) {
     pars = [null, null]; porAvant = -1; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();
-    okT = pauseT = 0; demo = TU && mode === 'demo' ? {i: 0, t: 0, fini: 0, tr: null, etapes: M.DEMOS[TU.geste]()} : null; majConseil();
+    doigtEl && (doigtEl.style.display = 'none'); okT = pauseT = 0; demo = TU && mode === 'demo' ? {i: 0, t: 0, fini: 0, tr: null, etapes: M.DEMOS[TU.geste]()} : null; majConseil();
     C.mx = C.mz = 0; C.a = C.b = false; bA.classList.remove('on'); bB.classList.remove('on'); joyEl.classList.remove('on'); joy.id = null;
     if (demo) { annonce('Démo', 'Regarde le geste, à sa vraie vitesse', null, 1500); miniAide(''); }
     else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
@@ -1402,22 +1402,32 @@ export async function match7(sc, cfg) {
     if (type === 'hanche') { const b2 = S.ecran(tj.x + .3, tj.y + .95, tj.z); return [b2, ...seg(b2, S.ecran(.9, .7, 0), 10)]; }   // il commence bas, à sa hanche
     return [P0, ...seg(P0, cible, 10)];
   }
+  // le doigt de la démo : un rond au bout du trait qui se dessine (dans le même dessin que le trait)
+  let doigtEl = null;
+  const doigtA = pt => { if (!doigtEl) { doigtEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); doigtEl.setAttribute('r', 15); doigtEl.setAttribute('class', 'tu-doigt'); poly.parentNode.appendChild(doigtEl); }
+    doigtEl.style.display = pt ? '' : 'none'; if (pt) { doigtEl.setAttribute('cx', pt.x); doigtEl.setAttribute('cy', pt.y); } };
   // la démo : les commandes de l'étape en cours (dt : temps de jeu, dtR : temps réel, pour le trait qui se dessine) ; joystick et boutons montrés
   function cmdDemo(dt, dtR) {
     const d = demo, j = e.J[e.ctl[0]], st = d.etapes[d.i]; let c = {};
     if (!st) { if (d.etapes.boucle && e.t < 60) { d.i = 0; d.t = 0; } else d.fini += dtR; }
     else if (st.gardien) {   // mode gardien : le trait part des mains et va là où le ballon arrive ; les mains suivent
       const T = e.tir && e.tir.f === 1 && !e.tir.fini ? e.tir : null, pl = e.J[6].plonge;
-      if (T && pl && vue === 'gb') { d.vu = true; d.t += dtR; const u = cl(d.t / .45), a = S.ecran(-pl.x0, 1.15, ZGB), w = {x: -pl.x0 + (-T.arr.x + pl.x0) * u, y: 1.15 + (T.arr.y - 1.15) * u}, b2 = S.ecran(w.x, w.y, ZGB);
-        C.main = w; poly.setAttribute('points', `${a.x},${a.y} ${b2.x},${b2.y}`); }
-      else if (d.vu && !T) { d.vu = false; d.i++; d.t = 0; C.main = null; poly.setAttribute('points', ''); }
+      if (T && pl && vue === 'gb') { d.vu = true; d.t += dtR; const u = cl((d.t - .35) / .55) /* 0,35 s pour voir le tir, puis le trait d'un doigt en 0,55 s */, a = S.ecran(-pl.x0, 1.15, ZGB), w = {x: -pl.x0 + (-T.arr.x + pl.x0) * u, y: 1.15 + (T.arr.y - 1.15) * u}, b2 = S.ecran(w.x, w.y, ZGB);
+        C.main = w; poly.setAttribute('points', `${a.x},${a.y} ${b2.x},${b2.y}`); doigtA(b2); }
+      else if (d.vu && !T) { d.vu = false; d.i++; d.t = 0; C.main = null; poly.setAttribute('points', ''); doigtA(null); }
       else if (!T && (d.t += dtR) > 3) { d.i++; d.t = 0; }
     }
     else if (st.trait) {
       if (!d.tr) { if (peutTirer() && vue === 'tir') d.tr = {pts: formeTrait(st.trait), t: 0}; else if ((d.t += dtR) > 2) { d.i++; d.t = 0; } }
-      if (d.tr) { const T = d.tr; T.t += dtR; const n = Math.max(1, Math.min(T.pts.length, Math.ceil(T.t / .75 * T.pts.length)));
-        poly.setAttribute('points', T.pts.slice(0, n).map(q => `${q.x},${q.y}`).join(' '));
-        if (n >= T.pts.length) { const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
+      // le trait se dessine à la vitesse d'un doigt (demande de Maël, 1er déc. 2026 : « montre le tracé avec une vitesse humaine ») : le doigt se
+      // pose (0,3 s), trace à ~380 px par seconde (entre 0,8 et 1,6 s selon la longueur), puis se lève : le tir part. Un rond montre le doigt.
+      if (d.tr) { const T = d.tr; T.t += dtR;
+        if (!T.long) { T.cum = [0]; for (let i = 1; i < T.pts.length; i++) T.cum.push(T.cum[i - 1] + Math.hypot(T.pts[i].x - T.pts[i - 1].x, T.pts[i].y - T.pts[i - 1].y)); T.long = T.cum[T.cum.length - 1] || 1; T.dur = cl(T.long / 380, .8, 1.6); }
+        const presse = j.air && 2 * j.tApex - j.tAir < .07;   // le joueur retombe : le doigt finit son trait tout de suite
+        const u = presse ? 1 : cl((T.t - .3) / T.dur), fait = u * T.long; let n = 1; while (n < T.pts.length && T.cum[n] <= fait) n++;
+        const A = T.pts[n - 1], B = T.pts[Math.min(n, T.pts.length - 1)], k = n < T.pts.length ? (fait - T.cum[n - 1]) / Math.max(1e-6, T.cum[n] - T.cum[n - 1]) : 0, bout = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
+        poly.setAttribute('points', [...T.pts.slice(0, n), bout].map(q => `${q.x},${q.y}`).join(' ')); doigtA(bout);
+        if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
     } else { d.t += dt; c = typeof st.c === 'function' ? st.c(e, j, cl(d.t / st.t)) : st.c; if (d.t >= st.t || st.j?.(e, j)) { d.i++; d.t = 0; } }
     const n = Math.hypot(c.mx || 0, c.mz || 0), on = n > .1;
     joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * .26}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
