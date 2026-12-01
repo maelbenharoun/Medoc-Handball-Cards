@@ -1327,7 +1327,11 @@ export async function match7(sc, cfg) {
           pars[j.eq] ||= parade(o, p.x < p.x0, Math.abs(p.x - p.x0) < .35, p.y);
           gesteParade(o, pars[j.eq], p, e.t); ky = p.y > 1.5 ? .16 * Math.sin(Math.PI * w) : 0; }
         else { pars[j.eq] = null; if (o.gs?.nom === 'gardien-feinte' && e.t - o.gs.t0 < 1.4) o.geste('gardien_battu_feinte_droite', suivre(e.t - o.gs.t0, [0, 0], [1.4, .7]), .1); }
-        o.mettre(j.x, ky, j.z, j.eq === 0 ? Math.PI : 0); return;
+        // le gardien regarde toujours le tireur (demande de Maël, 1er déc. 2026) : celui qui a tiré, sinon le porteur, sinon le ballon ;
+        // il tourne en douceur, sans jamais tourner le dos au terrain (70° au plus de chaque côté)
+        { const base = j.eq === 0 ? Math.PI : 0, q2 = e.tir ? e.J[e.tir.de] : por === j ? null : por || b, voulu = q2 ? Math.atan2(q2.x - j.x, q2.z - j.z) : base;   // ballon en main : droit devant
+          const ecart = cl(Math.atan2(Math.sin(voulu - base), Math.cos(voulu - base)), -1.22, 1.22); o.capG = (o.capG ?? 0) + (ecart - (o.capG ?? 0)) * (1 - Math.exp(-dt / .12));
+          o.mettre(j.x, ky, j.z, base + o.capG); } return;
       }
       o.mettre(j.x, j.y, j.z); o.ancre = false;
       const but = j.eq === 0 ? 0 : 40, def = j.eq !== e.poss, a = por === j;
