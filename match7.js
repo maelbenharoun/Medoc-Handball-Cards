@@ -312,9 +312,15 @@ const Match7 = (() => {
     if (loc(por.eq, j).z < loc(por.eq, por).z + .35) { por.stoppe = true; por.vx = por.vz = 0; por.btn = false; por.ch = 0; e.ev.push('dribble-stoppe:' + por.eq); if (e.ia[por.eq]) Object.assign(e.ia[por.eq], {drive: false, tDec: e.t + .35}); }
     else if (e.r() < .5) { j.exclu = e.t + 10; e.ev.push('exclusion:' + j.eq); } else j.gele = e.t + .6;
   }
-  function voler(e, j, por) {   // main sur le ballon pendant le dribble ; raté, c'est une faute
-    geste(e, j, 'vol-ballon', .5);
-    if (!por.air && Math.hypot(por.vx, por.vz) > .8 && e.r() < cl(.3 + .5 * (j.p.prise - p01.pas(por)), .1, .8)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); }
+  // Voler le ballon (demande de Maël, 1er déc. 2026 : « permette de récupérer la balle si l'adversaire dribble, mais tu restes un petit temps sur
+  // place si tu es trop loin de lui ») : la main part vers le ballon, à n'importe quelle distance. À portée (1,3 à 1,8 m selon la DÉF) d'un porteur
+  // qui dribble (au sol, en mouvement, pas stoppé) : ballon récupéré. Trop loin : mon joueur reste sur place 0,6 s. À portée d'un porteur qui ne
+  // dribble pas (ballon tenu, en l'air) : la main touche le bras, coup franc.
+  function voler(e, j, por) {
+    geste(e, j, 'vol-ballon-essai', .5);
+    const d = Math.hypot(por.x - j.x, por.z - j.z), portee = 1.3 + .5 * j.p.prise;
+    if (d > portee) { j.gele = e.t + .6; j.vx = j.vz = 0; e.ev.push('vol-rate:' + j.eq); return; }
+    if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
     else { coupFranc(e, por); j.gele = e.t + .6; }
   }
   // ce que font le joystick et les deux boutons du joueur h pour son joueur j : renvoie ses commandes de déplacement, et lance les gestes
@@ -389,7 +395,7 @@ const Match7 = (() => {
         else if (Math.abs(lx) > .8 && Math.abs(lz) < .5) { j.m.unBras = {w: Math.sign(h.mx || 0), t: t + 1.6}; e.ev.push(`geste:contre-un-bras:${j.i}`); }
       }
       if (bBas) {
-        if (P && dir === 'b' && dP < 1.8) voler(e, j, P);
+        if (P && dir === 'b') voler(e, j, P);   // à n'importe quelle distance : trop loin, il reste sur place un instant
         else I.pendD = t;
       }
       if (I.pendD) {   // rouge bref = changer de joueur ; maintenu = dissuasion (bras écartés : il ferme les passes, mais se déplace moins vite)
@@ -627,7 +633,7 @@ const Match7 = (() => {
       const va = (e, j, c) => { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); return n < .25 ? {} : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}; };
       return Object.assign([{c: (e, j) => va(e, j, pt(e)), t: 20, j: (e, j) => e.b.vol?.type === 'passe' && Math.hypot(e.b.x - j.x, e.b.z - j.z) < 2.6},
         {c: (e, j) => { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n, a: true}; }, t: .12}, {c: N, t: .7}], {boucle: true}); },
-      'vol-ballon': () => [{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.5}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .5}],
+      'vol-ballon': () => Object.assign([{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.25}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .7}], {boucle: true}),   // il s'approche du dribbleur, puis bas + rouge ; il recommence tant qu'il n'a pas le ballon
       'contre-un-bras': () => [{c: N, t: .5}, {c: Dr, t: .1}, {c: {mx: 1, a: true}, t: .25}, {c: N, t: .6}],
       dissuasion: () => [{c: N, t: .5}, {c: {b: true}, t: .7}, {c: N, t: .3}],
       // arrêter : il attend le tir, puis ses mains vont au ballon (étape « gardien », jouée par l'affichage) ; recommence tant que l'arrêt n'est pas fait

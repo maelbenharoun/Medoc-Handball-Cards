@@ -927,7 +927,7 @@ const GESTES = {
   'passe-dos': {clip: 'passe_dos_droite', de: 'lacher', T: .45}, 'passe-pivot': {clip: 'passe_rebond_pivot_droite', de: 'lacher', T: .45},
   croise: {clip: 'croise_remise_droite', T: .7}, 'croise-reception': {clip: 'croise_reception_droite', T: .9}, 'passe-longue': {clip: 'passe_longue_droite', de: 'lacher', T: .45},
   'kung-fu-passe': {clip: 'passe_en_suspension_droite', de: 'lacher', T: .5}, 'reprise-volee': {clip: 'reprise_de_volee_en_suspension_droite', de: 'contact', T: .25, fin: 'lacher'},
-  'interception-essai': {clip: 'interception_droite', T: .7}, stopper: {clip: 'contact_neutralisation', T: .8}, 'vol-ballon': {clip: 'vol_ballon_bas_droite', T: .8},
+  'interception-essai': {clip: 'interception_droite', T: .7}, stopper: {clip: 'contact_neutralisation', T: .8}, 'vol-ballon-essai': {clip: 'vol_ballon_bas_droite', T: .8},
 };
 // le tir d'un combo : son clip de suspension (du lâcher à la réception, comme gesteTir)
 const TIRS = {roucoulette: 'roucoulette_suspension_droite', lob: 'lob_suspension_droite', desaxe: 'tir_desaxe_suspension_droite', chabala: 'chabala_suspension_droite', plongeant: 'tir_en_plongeant_droite'};
@@ -1123,7 +1123,7 @@ export async function duel(sc, cfg) {
 // le nom de chaque geste de combo, annoncé à l'écran quand mon joueur le fait
 const NOMS_GESTES = {debordement: 'Débordement !', 'demi-tour-contact': 'Demi-tour contact !', 'feinte-tir': 'Feinte de tir', 'feinte-passe': 'Feinte de passe', 'tir-appui': 'Tir en appui', 'tir-hanche': 'Tir à la hanche',
   'passe-dos': 'Passe dans le dos', 'passe-pivot': 'Passe au pivot', croise: 'Croisé', 'passe-longue': 'Passe longue', roucoulette: 'Roucoulette !', lob: 'Lob !', 'tir-desaxe': 'Tir désaxé', chabala: 'Chabala !', 'kung-fu': 'Kung-fu !',
-  'tir-plongeant': 'Tir en plongeant', stopper: 'Stoppé !', 'interception-essai': 'Interception…', 'vol-ballon': 'Main sur le ballon', 'contre-un-bras': 'Contre à un bras', dissuasion: 'Dissuasion'};
+  'tir-plongeant': 'Tir en plongeant', stopper: 'Stoppé !', 'interception-essai': 'Interception…', 'vol-ballon-essai': 'Main sur le ballon', 'contre-un-bras': 'Contre à un bras', dissuasion: 'Dissuasion'};
 // ── 6. Le match 7 contre 7 (demande de Maël, 30 nov. 2026 : « un vrai match, comme un FIFA du handball »). Règles et physique :
 // match7.js (Match7) ; ici, les commandes et l'affichage. Mon équipe (0, en blanc) attaque vers le haut de l'écran (but z = 0),
 // caméra haute derrière le ballon. Joystick : le joueur que je dirige (anneau doré : le porteur en attaque, le défenseur le plus

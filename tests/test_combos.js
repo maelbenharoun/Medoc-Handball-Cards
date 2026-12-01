@@ -50,7 +50,7 @@ const essais = {
   // interception : à 1,4 m de la ligne de passe, je me jette vers le ballon quand il passe ; jusqu'à le récupérer
   interception: e => { for (let k = 0; k < 120 * 90 && !fait(e, 'interception'); k++) { const j = moi(e), A = e.J[9], B2 = e.J[8], c = {x: (A.x + B2.x) / 2, z: (A.z + B2.z) / 2 + 1.4}, v = e.b.vol?.type === 'passe' && Math.hypot(e.b.x - j.x, e.b.z - j.z) < 2.6;
     if (v) { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; jouer(e, [{mx: dx / n, mz: dz / n, a: true}, 14], [N, 80]); } else { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); jouer(e, [n < .25 ? N : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}, 1]); } } },
-  'vol-ballon': e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.2; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]); },
+  'vol-ballon': e => { for (let k = 0; k < 40 && !fait(e, 'vol-ballon'); k++) { let n = 0; while (n++ < 1200 && !(e.b.porteur === 9 && !e.J[9].air && !e.J[9].stoppe && Math.hypot(e.J[9].vx, e.J[9].vz) > 1)) jouer(e, [N, 1]); const p = e.J[9], j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 80]); } },   // à côté du dribbleur : bas + rouge
   'contre-un-bras': e => jouer(e, [{mx: 1, a: true}, 40], [N, 4]),
   dissuasion: e => jouer(e, [{b: true}, 50], [N, 4]),
   // le gardien : mes mains vont là où le ballon arrive, jusqu'à ce qu'un tir soit arrêté
@@ -225,6 +225,18 @@ for (const m of tous) {
   verif('se jeter loin du ballon : la tentative est faite, le tuto n’est pas validé', fait(e, 'interception-essai') && !fait(e, 'interception') && !ok(e));
   const e2 = tuto('interception', 'def'); essais.interception(e2);
   verif('ballon récupéré : interception, tuto validé, et c’est mon joueur qui a le ballon', fait(e2, 'interception') && ok(e2) && vus(e2).includes('interception:0'), vus(e2).filter(x => x.startsWith('geste') || x.startsWith('inter')).slice(-4));
+}
+{ // voler le ballon (Maël, 1er déc. 2026) : récupéré si l'adversaire dribble ; trop loin, mon joueur reste sur place un instant
+  const dribble = e => { let n = 0; while (n++ < 1200 && !(e.b.porteur === 9 && !e.J[9].air && !e.J[9].stoppe && Math.hypot(e.J[9].vx, e.J[9].vz) > 1)) jouer(e, [N, 1]); return e.J[9]; };
+  { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]);
+    verif('à portée d’un joueur qui dribble : ballon récupéré, tuto validé', e.b.porteur === j.i && fait(e, 'vol-ballon') && ok(e) && !vus(e).some(x => x.startsWith('coup-franc')), vus(e).slice(-5)); }
+  { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 5; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3]);
+    const x0 = j.x, z0 = j.z; let max = 0; for (let k = 0; k < 50; k++) { jouer(e, [{mz: -1}, 1]); max = Math.max(max, Math.hypot(j.x - x0, j.z - z0)); }
+    verif('trop loin : tentative, pas de ballon, pas de faute, tuto non validé', fait(e, 'vol-ballon-essai') && !fait(e, 'vol-ballon') && !ok(e) && e.b.porteur !== j.i && vus(e).includes('vol-rate:0'), vus(e).slice(-5));
+    verif('trop loin : il reste sur place un instant (moins de 30 cm en 0,4 s, joystick poussé)', max < .3, max);
+    jouer(e, [{mz: -1}, 80]); verif('puis il repart', Math.hypot(j.x - x0, j.z - z0) > .5, Math.hypot(j.x - x0, j.z - z0)); }
+  { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); p.stoppe = true; p.vx = p.vz = 0; j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]);
+    verif('à portée d’un porteur qui ne dribble pas : pas de ballon', !fait(e, 'vol-ballon') && e.b.porteur !== j.i && !ok(e)); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
