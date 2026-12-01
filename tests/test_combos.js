@@ -46,7 +46,7 @@ const essais = {
   chabala: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'chabala'}}, 1], [N, 4]); },
   'kung-fu': e => { sauter(e); jouer(e, [{mx: -1, b: true}, 3]); let k = 0; while (k++ < 360 && !(e.b.porteur >= 0 && e.b.porteur !== 1 && e.J[e.b.porteur].air)) jouer(e, [N, 1]); jouer(e, [{tir: {ax: .4, ay: .3, type: ''}}, 1], [N, 4]); },   // la passe en l'air, puis le tir du partenaire
   // ── en défense (l'adversaire a le ballon) ──
-  stopper: e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.4; jouer(e, [HAUT, 5], [N, 2], [HAUT, 5], [{mz: -1, b: true}, 3], [N, 4]); },
+  stopper: e => { for (let k = 0; k < 720 && !fait(e, 'stopper'); k++) { const p = e.J[e.b.porteur] || e.b, j = moi(e), n = Math.hypot(p.x - j.x, p.z - j.z) || 1; jouer(e, [{mx: (p.x - j.x) / n, mz: (p.z - j.z) / n}, 1]); } },   // je fonce sur le porteur
   interception: e => { let k = 0; while (e.b.vol?.type !== 'passe' && k++ < 2400) jouer(e, [N, 1]); jouer(e, [{mx: 1, a: true}, 3], [N, 4]); },
   'vol-ballon': e => { const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z + 1.2; jouer(e, [BAS, 4], [{mz: 1, b: true}, 3], [N, 4]); },
   'contre-un-bras': e => jouer(e, [{mx: 1, a: true}, 40], [N, 4]),
@@ -66,9 +66,22 @@ for (const m of tous) {
 { let buts = 0, n = 0; for (let g = 1; g <= 40; g++) { const e = tuto('lob', 'att', 'DC', g); e.J[13].m.sorti = 0; essais.lob(e); if (e.tir || vus(e).includes('tir')) { n++; jouer(e, [N, 200]); if (vus(e).some(x => x === 'but:0')) buts++; } }
   verif('lob : le tir part, et il marque parfois (gardien sorti ou non)', n >= 35, {n, buts}); }
 { const e = tuto('feinte-tir'); coller(e, 1.5); essais['feinte-tir'](e); verif('feinte de tir : le gardien mord (il réagira plus tard)', e.J[13].m.feinte > e.t - 1); }
-{ let ex = 0, cf = 0; for (let g = 1; g <= 30; g++) { const e = tuto('stopper', 'def', 'DC', g); const p = e.J[e.b.porteur], j = moi(e); j.x = p.x; j.z = p.z - 1.4;   // mal placé : derrière le porteur
-    jouer(e, [BAS, 5], [N, 2], [BAS, 5], [{mz: 1, b: true}, 3], [N, 4]); if (vus(e).includes('exclusion:0')) ex++; if (vus(e).some(x => x.startsWith('coup-franc'))) cf++; }
-  verif('stopper mal placé : une exclusion de temps en temps, jamais de coup franc', ex > 3 && ex < 27 && cf === 0, {ex, cf}); }
+{ // stopper le porteur (Maël, 1er déc. 2026) : lui foncer dessus suffit ; il arrête son dribble et ne peut plus avancer
+  const fonce = (e, n = 720) => { for (let k = 0; k < n && !fait(e, 'stopper'); k++) { const p = e.J[e.b.porteur] || e.b, j = moi(e), d = Math.hypot(p.x - j.x, p.z - j.z) || 1; jouer(e, [{mx: (p.x - j.x) / d, mz: (p.z - j.z) / d}, 1]); } };
+  { const e = tuto('stopper', 'def'); fonce(e); const p = e.J[9];
+    verif('foncer sur le porteur, sans aucun bouton : il est stoppé', fait(e, 'stopper') && p.stoppe === true && ok(e), vus(e).filter(x => x.startsWith('geste')).slice(-3));
+    const z0 = p.z, x0 = p.x; let max = 0; for (let k = 0; k < 180 && e.b.porteur === 9 && !p.air && !vus(e).some(x => x.startsWith('coup-franc')); k++) { jouer(e, [G, 1]); if (!vus(e).some(x => x.startsWith('coup-franc'))) max = Math.max(max, Math.hypot(p.x - x0, p.z - z0)); }
+    verif('dribble arrêté : il n’avance plus (je m’écarte : il reste sur place)', max < .4, max); }
+  { const e = tuto('stopper', 'def'), p = e.J[9]; p.x = 0; p.z = 31.5; p.stoppe = true; moi(e).x = 6; jouer(e, [N, 240]);
+    verif('stoppé près de la zone, il lui reste le tir : il tire sur place', vus(e).includes('tir'), vus(e).filter(x => !x.startsWith('geste')).slice(-5)); }
+  { const e = tuto('interception', 'def'), p = e.J[9]; jouer(e, [N, 30]); p.stoppe = true; let k = 0; while (k++ < 1200 && !vus(e).includes('passe')) jouer(e, [N, 1]);
+    verif('stoppé loin du but avec un partenaire : il passe, et le receveur peut de nouveau dribbler', vus(e).includes('passe') && e.J.every(q => !q.stoppe || e.b.vol), [vus(e).includes('passe')]); }
+  { const e = tuto('stopper', 'def'), j = moi(e); for (let k = 0; k < 360 && !fait(e, 'stopper'); k++) { const p = e.J[9], d = Math.hypot(p.x - j.x, p.z - j.z) || 1; jouer(e, [{mx: (p.x - j.x) / d * .25, mz: (p.z - j.z) / d * .25}, 1]); }
+    verif('arriver doucement au contact ne le stoppe pas', !fait(e, 'stopper')); }
+  let ex = 0, st2 = 0; for (let g = 1; g <= 30; g++) { const e = tuto('stopper', 'def', 'DC', g), p = e.J[9], j = moi(e); j.x = p.x; j.z = p.z - 2.2;   // par-derrière : du côté du but que le porteur attaque... à l'opposé de mon but
+    fonce(e, 240); if (vus(e).includes('exclusion:0')) ex++; if (p.stoppe) st2++; }
+  verif('par-derrière : 2 minutes de temps en temps, et le porteur n’est pas stoppé', ex > 3 && ex < 27 && st2 === 0, {ex, st2});
+}
 { // situations d'entraînement (demande de Maël, 1er déc. 2026) : seuls les joueurs utiles au geste sont sur le terrain
   const la = id => { const m = T.par(id), e = tuto(id, m.tuto, m.role); return e.J.filter(j => !j.absent).map(j => (j.eq ? 'a:' : 'n:') + j.role).sort().join(' '); };
   verif('courir : mon joueur, seul', la('courir') === 'n:DC', la('courir'));

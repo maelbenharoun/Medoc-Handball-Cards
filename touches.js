@@ -40,7 +40,7 @@ const Touches = (() => {
       {id: 'kung-fu', avec: {n: ['PIV'], a: ['GB']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['air', 'R', 'tr'], effet: 'Passe en suspension vers un partenaire qui saute tout seul dans la zone, puis dessine son tir avant qu’il retombe : c’est son tir qui fait le kung-fu.', stat: 'PAS'},
     ]},
     {groupe: 'En défense', mouvements: [
-      {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'vers', 'R'], effet: 'Contact franc : coup franc. Mal placé, tu risques 2 minutes.', stat: 'PHY'},
+      {id: 'stopper', avec: {a: ['DC']}, nom: 'Stopper le porteur', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers'], effet: 'Fonce sur le porteur : au contact, il arrête son dribble et ne peut plus avancer, il lui reste la passe ou le tir. Par-derrière, tu risques 2 minutes.', stat: 'PHY'},
       {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['vers', 'V'], effet: 'Bras tendu dans la ligne de passe. Ratée, tu sors de ta position.', stat: 'DÉF'},
       {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Voler le ballon', tuto: 'def', role: 'DC', pieces: 50, seq: ['b', 'R'], effet: 'Près d’un dribbleur : main sur le ballon pendant le rebond. Raté, c’est une faute.', stat: 'DÉF'},
       {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Contre décalé : la réponse au tir désaxé.', stat: 'DÉF'},
