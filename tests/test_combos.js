@@ -33,7 +33,7 @@ const essais = {
   'demi-tour-contact': e => { coller(e); for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } },
   'feinte-tir': e => jouer(e, [{a: true}, 20], [{a: true, b: true}, 6], [N, 30]),
   'feinte-passe': e => jouer(e, [{mx: -1, b: true}, 6], [{mx: 1, b: true}, 8], [N, 4]),
-  'tir-appui': e => jouer(e, [HAUT, 6], [N, 3], [HAUT, 6], [{mz: -1, a: true}, 4], [N, 60]),
+  'tir-appui': e => jouer(e, [BAS, 6], [N, 3], [BAS, 6], [{mz: 1, a: true}, 4], [N, 60]),
   'tir-hanche': e => { coller(e, .7); jouer(e, [HAUT, 30]); coller(e, .7); jouer(e, [HAUT, 6], [{mz: 1}, 3], [{mz: 1, a: true}, 4], [N, 60]); },
   'passe-dos': e => { for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 * i / 14; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [{mx: 1, b: true}, 4], [N, 4]); },
   'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
@@ -112,14 +112,14 @@ for (const m of tous) {
     verif('passe au pivot lente : bas tenu 0,8 s, glissé vers le haut, rouge 0,45 s plus tard', fait(e, 'passe-pivot'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
   { const e = tuto('croise'); jouer(e, [P.o, 6]); glisse(e, P.o, P.g, .1); jouer(e, [P.g, S(.2)]); glisse(e, P.g, {mx: -.4, mz: 0}, .12); glisse(e, {mx: -.4, mz: 0}, P.g, .12); jouer(e, [P.g, S(.25)], [{...P.g, b: true}, S(.2)], [P.g, S(.2)]);
     verif('croisé sans lever le pouce : gauche, retour vers le centre, gauche, rouge', fait(e, 'croise'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
-  { const e = tuto('tir-appui', 'att', 'ARG'); jouer(e, [P.o, 6], [P.h, S(.25)]); glisse(e, P.h, {mx: 0, mz: -.4}, .12); glisse(e, {mx: 0, mz: -.4}, P.h, .12); jouer(e, [P.h, S(.3)], [{...P.h, a: true}, S(.15)], [P.o, S(.5)]);
-    verif('tir en appui sans lever le pouce : haut, retour vers le centre, haut, vert', fait(e, 'tir-appui'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('tir-appui', 'att', 'ARG'); jouer(e, [P.o, 6], [P.b, S(.25)]); glisse(e, P.b, {mx: 0, mz: .4}, .12); glisse(e, {mx: 0, mz: .4}, P.b, .12); jouer(e, [P.b, S(.3)], [{...P.b, a: true}, S(.15)], [P.o, S(.5)]);
+    verif('tir en appui sans lever le pouce : bas, retour vers le centre, bas, vert', fait(e, 'tir-appui'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
   { const e = tuto('debordement', 'att', 'ARG'); jouer(e, [P.o, 6], [P.g, S(.3)]); const n = S(.14); for (let i = 1; i <= n; i++) { const a2 = Math.PI * (1.5 + i / n); jouer(e, [{mx: Math.sin(a2), mz: -Math.cos(a2)}, 1]); } jouer(e, [P.d, S(.3)]);
     verif('débordement en arc : gauche, le pouce passe par le haut, droite', fait(e, 'debordement') && !fait(e, 'demi-tour-contact'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
   { const e = tuto('feinte-passe'); jouer(e, [P.g, S(.3)], [{...P.g, b: true}, S(.25)]); glisse(e, P.g, P.d, .12, {b: true}); jouer(e, [{...P.d, b: true}, S(.1)], [P.d, S(.3)]);
     verif('feinte de passe lente : rouge tenu, joystick inversé 0,3 s après', fait(e, 'feinte-passe'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
   { const e = tuto('courir'); jouer(e, [P.g, S(1.5)], [P.d, S(.6)]); verif('courir longtemps à gauche puis repartir à droite : pas de débordement', !fait(e, 'debordement')); }
-  { const e = tuto('courir'); jouer(e, [P.h, S(1.5)], [P.o, S(.1)], [P.h, S(.2)], [{...P.h, a: true}, S(.1)], [P.o, S(.3)]); verif('courir vers le but, relâcher, repartir et sauter : un saut, pas un tir en appui', !fait(e, 'tir-appui') && fait(e, 'sauter'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('courir'); jouer(e, [P.h, S(.2)], [P.o, S(.08)], [P.h, S(.2)], [P.o, S(.08)], [P.h, S(.2)], [{...P.h, a: true}, S(.1)], [P.o, S(.3)]); verif('vers l’avant + vert n’est jamais une combinaison : même après des coups répétés vers le but, c’est un saut', !fait(e, 'tir-appui') && fait(e, 'sauter'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);

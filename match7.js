@@ -308,7 +308,8 @@ const Match7 = (() => {
       // débordement : gauche puis droite, ou l'inverse (il part du côté du 2e coup) ; pas pendant une passe en préparation (la feinte de passe inverse aussi le joystick)
       if (nouveau && (sD === 'gd' || sD === 'dg') && !h.b && !I.pend) { debordement(e, j, sD === 'gd' ? 1 : -1, adv); vide(); }
       else if (dAdv < 1.8 && tour(.9) >= 140 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.9)) || 1, adv); vide(); }
-      else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
+      // tir en appui : deux coups vers l'arrière puis vert (Maël, 1er déc. 2026 : « vers l'avant + saut » ne doit jamais être une combinaison : c'est la course d'élan de tous les tirs)
+      else if (aBas && s2 === 'bb') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       if (bBas && h.a && j.btn) { feinteTir(e, j); vide(); j.btn = false; j.ch = 0; I.aT = t + 9; c.btn = false; }   // feinte de tir : il arme son saut (vert tenu), le rouge l'annule
       else if (bBas && b.porteur === j.i) {
@@ -555,7 +556,7 @@ const Match7 = (() => {
       'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
       'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
       'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
-      'tir-appui': () => [{c: N, t: .5}, {c: H, t: .12}, {c: N, t: .06}, {c: H, t: .12}, {c: {mz: -1, a: true}, t: .1}, {c: N, t: 1}],
+      'tir-appui': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .06}, {c: B, t: .12}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
       'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
       'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
