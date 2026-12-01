@@ -215,7 +215,7 @@ const Match7 = (() => {
   // Un lecteur par équipe aux commandes : les directions successives du joystick (h, b, g, d dans le repère d'attaque : haut = vers le
   // but attaqué), sa rotation cumulée, les appuis sur les deux boutons. Chaque geste lancé : événement « geste:<nom>:<joueur> »
   // (jeux3d.js joue son animation, le tuto le valide) ; j.g = le geste en cours du joueur.
-  const lecteur = () => ({dir: 'n', hist: [], ang: null, rot: [], a0: false, b0: false, aT: -9, bT: -9, taps: [], pend: null, pendD: 0, lob: 0, dist: 0});
+  const lecteur = () => ({dir: 'n', creux: false, hist: [], ang: null, rot: [], a0: false, b0: false, aT: -9, bT: -9, taps: [], pend: null, pendD: 0, lob: 0, dist: 0});
   const geste = (e, j, nom, T = .6, plus) => { j.g = {nom, t0: e.t, T, ...plus}; e.ev.push(`geste:${nom}:${j.i}`); };
   const p01 = {vit: j => cl((j.p.vmax - 4.4) / 2.6), pas: j => cl((.4 - j.p.disp) / .3), men: j => cl((j.p.fen - .05) / .09)};   // une stat du profil, de 0 à 1
   const adversaires = (e, j) => champ(1 - j.eq).map(i => e.J[i]).filter(o => !(o.exclu > e.t)).sort((x, y) => dist(x, j) - dist(y, j));
@@ -277,11 +277,20 @@ const Match7 = (() => {
     const eq = j.eq, I = e.lu[eq], b = e.b, sg = eq === 0 ? 1 : -1, lx = (h.mx || 0) * sg, lz = (h.mz || 0) * sg, n = Math.hypot(lx, lz), t = e.t;
     const dir = n < .45 ? 'n' : Math.abs(lz) >= Math.abs(lx) ? (lz < 0 ? 'h' : 'b') : lx < 0 ? 'g' : 'd';
     let nouveau = false;
-    if (dir !== I.dir) { if (dir !== 'n') { I.hist.push({d: dir, t}); nouveau = true; } I.dir = dir; }
+    // Lecture faite pour un pouce (retour de Maël, 1er déc. 2026 : « le temps entre les combos est trop dur pour un pouce humain », « le pouce reste
+    // souvent appuyé sur l'écran ») : chaque direction prise est notée avec son début et sa fin. Un pouce qui glisse sans se lever :
+    // - refait la même direction en revenant vers le centre (sous 0,6) puis en repartant (au-dessus de 0,8), sans passer par le point mort ;
+    // - passe d'un côté à l'autre en arc : la direction traversée en chemin (moins de 0,2 s, entre deux directions opposées) ne compte pas.
+    const der = I.hist[I.hist.length - 1];
+    if (dir !== I.dir) { if (der && !der.fin) der.fin = t; if (dir !== 'n') { I.hist.push({d: dir, t}); nouveau = true; } I.dir = dir; I.creux = false; }
+    else if (dir !== 'n') { if (n < .6) I.creux = true; else if (n > .8 && I.creux) { I.creux = false; if (der) der.fin = t; I.hist.push({d: dir, t}); nouveau = true; } }
     if (n > .55) { const a = Math.atan2(lx, -lz); if (I.ang !== null) { const da = Math.atan2(Math.sin(a - I.ang), Math.cos(a - I.ang)); if (Math.abs(da) < 1.2) I.rot.push({t, da}); else I.rot.length = 0; } I.ang = a; } else I.ang = null;   // un saut d'un bord à l'autre n'est pas une rotation
-    while (I.hist.length && t - I.hist[0].t > 1) I.hist.shift();
+    while (I.hist.length > 6 || (I.hist.length > 1 && t - (I.hist[0].fin ?? t) > 2.5)) I.hist.shift();
     while (I.rot.length && t - I.rot[0].t > 1.3) I.rot.shift();
-    const suite = (k, d) => { const l = I.hist.slice(-k); return l.length === k && t - l[0].t <= d ? l.map(x => x.d).join('') : ''; };
+    const OPP = {g: 'd', d: 'g', h: 'b', b: 'h'}, F = I.hist.filter((x, i, H) => !(i > 0 && i < H.length - 1 && (x.fin ?? t) - x.t < .2 && H[i - 1].d === OPP[H[i + 1].d]));
+    // les k dernières directions. 'total' : toute la suite en moins de d secondes (coups brefs : débordement, doubles coups) ;
+    // 'apres' : la première peut être tenue aussi longtemps qu'on veut, la suite doit venir en moins de d secondes (passe au pivot)
+    const suite = (k, d, mode = 'total') => { const l = F.slice(-k); return l.length === k && t - l[mode === 'apres' ? 1 : 0].t <= d ? l.map(x => x.d).join('') : ''; };
     const somme = d => I.rot.reduce((a, x) => a + (t - x.t <= d ? x.da : 0), 0), tour = d => Math.abs(somme(d)) * 180 / Math.PI;
     const vide = () => { I.hist.length = 0; I.rot.length = 0; };
     const aBas = !!h.a && !I.a0, bBas = !!h.b && !I.b0;
@@ -295,24 +304,24 @@ const Match7 = (() => {
     const por = b.porteur === j.i;
     if (por && !j.air) {   // ── en attaque, au sol ──
       I.lob = 0;
-      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, s2 = suite(2, .5);
+      const adv = adversaires(e, j)[0], dAdv = adv ? dist(adv, j) : 99, sD = suite(2, .6), s2 = suite(2, 1.1), sA = suite(2, 1.2, 'apres');   // sD : débordement (un coup bref puis l'autre côté) ; s2 : doubles coups ; sA : bas puis haut
       // débordement : gauche puis droite, ou l'inverse (il part du côté du 2e coup) ; pas pendant une passe en préparation (la feinte de passe inverse aussi le joystick)
-      if (nouveau && (s2 === 'gd' || s2 === 'dg') && !h.b && !I.pend) { debordement(e, j, s2 === 'gd' ? 1 : -1, adv); vide(); }
-      else if (dAdv < 1.8 && tour(.6) >= 150 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.6)) || 1, adv); vide(); }
+      if (nouveau && (sD === 'gd' || sD === 'dg') && !h.b && !I.pend) { debordement(e, j, sD === 'gd' ? 1 : -1, adv); vide(); }
+      else if (dAdv < 1.8 && tour(.9) >= 140 && !(j.g && t - j.g.t0 < j.g.T)) { demiTour(e, j, Math.sign(somme(.9)) || 1, adv); vide(); }
       else if (aBas && s2 === 'hh') { geste(e, j, 'tir-appui', .7, {tir: t + .25, type: 'appui', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       else if (aBas && dir === 'b' && e.accroPrev) { geste(e, j, 'tir-hanche', .7, {tir: t + .22, type: 'hanche', bloque: true}); vide(); I.aT = t + 9; c.btn = false; }
       if (bBas && h.a && j.btn) { feinteTir(e, j); vide(); j.btn = false; j.ch = 0; I.aT = t + 9; c.btn = false; }   // feinte de tir : il arme son saut (vert tenu), le rouge l'annule
       else if (bBas && b.porteur === j.i) {
-        const q = tour(.3);
+        const q = tour(.6);
         if (q >= 70 && q < 200 && n > .5) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {dos: true}); geste(e, j, 'passe-dos', .5); } vide(); }
-        else if (s2 === 'bh' && j.role !== 'PIV' && !(e.J[eq * 7 + 5].exclu > e.t)) { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
+        else if (sA === 'bh' && j.role !== 'PIV' && !(e.J[eq * 7 + 5].exclu > e.t)) { passer(e, j.i, eq * 7 + 5, null, {rebond: true}); geste(e, j, 'passe-pivot', .5); vide(); }
         else if ((s2 === 'gg' || s2 === 'dd') && croise(e, j, s2 === 'dd' ? 1 : -1)) vide();   // croisé : deux coups vers le voisin, puis rouge
         else I.pend = {t, lx, lz, mx: h.mx || 0, mz: h.mz || 0};
       }
       if (I.pend && b.porteur === j.i) {   // passe : elle part au relâché (0,16 s au moins : le temps d'une feinte) ; maintenue = passe longue
         const P = I.pend, np = Math.hypot(P.lx, P.lz), dot = (lx * P.lx + lz * P.lz) / ((n || 1) * (np || 1));
-        if (t - P.t < .22 && n > .5 && np > .5 && dot < -.4) { I.pend = null; feintePasse(e, j, P); }
-        else if (!h.b && t - P.t >= .16) { I.pend = null; if (t - P.t >= .4) passeLongue(e, j); else { const a = cibleePasse(e, j, P.mx, P.mz); if (a >= 0) { passer(e, j.i, a); e.ev.push(`geste:passer:${j.i}`); } } }
+        if (t - P.t < .5 && h.b && n > .5 && np > .5 && dot < -.4) { I.pend = null; feintePasse(e, j, P); }   // rouge encore tenu, joystick inversé dans la demi-seconde
+        else if (!h.b && t - P.t >= .16) { I.pend = null; if (t - P.t >= .55) passeLongue(e, j); else { const a = cibleePasse(e, j, P.mx, P.mz); if (a >= 0) { passer(e, j.i, a); e.ev.push(`geste:passer:${j.i}`); } } }
       } else I.pend = null;
     } else if (por) {   // ── en l'air, après un saut ──
       c.btn = false; I.pend = null;
@@ -334,8 +343,8 @@ const Match7 = (() => {
         else if (Math.abs(lx) > .8 && Math.abs(lz) < .5) { j.m.unBras = {w: Math.sign(h.mx || 0), t: t + 1.6}; e.ev.push(`geste:contre-un-bras:${j.i}`); }
       }
       if (bBas) {
-        const l2 = I.hist.slice(-2);
-        if (P && dP < 2.2 && l2.length === 2 && t - l2[0].t < .6 && l2[0].d === versLui && l2[1].d === versLui) { stopper(e, j, P); vide(); }
+        const l2 = F.slice(-2);
+        if (P && dP < 2.4 && l2.length === 2 && t - l2[0].t < 1.2 && l2[0].d === versLui && l2[1].d === versLui) { stopper(e, j, P); vide(); }
         else if (P && dir === 'b' && dP < 1.8) voler(e, j, P);
         else I.pendD = t;
       }
@@ -551,7 +560,7 @@ const Match7 = (() => {
       'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
       croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 1}],
-      'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .5}, {c: N, t: .8}],
+      'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .75}, {c: N, t: .8}],
       roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge

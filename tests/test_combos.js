@@ -38,7 +38,7 @@ const essais = {
   'passe-dos': e => { for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 * i / 14; jouer(e, [{mx: Math.sin(a), mz: -Math.cos(a)}, 1]); } jouer(e, [{mx: 1, b: true}, 4], [N, 4]); },
   'passe-pivot': e => jouer(e, [BAS, 6], [N, 2], [HAUT, 6], [{mz: -1, b: true}, 4], [N, 4]),
   croise: e => jouer(e, [G, 6], [N, 2], [G, 6], [{mx: -1, b: true}, 4], [N, 4]),
-  'passe-longue': e => jouer(e, [{b: true}, 60], [N, 4]),
+  'passe-longue': e => jouer(e, [{b: true}, 84], [N, 4]),
   // ── en l'air ──
   roucoulette: e => { sauter(e); jouer(e, [{tir: {ax: .5, ay: -1, type: 'roucoulette'}}, 1], [N, 4]); },
   lob: e => { sauter(e); jouer(e, [{tir: {ax: .2, ay: .5, type: 'lob'}}, 1], [N, 40]); },
@@ -103,6 +103,23 @@ for (const m of tous) {
   { const e = tuto('croise'); essais.croise(e); verif('croisé (deux coups vers le voisin + rouge) : pas de débordement', fait(e, 'croise') && !fait(e, 'debordement')); }
   { const e = tuto('feinte-tir'); essais['feinte-tir'](e); verif('feinte de tir (vert tenu puis rouge) : le joueur ne saute pas et garde le ballon', !moi(e).air && e.b.porteur === moi(e).i && fait(e, 'feinte-tir'), vus(e).slice(-6)); }
   { const e = tuto('tirer'); sauter(e); jouer(e, [{mz: 1, a: true}, 3], [N, 30]); verif('en l’air, plus de combo au joystick : bas + vert donne un tir normal, pas un lob', (e.tir?.type ?? '') === '' && !fait(e, 'lob'), [e.tir?.type, vus(e).slice(-5)]); }
+}
+{ // au pouce (retour de Maël, 1er déc. 2026 : « la passe au pivot est infaisable », « le pouce reste souvent appuyé ») : des gestes lents, sans lever le pouce
+  const S = s => Math.round(s * 120);   // secondes → images
+  const glisse = (e, de, a, s, plus = {}) => { const n = S(s); for (let i = 1; i <= n; i++) jouer(e, [{mx: de.mx + (a.mx - de.mx) * i / n, mz: de.mz + (a.mz - de.mz) * i / n, ...plus}, 1]); };
+  const P = {b: {mx: 0, mz: 1}, h: {mx: 0, mz: -1}, g: {mx: -1, mz: 0}, d: {mx: 1, mz: 0}, c: {mx: 0, mz: .3}, o: {mx: 0, mz: 0}};
+  { const e = tuto('passe-pivot'); jouer(e, [P.b, S(.8)]); glisse(e, P.b, P.h, .25); jouer(e, [P.h, S(.45)], [{...P.h, b: true}, S(.2)], [P.h, S(.2)]);
+    verif('passe au pivot lente : bas tenu 0,8 s, glissé vers le haut, rouge 0,45 s plus tard', fait(e, 'passe-pivot'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('croise'); jouer(e, [P.o, 6]); glisse(e, P.o, P.g, .1); jouer(e, [P.g, S(.2)]); glisse(e, P.g, {mx: -.4, mz: 0}, .12); glisse(e, {mx: -.4, mz: 0}, P.g, .12); jouer(e, [P.g, S(.25)], [{...P.g, b: true}, S(.2)], [P.g, S(.2)]);
+    verif('croisé sans lever le pouce : gauche, retour vers le centre, gauche, rouge', fait(e, 'croise'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('tir-appui', 'att', 'ARG'); jouer(e, [P.o, 6], [P.h, S(.25)]); glisse(e, P.h, {mx: 0, mz: -.4}, .12); glisse(e, {mx: 0, mz: -.4}, P.h, .12); jouer(e, [P.h, S(.3)], [{...P.h, a: true}, S(.15)], [P.o, S(.5)]);
+    verif('tir en appui sans lever le pouce : haut, retour vers le centre, haut, vert', fait(e, 'tir-appui'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('debordement', 'att', 'ARG'); jouer(e, [P.o, 6], [P.g, S(.3)]); const n = S(.14); for (let i = 1; i <= n; i++) { const a2 = Math.PI * (1.5 + i / n); jouer(e, [{mx: Math.sin(a2), mz: -Math.cos(a2)}, 1]); } jouer(e, [P.d, S(.3)]);
+    verif('débordement en arc : gauche, le pouce passe par le haut, droite', fait(e, 'debordement') && !fait(e, 'demi-tour-contact'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('feinte-passe'); jouer(e, [P.g, S(.3)], [{...P.g, b: true}, S(.25)]); glisse(e, P.g, P.d, .12, {b: true}); jouer(e, [{...P.d, b: true}, S(.1)], [P.d, S(.3)]);
+    verif('feinte de passe lente : rouge tenu, joystick inversé 0,3 s après', fait(e, 'feinte-passe'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
+  { const e = tuto('courir'); jouer(e, [P.g, S(1.5)], [P.d, S(.6)]); verif('courir longtemps à gauche puis repartir à droite : pas de débordement', !fait(e, 'debordement')); }
+  { const e = tuto('courir'); jouer(e, [P.h, S(1.5)], [P.o, S(.1)], [P.h, S(.2)], [{...P.h, a: true}, S(.1)], [P.o, S(.3)]); verif('courir vers le but, relâcher, repartir et sauter : un saut, pas un tir en appui', !fait(e, 'tir-appui') && fait(e, 'sauter'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
