@@ -565,13 +565,6 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  // la trajectoire du tir en vol, en points du monde (pour la montrer au gardien dirigé) : du ballon jusqu'à son but
-  function trajectoire(e, n = 24) {
-    const T = e.tir; if (!T || T.fini) return [];
-    const s = {...T.lb}, pts = []; let k = 0;
-    while (s.z > .1 && k++ < 720) { volBallon(s, 1 / 240); if (k % 6 === 0) { const w = mon(T.f, s); pts.push({x: w.x, y: s.y, z: w.z}); } }
-    const pas2 = Math.max(1, Math.ceil(pts.length / n)); return pts.filter((_, i) => i % pas2 === 0);
-  }
-  return {creer, pas, loc, qualite, trajectoire, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;

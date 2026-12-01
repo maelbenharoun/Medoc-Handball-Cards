@@ -1364,9 +1364,6 @@ export async function match7(sc, cfg) {
     else { povCam = null; S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz); }
     // en mode gardien, un repère sur les mains de mon gardien ; trait vert quand mon tir serait parfait (au sommet du saut)
     const pl = vue === 'gb' ? e.J[6].plonge : null;
-    // mode gardien : la trajectoire du tir en points lumineux, du ballon jusqu'au but (comme l'arrêt réflexe) : on voit où couper
-    if (pl && e.tir && !e.tir.fini) { const P = M.trajectoire(e, 24); if (P.length > 1) S.montrerTrajectoire(u => { const q2 = P[Math.min(P.length - 1, Math.floor(u * P.length))]; return v3(q2.x, q2.y, q2.z); }, Math.min(24, P.length)); else S.cacherTrajectoire(); }
-    else S.cacherTrajectoire();
     z.classList.toggle('du-vise', !!pl); z.classList.toggle('du-air', jeu && por === moi && moi.air); z.classList.toggle('du-pov', !!vue);
     if (pl) { const p2 = S.ecran(-pl.x, pl.y, ZGB); vis.style.transform = `translate(${p2.x}px, ${p2.y}px)`; vis.firstElementChild.style.transform = ''; vis.classList.remove('rebond'); vis.classList.add('or'); }
     z.classList.toggle('passe-top', vue === 'tir' && por === moi && moi.air && M.qualite(moi) >= 1);
@@ -1427,7 +1424,7 @@ export async function match7(sc, cfg) {
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
-      let reste = dt * (T ? (T.f === 0 ? .3 : .13) : suspendu ? .25 : 1);   // mode gardien : très ralenti, le temps de lire le tir et de dessiner
+      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : 1);
       const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
       while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, gardien: true, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
       evenements();
