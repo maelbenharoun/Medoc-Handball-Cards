@@ -108,12 +108,12 @@ const Match7 = (() => {
   // tir (comme le duel) : dans le repère d'attaque du tireur ; le gardien adverse réagit et va aussi loin qu'il peut
   // type : la variante du tir (combos) : appui (sans saut), hanche (sous le bras du défenseur : pas de contre), roucoulette (vrille au
   // rebond), lob, desaxe (parti à côté du contre : cote = −1 ou 1), chabala (feinte puis lob), plongeant (plus près, plus d'angle)
-  function tirer(e, i, ax, ay, type = '', cote = 0) {
+  function tirer(e, i, ax, ay, type = '', cote = 0, dx = .65) {   // dx : de combien le tir désaxé part à côté (mètres)
     const j = e.J[i], f = j.eq, L = loc(f, j), sol = type === 'appui' || type === 'hanche', q = sol ? .62 : qualite(j), lobe = type === 'lob' || type === 'chabala';
     const c = D.viser(lobe ? ax * .5 : type === 'desaxe' ? cl(ax, -.9, .9) : ax, lobe ? .55 : type === 'roucoulette' ? -1 : ay), parfait = q >= 1 && !sol;
     const disp = j.p.disp * (1 + 2.4 * (1 - q)) * (type === 'desaxe' ? 1.5 : type === 'roucoulette' ? .8 : 1), ang = e.r() * Math.PI * 2, ray = disp * Math.sqrt(e.r());
     const tx = c.x + Math.cos(ang) * ray, ty = c.y + Math.sin(ang) * ray * .7;
-    const lb = {x: L.x + (type === 'desaxe' ? cote * .65 : 0), y: j.y + (type === 'hanche' ? 1 : sol ? 1.9 : 2.1), z: L.z - .25, vx: 0, vy: 0, vz: 0};
+    const lb = {x: L.x + (type === 'desaxe' ? cote * cl(dx, .3, .85) : 0), y: j.y + (type === 'hanche' ? 1 : sol ? 1.9 : 2.1), z: L.z - .25, vx: 0, vy: 0, vz: 0};
     if (type === 'plongeant') { lb.x *= .62; lb.z = Math.max(1.6, lb.z - 1.1); }
     const v = j.p.tir * (.72 + .28 * q) * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
     if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // en cloche : il retombe sous la barre
@@ -281,7 +281,7 @@ const Match7 = (() => {
     if (a === undefined) return; passer(e, j.i, a, null, {longue: true}); geste(e, j, 'passe-longue', .6);
   }
   const NOM_TIR = {roucoulette: 'roucoulette', lob: 'lob', desaxe: 'tir-desaxe', chabala: 'chabala', plongeant: 'tir-plongeant', appui: 'tir-appui', hanche: 'tir-hanche'};
-  function tirSpecial(e, j, type, c, cote = 0) { tirer(e, j.i, c.ax || 0, c.ay || 0, type, cote); if (type !== 'appui' && type !== 'hanche') geste(e, j, NOM_TIR[type], .6); }
+  function tirSpecial(e, j, type, c, cote = 0) { tirer(e, j.i, c.ax || 0, c.ay || 0, type, cote, c.dx ?? .65); if (type !== 'appui' && type !== 'hanche') geste(e, j, NOM_TIR[type], .6); }
   // en défense
   function stopper(e, j, por) {   // contact franc : bien placé (entre le porteur et le but) = coup franc ; mal placé = risque d'exclusion
     geste(e, j, 'stopper', .5);
@@ -348,7 +348,7 @@ const Match7 = (() => {
     } else if (por) {   // ── en l'air, après un saut ──
       c.btn = false; I.pend = null;
       if (h.tir) {   // tir dessiné au doigt : le trait donne le point visé et la variante du tir
-        const T = h.tir, cc = {ax: cl(+T.ax || 0, -1.2, 1.2), ay: cl(+T.ay || 0, -1, 1)}; I.lob = 0;
+        const T = h.tir, cc = {ax: cl(+T.ax || 0, -1.2, 1.2), ay: cl(+T.ay || 0, -1, 1), dx: +T.dx || .65}; I.lob = 0;
         let type = ['roucoulette', 'lob', 'desaxe', 'chabala', 'plongeant'].includes(T.type) ? T.type : '';
         if (type === 'plongeant' && !['AG', 'AD', 'PIV'].includes(j.role)) type = '';
         if (type) tirSpecial(e, j, type, cc, Math.sign(+T.cote || 0) || 1); else { c.tirer = true; c.ax = cc.ax; c.ay = cc.ay; }
@@ -589,7 +589,8 @@ const Match7 = (() => {
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
       croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 2}],
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .75}, {c: N, t: .8}],
-      roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'),
+      roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => [{c: N, t: 1}, {c: {a: true}, t: .3}, {c: N, t: .12}, {trait: 'desaxe'}],   // il saute de loin : le défenseur sort au contre, juste devant lui
+      chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
     stopper: () => { const face = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z + 1.7 - j.z, n = Math.hypot(dx, dz); return n < .15 ? {} : {mx: dx / Math.max(n, .5), mz: dz / Math.max(n, .5)}; };

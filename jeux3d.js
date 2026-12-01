@@ -1180,10 +1180,12 @@ export async function match7(sc, cfg) {
         if (iC >= 0 && aC > .95) {   // ~55° et plus
           const sol = S.sol(Q[iC].x, Q[iC].y), ux = Q[iC].x - Q[0].x, uy = Q[iC].y - Q[0].y;
           if (G[iC].y < .25 && sol && sol.z > .2 && D.dZone(sol.x, sol.z) < 7) res.type = 'roucoulette';   // l'angle est au sol, dans la zone : le ballon y rebondit en vrille
-          else if (cum[iC] / long < .55 && Math.abs(ux) > Math.abs(uy) * 1.2) { res.type = 'desaxe'; res.cote = Math.sign(ux); }   // d'abord de côté, puis vers le but
         }
       }
     }
+    // tir désaxé (Maël, 1er déc. 2026) : c'est le point de départ du trait qui le décide : commencé à côté du tireur (40 cm ou plus), le ballon
+    // part de là, à côté du contre
+    if (!res.type && povCam) { const dep = S.surZ(P[0].x, P[0].y, povCam.tz), off = dep ? dep.x - povCam.tx : 0; if (Math.abs(off) >= .4) { res.type = 'desaxe'; res.cote = Math.sign(off); res.dx = Math.min(.85, Math.abs(off)); } }
     if (!res.type && ['AG', 'AD', 'PIV'].includes(role)) res.type = 'plongeant';   // ailier, pivot : ils plongent vers la zone
     return res;
   }
@@ -1366,8 +1368,10 @@ export async function match7(sc, cfg) {
     cam.y = (cam.y || 10) + ((large ? 6.5 : att ? 10 : 11.5) - (cam.y || 10)) * c;
     const fov = vue === 'tir' ? 66 : vue === 'gb' ? (large ? 46 : 60) : 58; if (S.cam.fov !== fov) { S.cam.fov = fov; S.cam.updateProjectionMatrix(); }
     if (vue === 'tir' && tireur >= 0) {   // vue du tireur : à hauteur de ses yeux, vers le but ; elle ne bouge plus une fois le tir parti
-      const t = e.J[tireur]; if (!e.tir || !povCam) povCam = {x: t.x, y: t.y + 1.72, z: Math.max(1.2, t.z - .3)};
-      S.regarder(povCam.x, povCam.y, povCam.z, povCam.x * .12, 1.15, 0);
+      // (par-dessus son épaule gauche, 1,5 m derrière lui : on voit son bras, le ballon, et les défenseurs montés au contre devant lui ;
+      // Maël, 1er déc. 2026 : « quand il y a des joueurs au contre on doit les voir sur l'écran du tireur » ; aux yeux du tireur, ils étaient hors champ)
+      const t = e.J[tireur]; if (!e.tir || !povCam) povCam = {x: t.x - .3, y: t.y + 2.1, z: t.z + 1.5, tx: t.x, tz: t.z};
+      S.regarder(povCam.x, povCam.y, povCam.z, povCam.tx * .3, 1.2, 0);
     } else if (vue === 'gb') S.regarder(0, 3.3, 46.4, 0, 1.05, 38);   // mode gardien : derrière mon but, poteaux aux bords de l'écran
     else { povCam = null; S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz); }
     // en mode gardien, un repère sur les mains de mon gardien ; trait vert quand mon tir serait parfait (au sommet du saut)
@@ -1386,13 +1390,13 @@ export async function match7(sc, cfg) {
   }
   // la forme du trait d'un tir de démo, à l'écran (vue du tireur) : du bas de l'écran vers le but
   function formeTrait(type) {
-    const P0 = {x: S.w * .5, y: S.h * .74}, seg = (a, b, n = 8) => Array.from({length: n}, (_, i) => ({x: a.x + (b.x - a.x) * (i + 1) / n, y: a.y + (b.y - a.y) * (i + 1) / n}));
+    const tj = e.J[e.ctl[0]], P0 = S.ecran(tj.x + .2, tj.y + 1.9, tj.z), seg = (a, b, n = 8) => Array.from({length: n}, (_, i) => ({x: a.x + (b.x - a.x) * (i + 1) / n, y: a.y + (b.y - a.y) * (i + 1) / n}));
     const bez = (a, c, b, n = 14) => Array.from({length: n}, (_, i) => { const u = (i + 1) / n, v = 1 - u; return {x: v * v * a.x + 2 * u * v * c.x + u * u * b.x, y: v * v * a.y + 2 * u * v * c.y + u * u * b.y}; });
     const cible = S.ecran(1.05, 1.55, 0), haut = S.ecran(.3, 4.3, 0), dedans = S.ecran(.3, 1.5, 0);
     if (type === 'lob') return [P0, ...bez(P0, haut, dedans)];
     if (type === 'chabala') { const b2 = {x: P0.x, y: P0.y + 70}; return [P0, ...seg(P0, b2, 4), ...bez(b2, haut, dedans)]; }
     if (type === 'roucoulette') { const sol = S.ecran(e.J[e.ctl[0]].x * .35, 0, 2.4), fin = S.ecran(.9, .8, 0); return [P0, ...seg(P0, sol), ...seg(sol, fin)]; }
-    if (type === 'desaxe') { const b2 = {x: P0.x + 90, y: P0.y}; return [P0, ...seg(P0, b2, 5), ...seg(b2, cible)]; }
+    if (type === 'desaxe') { const b2 = S.ecran(tj.x + .75, tj.y + 1.9, tj.z); return [b2, ...seg(b2, cible, 10)]; }   // le trait commence à côté du tireur
     return [P0, ...seg(P0, cible, 10)];
   }
   // la démo : les commandes de l'étape en cours (dt : temps de jeu, dtR : temps réel, pour le trait qui se dessine) ; joystick et boutons montrés

@@ -35,7 +35,7 @@ const Touches = (() => {
     {groupe: 'En l’air, après un saut', mouvements: [
       {id: 'roucoulette', avec: {a: ['GB']}, nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'angle'], effet: 'Dessine un angle droit posé au sol, dans la zone. Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
       {id: 'lob', avec: {a: ['GB']}, nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'courbe'], effet: 'Dessine une courbe qui passe au-dessus de la barre et retombe dans le but. Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
-      {id: 'tir-desaxe', avec: {a: ['D', 'GB']}, nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait sur le côté, puis va au but. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
+      {id: 'tir-desaxe', avec: {a: ['D', 'GB']}, nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait à côté de ton joueur, du côté libre : le ballon part de là. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
       {id: 'chabala', avec: {a: ['GB']}, nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'creux'], effet: 'Dessine d’abord vers le bas, puis la courbe du lob. Feinte de tir en l’air, puis lob : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
       {id: 'kung-fu', avec: {n: ['PIV']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['air', 'R'], effet: 'Passe en suspension vers un partenaire qui saute tout seul dans la zone : dessine ensuite son tir.', stat: 'PAS'},
     ]},
@@ -64,7 +64,7 @@ const Touches = (() => {
     tr: ['tj mot', '<span>╱</span><small>trait</small>', 'un trait dessiné au doigt jusqu’au but'],
     courbe: ['tj mot', '<span>⌒</span><small>courbe</small>', 'une courbe dessinée par-dessus la barre'],
     angle: ['tj mot', '<span>∟</span><small>angle au sol</small>', 'un angle droit dessiné au sol, dans la zone'],
-    crochet: ['tj mot', '<span>↱</span><small>de côté</small>', 'un trait qui part de côté puis va au but'],
+    crochet: ['tj mot', '<span>•╱</span><small>départ à côté</small>', 'un trait qui commence à côté du joueur'],
     creux: ['tj mot', '<span>⌣⌒</span><small>bas, courbe</small>', 'un trait vers le bas puis une courbe'],
     parade: ['tj mot', '<span>✋╱</span><small>mains ➜ ballon</small>', 'un trait dessiné des mains du gardien jusqu’au ballon'],
     V: ['tb vert', 'V', 'bouton vert'], R: ['tb rouge', 'R', 'bouton rouge'],
