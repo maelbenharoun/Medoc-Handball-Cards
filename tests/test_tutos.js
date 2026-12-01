@@ -56,7 +56,14 @@ const {verif, bilan} = verifs();
   verif('les tutos suivants sont verrouillés : « passer » ouvert, « contrer » fermé', !(await p.$('[data-geste=passer][disabled]')) && !!(await p.$('[data-geste=contrer][disabled]')) && (await p.$$('.tc.verrou')).length === 24, (await p.$$('.tc.verrou')).length);
   verif('pas de débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (SP) await p.screenshot({path: SP + '/tutos-1-menu.png'});
-  await p.click('[data-geste=passer]'); await p.evaluate(() => document.activeElement?.blur());
+  await p.click('[data-geste=passer]');
+  // droitier ou gaucher (Maël, 1er déc. 2026) : demandé une fois avant le premier tuto ; gaucher = boutons à gauche
+  await p.waitForSelector('.dmd-main [data-main=G]', {timeout: 5000});
+  verif('avant le premier tuto : « Tu es droitier ou gaucher ? », le tuto attend la réponse', !(await p.$('.mj-tuto')));
+  await p.click('.dmd-main [data-main=G]');
+  verif('gaucher : choix gardé sur l’appareil, page marquée', await p.evaluate(() => localStorage.getItem('mhc-main') === 'G' && document.body.classList.contains('main-g') && Touches.main() === 'G'));
+  await p.waitForSelector('.mj-tuto .du-btn'); await p.evaluate(() => document.activeElement?.blur());
+  verif('gaucher : les deux boutons sont à gauche de l’écran', await p.evaluate(() => [...document.querySelectorAll('.mj-tuto .du-btn, .mj-tuto .du-btn2')].every(b => { const r = b.getBoundingClientRect(); return r.left + r.width / 2 < innerWidth / 2; })));
   await p.waitForFunction(() => document.querySelector('.mj-tuto .j7-score')?.textContent.includes('Tuto'), null, {timeout: 90000});
   verif('le tuto s’ouvre : son nom, ses touches en haut, les deux boutons', /Passer/.test(await p.textContent('.j7-score')) && !!(await p.$('.tu-conseil .tb.rouge')) && !!(await p.$('.du-btn')) && !!(await p.$('.du-btn2')));
   // d'abord la démo (l'ordinateur fait la passe), puis c'est à moi (« Revoir la démo » apparaît)

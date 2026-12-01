@@ -84,6 +84,21 @@ const Touches = (() => {
     <div class="tc-s">${sequence(m)}</div><p>${m.effet}</p>
     <button type="button" class="tc-jouer" data-geste="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
   const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2><ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
-  return {LISTE, TOUS, par, html, sequence, ouvert};
+  // Droitier ou gaucher (demande de Maël, 1er déc. 2026 : « demander si un joueur est droitier ou gaucher pour inverser les commandes ») : gardé sur
+  // l'appareil (« mhc-main » : 'D' ou 'G') ; pour un gaucher, les deux boutons passent à gauche (classe main-g sur la page), le joystick à droite.
+  const main = () => { try { const v = localStorage.getItem('mhc-main'); return v === 'D' || v === 'G' ? v : null; } catch (e) { return null; } };
+  const appliquerMain = () => { if (typeof document !== 'undefined') document.body?.classList.toggle('main-g', main() === 'G'); };
+  const reglerMain = v => { try { localStorage.setItem('mhc-main', v === 'G' ? 'G' : 'D'); } catch (e) {} appliquerMain(); };
+  // la question, posée une fois avant le premier match ou tuto : renvoie une promesse tenue quand le choix est fait (tout de suite s'il l'est déjà)
+  const demanderMain = (toujours = false) => new Promise(ok => {
+    if (main() && !toujours) { appliquerMain(); return ok(main()); }
+    document.querySelector('.dmd')?.remove();
+    const el = document.createElement('div'); el.className = 'dmd dmd-main'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div class="dmd-b"><p><b>Tu es droitier ou gaucher ?</b><br>Les boutons seront sous ton pouce le plus habile, le joystick de l’autre côté. Tu pourras changer plus tard.</p><div class="ed-btns"><button class="btn gold" data-main="G">🤚 Gaucher</button><button class="btn gold" data-main="D">Droitier ✋</button></div></div>';
+    el.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-main]'); if (!b) return; reglerMain(b.dataset.main); el.remove(); ok(b.dataset.main); });
+    document.body.appendChild(el);
+  });
+  if (typeof document !== 'undefined') { if (document.body) appliquerMain(); else document.addEventListener('DOMContentLoaded', appliquerMain); }
+  return {LISTE, TOUS, par, html, sequence, ouvert, main, reglerMain, demanderMain, appliquerMain};
 })();
 if (typeof module !== 'undefined') module.exports = Touches;

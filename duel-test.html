@@ -57,6 +57,8 @@
     <h2>Match 7 contre 7</h2>
     <label for="dt-eq">Ton équipe<select id="dt-eq"></select></label>
     <label for="dt-eq-adv">L’équipe adverse<select id="dt-eq-adv"></select></label>
+    <label for="dt-gauchers"><span><input type="checkbox" id="dt-gauchers" checked> Gauchers à l’arrière droit et à l’aile droite</span></label>
+    <label for="dt-main">Tes commandes<select id="dt-main"><option value="D">Droitier : boutons à droite</option><option value="G">Gaucher : boutons à gauche</option></select></label>
     <label for="dt-m-note">Note de tes cartes
       <span class="dt-note"><input type="range" id="dt-m-note" min="50" max="99" step="1" value="75"><b id="dt-m-note-v">75</b></span></label>
     <label for="dt-m-adv">Niveau de l’adversaire
@@ -197,11 +199,13 @@ function fermerMini() {
   (MJ.timers || []).forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {});
   MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); try { Son.discret(false); } catch (e) {}
 }
+// droitier ou gaucher : celui de la carte ; dans cette page (catalogue sans réglages), la case « Gauchers à droite » met un gaucher à l'arrière droit et à l'aile droite
+const gaucherTest = (c, role) => !!c.gaucher || ($('#dt-gauchers').checked && (role === 'ARD' || role === 'AD'));
 // une équipe pour le match : ses 6 joueurs de champ (chacun à son poste quand il est connu) et un gardien, tous à la même note
 function equipeMatch(eq, n) {
   const champ = CARTES.filter(c => c.equipe === eq && !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set(), joueurs = [];
-  for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, s: statsCarte(c, n)}); } }
-  for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, s: statsCarte(c, n)}); }
+  for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, gaucher: gaucherTest(c, role), s: statsCarte(c, n)}); } }
+  for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, gaucher: gaucherTest(c, role), s: statsCarte(c, n)}); }
   const g = CARTES.find(c => c.estGB && c.equipe === eq) || CARTES.find(c => c.estGB);
   return {joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
 }
@@ -221,7 +225,9 @@ function ouvrirJeu(html, classe, lancer) {
 }
 $('#dt-eq').addEventListener('change', () => garder('mhc-match-test', $('#dt-eq').value));
 $('#dt-m-note').addEventListener('input', () => { $('#dt-m-note-v').textContent = $('#dt-m-note').value; garder('mhc-match-test-note', $('#dt-m-note').value); });
-$('#dt-match').addEventListener('click', () => {
+$('#dt-main').value = Touches.main() || 'D'; $('#dt-main').addEventListener('change', () => Touches.reglerMain($('#dt-main').value));
+$('#dt-match').addEventListener('click', async () => {
+  $('#dt-main').value = await Touches.demanderMain();   // droitier ou gaucher : demandé une fois
   const n = +$('#dt-m-note').value, na = Math.max(50, Math.min(99, n + +$('#dt-m-adv').value)), a = $('#dt-eq').value, b = $('#dt-eq-adv').value;
   const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], genres: [genreEquipe(a), genreEquipe(b)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
   ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
@@ -230,6 +236,7 @@ $('#dt-match').addEventListener('click', () => {
 function lancerTuto(id) {
   const m = Touches.par(id); if (!m || !CARTES.length) return;
   if (!Touches.ouvert(id, TUTOS.faits)) return toast('Réussis d’abord le tuto précédent');
+  if (!Touches.main()) return void Touches.demanderMain().then(v => { $('#dt-main').value = v; lancerTuto(id); });   // droitier ou gaucher : demandé une fois
   const n = +$('#dt-m-note').value, a = $('#dt-eq').value, b = $('#dt-eq-adv').value, suite = Touches.TOUS[(Touches.TOUS.indexOf(m) + 1) % Touches.TOUS.length];
   const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, Math.max(50, n - 5))], genres: [genreEquipe(a), genreEquipe(b)], noms: [a, b], duree: 600,
     tuto: {geste: m.id, cote: m.tuto, role: m.role, nom: m.nom, sequence: Touches.sequence(m), pieces: m.pieces, fait: TUTOS.faits.includes(m.id),

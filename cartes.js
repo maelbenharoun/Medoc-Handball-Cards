@@ -123,9 +123,9 @@ function fusionnerCarte(c0, p = {}) {
   const ok = n => Number.isInteger(n) && n >= 0 && n <= 99;
   const numero = ok(p.numero) ? p.numero : ok(c0.numero) ? c0.numero : null;
   const c = {...c0, profil: c0.poste, ovrSite: c0.ovr, poste, postes, estGB, stats: profil, calc, bonus, ecarts, photos, photo: p.photo || null, numero,
-    ...equipesCarte(p, c0), legende: !!(p.legende ?? c0.legende), talent: !!p.talent && !(p.legende ?? c0.legende),
+    ...equipesCarte(p, c0), legende: !!(p.legende ?? c0.legende), talent: !!p.talent && !(p.legende ?? c0.legende), gaucher: p.main === 'G',   // gaucher : case de l'outil (reglages.main)
     fiche: ficheDe(c0.fiche, p.fiche),
-    perso: !!(p.poste || p.postes?.length || p.stats || p.photo || ok(p.numero) || Object.keys(photos).length || p.fiche || p.equipe || p.legende || p.talent)};
+    perso: !!(p.poste || p.postes?.length || p.stats || p.photo || ok(p.numero) || Object.keys(photos).length || p.fiche || p.equipe || p.legende || p.talent || p.main)};
   return vueExemplaire(c, c.legende ? {palier: 'ultime', note: NOTE_LEGENDE} : {palier: 'bronze', note: PALIER.bronze.min});
 }
 // Fiche d'un joueur : les sections tirées des stats du site (export_cartes.py) + ce que l'outil y change.

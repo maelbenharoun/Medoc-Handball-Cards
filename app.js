@@ -1356,13 +1356,13 @@ function ouvrirDuel() {
 function equipeTuto() {   // mes 7 alignés (stats de leurs cartes) ; à défaut, mes meilleures cartes, puis le catalogue
   const champ = EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set();
   const prenom = c => c.nom.split(' ')[0], note = Math.max(50, Math.min(99, Math.round(champ.slice(0, 6).reduce((a, c) => a + c.ovr, 0) / Math.max(1, Math.min(6, champ.length))) || 75));
-  const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), num: c.numero, s: c.s || statsCarte(c, note), c}; });
+  const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), num: c.numero, gaucher: !!c.gaucher, s: c.s || statsCarte(c, note), c}; });
   const g = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
   // l'adversaire : une équipe du catalogue d'au moins 6 joueurs de champ, un peu moins forte
   const eqs = [...new Set(CARTES.filter(c => !c.legende).map(c => c.equipe))].filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).length >= 6), eq = eqs[Math.floor(Math.random() * eqs.length)], na = Math.max(50, note - 5);
   const adv = CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).slice(0, 6), ga = CARTES.find(c => c.estGB && c.equipe === eq && !c.legende) || CARTES.find(c => c.estGB && !c.legende);
-  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
-    {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), num: adv[i].numero, s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', num: ga?.numero, s: ga ? statsCarte(ga, na) : sGb(na)}}],
+  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, gaucher: !!g?.gaucher, s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
+    {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), num: adv[i].numero, gaucher: !!adv[i].gaucher, s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', num: ga?.numero, gaucher: !!ga?.gaucher, s: ga ? statsCarte(ga, na) : sGb(na)}}],
     genres: [genre3d(), genreEquipe(eq)], noms: ['Toi', eq]};
 }
 function ouvrirTuto(id) {
@@ -1370,6 +1370,7 @@ function ouvrirTuto(id) {
   const m = Touches.par(id); if (!m) return;
   if (!Touches.ouvert(id, S().tutos || [])) return toast('Réussis d’abord le tuto précédent');   // les tutos se débloquent l'un après l'autre
   if (!CARTES.some(c => !c.estGB && !c.legende)) return toast('Les cartes ne sont pas encore chargées');
+  if (!Touches.main()) return void Touches.demanderMain().then(() => ouvrirTuto(id));   // droitier ou gaucher : demandé une fois, avant le premier tuto
   const suite = Touches.TOUS[(Touches.TOUS.indexOf(m) + 1) % Touches.TOUS.length], cfg = equipeTuto();
   cfg.duree = 600;
   cfg.tuto = {geste: m.id, cote: m.tuto, role: m.role, nom: m.nom, sequence: Touches.sequence(m), pieces: m.pieces, fait: (S().tutos || []).includes(m.id),
@@ -3563,6 +3564,7 @@ function fenetreCompte() {
       <h4>Avatar</h4>${choix('avatar')}<h4>Cadre</h4>${choix('cadre')}<h4>Fond</h4>${choix('fond')}
       <p class="sub petit">Les autres les voient dans les classements et les clubs. Débloque-en dans le passe et les albums.</p></details>
     <button class="son-b presence${S().invisible ? '' : ' on'}" data-act="presence" aria-pressed="${!S().invisible}"><span aria-hidden="true">🟢</span>Les autres me voient en ligne<b>${S().invisible ? 'Non' : 'Oui'}</b></button>
+    <button class="son-b on" data-act="main"><span aria-hidden="true">✋</span>Commandes des matchs<b>${typeof Touches !== 'undefined' && Touches.main() === 'G' ? 'Gaucher' : 'Droitier'}</b></button>
     <div class="sons">${[['musique', '🎵', 'Musique'], ['effets', '🔊', 'Bruitages']].map(([k, ic, l]) =>
       `<button class="son-b${Son.reglages[k] ? ' on' : ''}" data-act="son-${k}" aria-pressed="${Son.reglages[k]}"><span aria-hidden="true">${ic}</span>${l}<b>${Son.reglages[k] ? 'Oui' : 'Non'}</b></button>`).join('')}</div>
     <button class="btn ghost" data-act="deconnexion">Se déconnecter</button>
@@ -4381,6 +4383,7 @@ document.addEventListener('click', e => {
   if (a === 'pvp-reprendre') return reprendrePvp();
   if (d.pvpInv) { const [id, oui] = d.pvpInv.split(':'); return repondreInvitation(id, oui === '1'); }
   if (a === 'masquer-ultime') { masquerUltime = !masquerUltime; try { localStorage.setItem('mhc-fus-ult', masquerUltime ? '1' : '0'); } catch (er) {} return route(true); }
+  if (a === 'main') { Touches.reglerMain(Touches.main() === 'G' ? 'D' : 'G'); toast(Touches.main() === 'G' ? 'Gaucher : boutons à gauche, joystick à droite' : 'Droitier : boutons à droite, joystick à gauche'); return fenetreCompte(); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
     const r = Son.reglages; Compte.reglerSon?.(r.musique, r.effets).catch(() => {}); return fenetreCompte(); }
   if (a === 'jet7m') return ouvrirJet7m();
@@ -4837,7 +4840,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=148').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=149').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

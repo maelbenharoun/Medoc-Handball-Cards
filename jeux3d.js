@@ -48,6 +48,16 @@ function miroirClip(c, nom) {
   });
   return new THREE.AnimationClip(nom, c.duration, pistes);
 }
+// Joueurs gauchers (demande de Maël, 1er déc. 2026 : « des joueurs gauchers sur le terrain, en inversant les animations ») : un gaucher joue le
+// miroir de chaque clip (os gauches et droits échangés). Les clips de main (tir, passe, dribble, ballon tenu… : « _droite » = le bras droit) sont
+// retournés tels quels ; pour les clips de direction qui existent des deux côtés (pas chassés, parades, débordements… : « _droite » = vers la
+// droite), il joue le miroir de l'autre côté : la direction reste la bonne, seul le bras change.
+const CLIPS_MAIN = /^(tir_|passe_|dribble_|repos_ballon|reception_|jet_7m|engagement_|gardien_relance|perte_balle)/;
+function clipGaucher(R, nom) {
+  const G = R.clipsG ||= {}; if (G[nom]) return G[nom];
+  const autre = nom.replace(/_(droite|gauche)$/, (m, c) => c === 'droite' ? '_gauche' : '_droite'), src = !CLIPS_MAIN.test(nom) && autre !== nom && R.clips[autre] ? autre : nom;
+  return G[nom] = miroirClip(R.clips[src], nom + '~g');
+}
 // Les clips tels que le jeu les joue :
 //  - le bassin ne se déplace pas à l'horizontale (c'est le jeu qui déplace le personnage) et ne monte pas pendant un saut
 //    (c'est le jeu qui le fait sauter : la hauteur dépend des stats) ; il garde ses flexions ;
@@ -129,7 +139,7 @@ class Joueur {
     this.mixer = new THREE.AnimationMixer(this.o);
     const os = n => this.o.getObjectByName(n);
     this.os = {mainD: os('RightHand'), mainG: os('LeftHand'), piedG: os('LeftToeBase'), piedD: os('RightToeBase')};
-    this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.ancre = false;
+    this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.ancre = false; this.gaucher = false;
     // numéro de maillot (demande de Maël, 1er déc. 2026 : les tenues du pack n'en ont pas) : deux panneaux collés au buste, un grand dans le
     // dos et un petit sur la poitrine, accrochés à la colonne (ils suivent le joueur dans tous ses gestes). Posés ici, dans la pose de départ
     // du modèle (debout, face à +z), avant toute animation ; cachés tant qu'aucun numéro n'est donné (numero())
@@ -143,7 +153,9 @@ class Joueur {
     this.vit = new THREE.Vector3(); this.pp = null; this.capCible = null; this.frais = true;
     this.aller('repos', 0); this.fonds.repos.a.time = Math.random() * 3;
   }
-  action(clip) { const a = this.actions[clip] ||= this.mixer.clipAction(this.R.clips[clip]); return a; }
+  action(clip) { const a = this.actions[clip] ||= this.mixer.clipAction(this.gaucher ? clipGaucher(this.R, clip) : this.R.clips[clip]); return a; }
+  // droitier ou gaucher : un gaucher joue les animations en miroir et tient le ballon de la main gauche
+  gauche(v) { v = !!v; if (v === this.gaucher) return; this.mixer.stopAllAction(); this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.gaucher = v; }
   // le numéro de maillot affiché (null : aucun) ; clair = chiffres blancs (tenue sombre), sinon noirs
   numero(n, clair = false) {
     const N = this.num; if (N.n === n && N.clair === clair) return; N.n = n; N.clair = clair;
@@ -220,7 +232,7 @@ class Joueur {
   mainProche(p) { const d = this.main('D'), g = this.main('G'); return d.distanceTo(p) < g.distanceTo(p) ? d : g; }
   // position du ballon tenu : dans la paume (repère du pack : 13 cm le long de l'os de la main), un rayon de ballon devant, du côté
   // où regarde le joueur (le squelette n'a pas de doigts : « la prise du ballon est à régler par sa position dans la paume »)
-  main(cote = 'D') {
+  main(cote = this.gaucher ? 'G' : 'D') {
     const c = this.g.rotation.y;
     return this.os['main' + cote].localToWorld(new THREE.Vector3(0, 11, 0)).add(new THREE.Vector3(Math.sin(c) * RAYON * .8, .02, Math.cos(c) * RAYON * .8));
   }
@@ -353,10 +365,10 @@ class Salle {
     this.w = w; this.h = h; this.r.setSize(w, h, false); this.r.domElement.style.width = w + 'px'; this.r.domElement.style.height = h + 'px';
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.cadrage?.();
   }
-  joueur(role, kit, R = this.R) {   // R : les ressources d'un genre (match 7 contre 7 : une équipe de joueuses contre des joueurs)
+  joueur(role, kit, R = this.R, gaucher = false) {   // R : les ressources d'un genre (match 7 contre 7 : une équipe de joueuses contre des joueurs)
     if (this.joueurs[role] && this.joueurs[role].R !== R) { this.sc.remove(this.joueurs[role].g); delete this.joueurs[role]; }
     const j = this.joueurs[role] ||= (() => { const j = new Joueur(R, kit); this.sc.add(j.g); return j; })();
-    j.g.visible = true; j.sansGestes(); j.numero(null); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
+    j.gauche(gaucher); j.g.visible = true; j.sansGestes(); j.numero(null); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
     j.capCible = null; j.pp = null; j.vit.set(0, 0, 0);   // nouvel essai : rien d'hérité
     return j;
   }
@@ -1266,7 +1278,8 @@ export async function match7(sc, cfg) {
     const nums = []; for (const q of [0, 1]) { const E = cfg.equipes[q], pris = new Set(), veut = M.ROLES.map((role, i) => (E.joueurs.find(x => x.role === role) || E.joueurs[i])?.num).concat([E.gb?.num]);
       const ok = n => Number.isInteger(n) && n > 0 && n < 100 && !pris.has(n); veut.forEach((n, i) => { if (ok(n)) { pris.add(n); nums[q * 7 + i] = n; } });
       veut.forEach((n, i) => { if (nums[q * 7 + i] === undefined) { let k = i === 6 ? 1 : 2; while (pris.has(k)) k++; pris.add(k); nums[q * 7 + i] = k; } }); }
-    J3 = e.J.map((j, i) => { const kit = j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc', o = S.joueur(cles[i], kit, RG[j.eq]); o.mettre(j.x, 0, j.z, j.cap); o.passeT = o.recT = o.joieT = -9; o.gs = null; o.numero(nums[i], kit !== 'medoc'); if (j.gb) { o.ancre = true; o.aller('gardien', 0); } return o; });
+    const carteDe = j => { const E = cfg.equipes[j.eq], k = j.i % 7; return k === 6 ? E.gb : E.joueurs.find(x => x.role === j.role) || E.joueurs[k]; };   // droitier ou gaucher : celui de la carte
+    J3 = e.J.map((j, i) => { const kit = j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc', o = S.joueur(cles[i], kit, RG[j.eq], !!carteDe(j)?.gaucher); o.mettre(j.x, 0, j.z, j.cap); o.passeT = o.recT = o.joieT = -9; o.gs = null; o.numero(nums[i], kit !== 'medoc'); if (j.gb) { o.ancre = true; o.aller('gardien', 0); } return o; });
     pars = [null, null]; porAvant = -1; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();
@@ -1386,7 +1399,7 @@ export async function match7(sc, cfg) {
     if (vue === 'tir' && tireur >= 0) {   // vue du tireur : à hauteur de ses yeux, vers le but ; elle ne bouge plus une fois le tir parti
       // (par-dessus son épaule gauche, 1,5 m derrière lui : on voit son bras, le ballon, et les défenseurs montés au contre devant lui ;
       // Maël, 1er déc. 2026 : « quand il y a des joueurs au contre on doit les voir sur l'écran du tireur » ; aux yeux du tireur, ils étaient hors champ)
-      const t = e.J[tireur]; if (!e.tir || !povCam) povCam = {x: t.x - .3, y: t.y + 2.1, z: t.z + 1.5, tx: t.x, tz: t.z};
+      const t = e.J[tireur]; if (!e.tir || !povCam) povCam = {x: t.x + (J3[tireur].gaucher ? .3 : -.3), y: t.y + 2.1, z: t.z + 1.5, tx: t.x, tz: t.z};   // par-dessus l'épaule qui ne tire pas
       S.regarder(povCam.x, povCam.y, povCam.z, povCam.tx * .3, 1.2, 0);
     } else if (vue === 'gb') S.regarder(0, 3.3, 46.4, 0, 1.05, 38);   // mode gardien : derrière mon but, poteaux aux bords de l'écran
     else { povCam = null; S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz); }
@@ -1448,7 +1461,7 @@ export async function match7(sc, cfg) {
         else if (u >= 1) { doigtA(null); const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } res.demo = true; if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
     } else { d.t += dt; c = typeof st.c === 'function' ? st.c(e, j, cl(d.t / st.t)) : st.c; if (d.t >= st.t || st.j?.(e, j)) { d.i++; d.t = 0; } }
     const n = Math.hypot(c.mx || 0, c.mz || 0), on = n > .1;
-    joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * .26}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
+    joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * (document.body.classList.contains('main-g') ? .74 : .26)}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
     bA.classList.toggle('on', !!c.a); bB.classList.toggle('on', !!c.b);
     return c;
   }

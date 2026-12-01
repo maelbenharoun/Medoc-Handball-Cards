@@ -2354,6 +2354,8 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 /* match : bouton vert (saut, tir, contre) et bouton rouge (passe, changer), comme sur la page « Touches » (demande de Maël, 30 nov. 2026) */
 .mj-match .du-btn, .mj-match .du-air .du-btn { background: rgba(46, 190, 110, .55); border-color: #8af2b2; }
 .mj-match .du-btn2 { background: rgba(232, 72, 60, .55); border-color: #ffa298; }
+/* joueur gaucher (Touches.main) : les deux boutons à gauche, le joystick se pose à droite */
+.main-g .du-btn { right: auto; left: 22px; } .main-g .du-btn2 { right: auto; left: 118px; }
 
 /* ── Touches et tutos du match (touches.js) : une ligne par geste (nom, stat, séquence de jetons, effet, bouton du tuto) ; vert et rouge =
    les deux boutons du match. Jetons : .tj (joystick), .tb (bouton). Dans le tuto, les touches à faire restent affichées en haut (.tu-conseil). ── */
