@@ -102,7 +102,8 @@ const Match7 = (() => {
   function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { const roule = b.vy > -.9;   // il ne rebondit presque plus : il roule (sans le frottement d'un rebond à chaque image, qui l'arrêtait net)
     b.y = R; b.vy *= -(b.rest ?? .74); if (roule) { b.vy = 0; return false; } b.vx *= .9; b.vz *= .9;   // rest : rebond plus mou (roucoulette : le ballon reste bas)
     // roucoulette : l'effet donné au ballon le fait tourner au rebond, il repart vers le point visé dans le but (cibleX)
-    if (b.cibleX !== undefined && b.vz < 0) { b.vx = (b.cibleX - b.x) * -b.vz / Math.max(.2, b.z); b.cibleX = undefined; }
+    // (il ne perd pas de vitesse à ce rebond : il repart aussi vite qu'il est arrivé, droit vers le point visé ; Maël, 1er déc. 2026 : « après le rebond la balle est trop lente »)
+    if (b.cibleX !== undefined && b.vz < 0) { const vh = Math.hypot(b.vx, b.vz) / .9, dx = b.cibleX - b.x, dz = -b.z, n = Math.hypot(dx, dz) || 1; b.vx = dx / n * vh; b.vz = dz / n * vh; b.cibleX = undefined; }
     return true; } return false; }
   // tir (comme le duel) : dans le repère d'attaque du tireur ; le gardien adverse réagit et va aussi loin qu'il peut
   // type : la variante du tir (combos) : appui (sans saut), hanche (sous le bras du défenseur : pas de contre), roucoulette (vrille au
@@ -118,7 +119,7 @@ const Match7 = (() => {
     if (lobe) { const T = .95; lb.vx = (tx - lb.x) / T; lb.vz = (0 - lb.z) / T; lb.vy = (1.75 - lb.y) / T + .5 * G * T; }   // en cloche : il retombe sous la barre
     // roucoulette (demande de Maël, 1er déc. 2026 : « avec le rebond sur le sol le ballon prend un effet et rentre dans le but ») : il part à côté
     // (90 cm au-delà du point visé, du côté opposé au tireur), touche le sol à 1,5 m du but, et l'effet le ramène dans le but
-    else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v * .85); lb.cibleX = tx; lb.rest = .22; }   // c'est un tir en bas : il rebondit à peine et rentre au ras du sol (Maël, 1er déc. 2026)
+    else if (type === 'roucoulette') { lancer(lb, tx - (Math.sign(L.x - tx) || 1) * .9, R, 1.5, v); lb.cibleX = tx; lb.rest = .22; }   // c'est un tir en bas : il rebondit à peine et rentre au ras du sol (Maël, 1er déc. 2026)
     else if (ty < .12) lancer(lb, tx * .78 + lb.x * .05, R, 1.7, v); else lancer(lb, tx, Math.max(.2, ty), 0, v);
     const s = {...lb}; let tf = 0, reb = false;
     const K0 = e.J[gb(1 - f)], zG = cl(loc(f, K0).z, .55, 1.3);   // le plan du gardien : là où il s'est placé
