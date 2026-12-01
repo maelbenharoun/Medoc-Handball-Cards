@@ -99,7 +99,8 @@ const Match7 = (() => {
   }
   const qualite = j => { if (!j.air) return 0; const d = Math.abs(j.tAir - j.tApex); return d <= j.p.fen ? 1 : cl(1 - (d - j.p.fen) / Math.max(.1, j.tApex) * .85, .3, 1); };
   function lancer(b, tx, ty, tz, v) { const d = Math.hypot(tx - b.x, tz - b.z, ty - b.y), T = d / v; b.vx = (tx - b.x) / T; b.vz = (tz - b.z) / T; b.vy = (ty - b.y) / T + .5 * G * T; }
-  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { b.y = R; b.vy *= -(b.rest ?? .74); b.vx *= .9; b.vz *= .9;   // rest : rebond plus mou (roucoulette : le ballon reste bas)
+  function volBallon(b, dt) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= G * dt; if (b.y < R && b.vy < 0) { const roule = b.vy > -.9;   // il ne rebondit presque plus : il roule (sans le frottement d'un rebond à chaque image, qui l'arrêtait net)
+    b.y = R; b.vy *= -(b.rest ?? .74); if (roule) { b.vy = 0; return false; } b.vx *= .9; b.vz *= .9;   // rest : rebond plus mou (roucoulette : le ballon reste bas)
     // roucoulette : l'effet donné au ballon le fait tourner au rebond, il repart vers le point visé dans le but (cibleX)
     if (b.cibleX !== undefined && b.vz < 0) { b.vx = (b.cibleX - b.x) * -b.vz / Math.max(.2, b.z); b.cibleX = undefined; }
     return true; } return false; }
