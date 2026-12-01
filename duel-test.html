@@ -200,10 +200,10 @@ function fermerMini() {
 // une équipe pour le match : ses 6 joueurs de champ (chacun à son poste quand il est connu) et un gardien, tous à la même note
 function equipeMatch(eq, n) {
   const champ = CARTES.filter(c => c.equipe === eq && !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set(), joueurs = [];
-  for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), s: statsCarte(c, n)}); } }
-  for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), s: statsCarte(c, n)}); }
+  for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, s: statsCarte(c, n)}); } }
+  for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, s: statsCarte(c, n)}); }
   const g = CARTES.find(c => c.estGB && c.equipe === eq) || CARTES.find(c => c.estGB);
-  return {joueurs, gb: {nom: g ? prenom(g) : 'Gardien', s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
+  return {joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
 }
 function ouvrirJeu(html, classe, lancer) {
   if (!CARTES.length || MJ.el) return;

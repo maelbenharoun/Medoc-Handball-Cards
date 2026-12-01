@@ -130,11 +130,28 @@ class Joueur {
     const os = n => this.o.getObjectByName(n);
     this.os = {mainD: os('RightHand'), mainG: os('LeftHand'), piedG: os('LeftToeBase'), piedD: os('RightToeBase')};
     this.actions = {}; this.fonds = {}; this.gestes = {}; this.fond = null; this.ancre = false;
+    // numéro de maillot (demande de Maël, 1er déc. 2026 : les tenues du pack n'en ont pas) : deux panneaux collés au buste, un grand dans le
+    // dos et un petit sur la poitrine, accrochés à la colonne (ils suivent le joueur dans tous ses gestes). Posés ici, dans la pose de départ
+    // du modèle (debout, face à +z), avant toute animation ; cachés tant qu'aucun numéro n'est donné (numero())
+    { const H = R.genre === 'joueuse' ? 1.7 : 1.8, dos = R.genre === 'joueuse' ? -.128 : -.166, os2 = os('Spine') || os('Spine01');
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const mt = new THREE.MeshStandardMaterial({map: tx, transparent: true, alphaTest: .25, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2});
+      const pan = (l, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, l), mt); m.position.set(0, y, z); m.rotation.y = ry; m.visible = false; this.g.add(m); return m; };
+      this.num = {cv, tx, n: null, clair: null, pans: [pan(.31, .735 * H, dos, Math.PI), pan(.13, .75 * H, .134, 0)]};
+      if (os2) { this.g.updateMatrixWorld(true); for (const m of this.num.pans) os2.attach(m); } }
     // vitesse mesurée (cadence des jambes), cap qui tourne en douceur
     this.vit = new THREE.Vector3(); this.pp = null; this.capCible = null; this.frais = true;
     this.aller('repos', 0); this.fonds.repos.a.time = Math.random() * 3;
   }
   action(clip) { const a = this.actions[clip] ||= this.mixer.clipAction(this.R.clips[clip]); return a; }
+  // le numéro de maillot affiché (null : aucun) ; clair = chiffres blancs (tenue sombre), sinon noirs
+  numero(n, clair = false) {
+    const N = this.num; if (N.n === n && N.clair === clair) return; N.n = n; N.clair = clair;
+    for (const m of N.pans) m.visible = n != null; if (n == null) return;
+    const c = N.cv.getContext('2d'); c.clearRect(0, 0, 128, 128); c.font = `900 ${String(n).length > 1 ? 86 : 104}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 7; c.strokeStyle = clair ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)'; c.strokeText(String(n), 64, 70); c.fillStyle = clair ? '#fff' : '#111'; c.fillText(String(n), 64, 70);
+    N.tx.needsUpdate = true;
+  }
   // boucle de fond (repos, course, dribble, défense…) : fondu vers elle ; vitesse = cadence de départ (les jambes suivent ensuite la vitesse réelle)
   aller(nom, fondu = .2, vitesse = 1) {
     if (this.fond === nom) return;
@@ -339,7 +356,7 @@ class Salle {
   joueur(role, kit, R = this.R) {   // R : les ressources d'un genre (match 7 contre 7 : une équipe de joueuses contre des joueurs)
     if (this.joueurs[role] && this.joueurs[role].R !== R) { this.sc.remove(this.joueurs[role].g); delete this.joueurs[role]; }
     const j = this.joueurs[role] ||= (() => { const j = new Joueur(R, kit); this.sc.add(j.g); return j; })();
-    j.g.visible = true; j.sansGestes(); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
+    j.g.visible = true; j.sansGestes(); j.numero(null); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
     j.capCible = null; j.pp = null; j.vit.set(0, 0, 0);   // nouvel essai : rien d'hérité
     return j;
   }
@@ -1223,7 +1240,11 @@ export async function match7(sc, cfg) {
   function nouveau() {
     e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
     const cles = e.J.map(j => `m${j.i}`); S.cacherJoueurs(cles);
-    J3 = e.J.map((j, i) => { const o = S.joueur(cles[i], j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc', RG[j.eq]); o.mettre(j.x, 0, j.z, j.cap); o.passeT = o.recT = o.joieT = -9; o.gs = null; if (j.gb) { o.ancre = true; o.aller('gardien', 0); } return o; });
+    // numéros de maillot : ceux des cartes (cfg.equipes[..].joueurs[..].num, gb.num) ; sans numéro, ou déjà porté dans l'équipe : le premier libre
+    const nums = []; for (const q of [0, 1]) { const E = cfg.equipes[q], pris = new Set(), veut = M.ROLES.map((role, i) => (E.joueurs.find(x => x.role === role) || E.joueurs[i])?.num).concat([E.gb?.num]);
+      const ok = n => Number.isInteger(n) && n > 0 && n < 100 && !pris.has(n); veut.forEach((n, i) => { if (ok(n)) { pris.add(n); nums[q * 7 + i] = n; } });
+      veut.forEach((n, i) => { if (nums[q * 7 + i] === undefined) { let k = i === 6 ? 1 : 2; while (pris.has(k)) k++; pris.add(k); nums[q * 7 + i] = k; } }); }
+    J3 = e.J.map((j, i) => { const kit = j.gb ? (j.eq ? 'gb-adv' : 'gb-medoc') : j.eq ? 'adv' : 'medoc', o = S.joueur(cles[i], kit, RG[j.eq]); o.mettre(j.x, 0, j.z, j.cap); o.passeT = o.recT = o.joieT = -9; o.gs = null; o.numero(nums[i], kit !== 'medoc'); if (j.gb) { o.ancre = true; o.aller('gardien', 0); } return o; });
     pars = [null, null]; porAvant = -1; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();

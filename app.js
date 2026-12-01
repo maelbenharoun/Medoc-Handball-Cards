@@ -1356,13 +1356,13 @@ function ouvrirDuel() {
 function equipeTuto() {   // mes 7 alignés (stats de leurs cartes) ; à défaut, mes meilleures cartes, puis le catalogue
   const champ = EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set();
   const prenom = c => c.nom.split(' ')[0], note = Math.max(50, Math.min(99, Math.round(champ.slice(0, 6).reduce((a, c) => a + c.ovr, 0) / Math.max(1, Math.min(6, champ.length))) || 75));
-  const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), s: c.s || statsCarte(c, note), c}; });
+  const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), num: c.numero, s: c.s || statsCarte(c, note), c}; });
   const g = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
   // l'adversaire : une équipe du catalogue d'au moins 6 joueurs de champ, un peu moins forte
   const eqs = [...new Set(CARTES.filter(c => !c.legende).map(c => c.equipe))].filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).length >= 6), eq = eqs[Math.floor(Math.random() * eqs.length)], na = Math.max(50, note - 5);
   const adv = CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).slice(0, 6), ga = CARTES.find(c => c.estGB && c.equipe === eq && !c.legende) || CARTES.find(c => c.estGB && !c.legende);
-  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
-    {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', s: ga ? statsCarte(ga, na) : sGb(na)}}],
+  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
+    {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), num: adv[i].numero, s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', num: ga?.numero, s: ga ? statsCarte(ga, na) : sGb(na)}}],
     genres: [genre3d(), genreEquipe(eq)], noms: ['Toi', eq]};
 }
 function ouvrirTuto(id) {
@@ -4836,7 +4836,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=122').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=123').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
