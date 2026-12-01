@@ -53,7 +53,7 @@ const Match7 = (() => {
     const present = j => !A || (j.i === mi && !A.seul) || j.i === enFace ||   // seul : sans mon joueur de champ (tuto du gardien : le tireur et mon gardien)
       ((j.eq === 0 ? A.n : A.a) || []).includes(j.role);
     for (const j of e.J) {
-      Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, exclu: 0, g: null, m: {}});
+      Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, exclu: 0, g: null, place: null, m: {}});
       j.absent = !present(j); if (j.absent && !j.gb) j.exclu = 1e9;
       if (j.gb) { j.x = 0; j.z = j.eq === 0 ? 39.4 : .6; j.plonge = null; continue; }
       const l = j.eq === eq ? {x: ATT[j.role][0], z: ATT[j.role][1] + (j.role === 'PIV' ? 0 : 1.2)} : {x: DEFX[j.role], z: zoneZ(DEFX[j.role], 6.45)};
@@ -67,7 +67,7 @@ const Match7 = (() => {
   // engagement : l'équipe eq au centre avec son demi-centre, l'autre en défense devant sa zone
   function engagement(e, eq) {
     for (const j of e.J) {
-      Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, m: {}});
+      Object.assign(j, {vx: 0, vz: 0, vy: 0, y: 0, air: false, ch: 0, btn: false, gele: 0, place: null, m: {}});
       if (j.gb) { j.x = 0; j.z = j.eq === 0 ? 39.4 : .6; j.plonge = null; continue; }
       const l = j.eq === eq ? {x: j.role === 'DC' ? 0 : ATT[j.role][0] * .75, z: j.role === 'DC' ? 20.3 : j.role === 'PIV' ? 21 : 21.5 + Math.abs(ATT[j.role][0]) * .15}
         : {x: DEFX[j.role], z: zoneZ(DEFX[j.role], 6.45)};
@@ -82,7 +82,7 @@ const Match7 = (() => {
   // ballon rendu à l'autre équipe (zone, jeu passif, tir manqué, arrêt) : son gardien relance
   function rendre(e, eq, pourquoi) {
     if (e.tuto) { if (pourquoi) e.ev.push(pourquoi); e.tir = null; e.b.vol = null; return pause(e, 1.1); }   // tuto : on recommence la situation
-    const g = e.J[gb(eq)]; e.poss = eq; e.tPoss = 0; e.tir = null;
+    const g = e.J[gb(eq)]; e.poss = eq; e.tPoss = 0; e.tir = null; for (const q of e.J) q.place = null;
     Object.assign(e.b, {porteur: g.i, vol: null, libre: null}); g.m.relance = e.t + .9; e.serie++; e.accro = 0; e.ia[eq] = {};
     if (pourquoi) e.ev.push(pourquoi);
   }
@@ -248,12 +248,23 @@ const Match7 = (() => {
     if (o && dist(o, j) < 5 && e.r() < cl(.5 + .5 * (p01.pas(j) - o.p.prise), .2, .95)) o.m.leurre = {dx: P.mx * 2.2, dz: P.mz * 2.2, t: e.t + .6};
   }
   // croisé : remise au voisin (cote = 1 : celui de droite), qui croise derrière le passeur ; les défenseurs d'en face hésitent
+  // Le croisé (demande de Maël, 1er déc. 2026 : « il faut que les deux joueurs échangent de place ») : le porteur s'engage vers son voisin
+  // (cote = 1 : celui de droite) pour fixer le défenseur ; le voisin passe dans son dos, en sens inverse ; quand ils se croisent, remise courte
+  // (impossible à intercepter) ; le voisin attaque la place que le porteur vient de quitter et le porteur prend celle du voisin : ils ont
+  // échangé leurs places (j.place), jusqu'au prochain engagement ou changement de possession. Les défenseurs d'en face hésitent.
+  const placeDe = j => j.place || j.role, auPoste = (e, eq, p) => champ(eq).find(i => placeDe(e.J[i]) === p);
   function croise(e, j, cote) {
-    const k = CHAINE.indexOf(j.role), role = k < 0 ? null : CHAINE[k + cote]; if (!role) return false;
-    const a = j.eq * 7 + ROLES.indexOf(role), L = loc(j.eq, j); if (e.J[a].exclu > e.t) return false; const w = mon(j.eq, {x: L.x - cote * 1.2, z: Math.max(7, L.z - 1.8)});
-    passer(e, j.i, a); e.J[a].m.appel = {x: w.x, z: w.z, t: e.t + 1.2}; geste(e, j, 'croise', .6); e.ev.push(`geste:croise-reception:${a}`);
+    const k = CHAINE.indexOf(placeDe(j)), role = k < 0 ? null : CHAINE[k + cote]; if (!role) return false;
+    const a = auPoste(e, j.eq, role); if (a === undefined || e.J[a].exclu > e.t) return false;
+    const L = loc(j.eq, j), w = mon(j.eq, {x: L.x - cote * 1.1, z: Math.max(7.2, L.z - .6)}), v = e.J[a];
+    geste(e, j, 'croise', 1.1, {cote, elan: 1, croise: {a, t: e.t + .85}}); v.m.appel = {x: w.x, z: w.z, t: e.t + 1.7}; v.m.croise = e.t + 1.7;
     for (const o of adversaires(e, j).slice(0, 2)) if (e.r() < .35 + .4 * p01.men(j)) o.gele = e.t + .3;
     return true;
+  }
+  function remiseCroise(e, j) {   // ils se croisent : la remise, et l'échange des places
+    const g = j.g, v = e.J[g.croise.a], pj = placeDe(j), pv = placeDe(v);
+    passer(e, j.i, v.i, null, {dos: true}); j.place = pv; v.place = pj; g.croise = null; g.elan = 0; g.T = e.t - g.t0 + .25;
+    e.ev.push(`geste:croise-reception:${v.i}`); e.ev.push('croise-fait');
   }
   function passeLongue(e, j) {
     const l = champ(j.eq).filter(i => i !== j.i && !(e.J[i].exclu > e.t)).sort((x, y) => loc(j.eq, e.J[x]).z - loc(j.eq, e.J[y]).z), a = l.find(i => ligneLibre(e, j.i, i)) ?? l[0];
@@ -361,7 +372,7 @@ const Match7 = (() => {
   // ── l'ordinateur ────────────────────────────────────────────────────────────────────────────────────────────────
   // le porteur : il monte, fait tourner le ballon, puis l'un des joueurs s'engage (course dans l'intervalle, feinte, saut, tir)
   function iaPorteur(e, j) {
-    const r = e.r, f = j.eq, L = loc(f, j), m = e.ia[f], pa = j.p, spot = ATT[j.role];
+    const r = e.r, f = j.eq, L = loc(f, j), m = e.ia[f], pa = j.p, spot = ATT[placeDe(j)];
     const defs = champ(1 - f).map(i => ({o: e.J[i], l: loc(f, e.J[i])})), K = e.J[gb(1 - f)], kx = loc(f, K).x;
     if (j.air) {
       if (!m.aim) { const pres = defs.find(d => Math.abs(d.l.x - L.x) < .5 && d.l.z < L.z && L.z - d.l.z < 2.5);
@@ -375,9 +386,9 @@ const Match7 = (() => {
       const pD = (['AG', 'AD', 'PIV'].includes(j.role) ? .7 : .2) + e.tPoss * .035;
       if (r() < pD || e.tPoss > 22) Object.assign(m, {drive: true, t0: null, td: e.t, hold: .12 + r() * .33, aim: null, err: null, w: 0, tw: 0});
       else {   // une passe : au voisin, ou au pivot s'il est démarqué
-        const k = CHAINE.indexOf(j.role), voisins = (k < 0 ? ['ARG', 'DC', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean);
+        const k = CHAINE.indexOf(placeDe(j)), voisins = (k < 0 ? ['ARG', 'DC', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean);
         if (j.role !== 'PIV' && r() < .22) voisins.push('PIV'); if (k >= 0 && r() < .15) voisins.push(CHAINE[k + 2] || CHAINE[k - 2]);
-        const c = voisins.map(x => f * 7 + ROLES.indexOf(x)).filter(i => i !== j.i && !(e.J[i].exclu > e.t) && ligneLibre(e, j.i, i));
+        const c = voisins.map(x => auPoste(e, f, x)).filter(i => i !== undefined && i !== j.i && !(e.J[i].exclu > e.t) && ligneLibre(e, j.i, i));
         if (c.length) return {passeA: c[Math.floor(r() * c.length)]};
         m.tDec = e.t + .3; return {};
       }
@@ -397,8 +408,8 @@ const Match7 = (() => {
     const b = e.b, f = e.poss;
     if (j.eq === f) {   // en attaque : à sa place (le receveur d'une passe va au ballon)
       if (b.porteur === j.i) return iaPorteur(e, j);
-      if (j.m.appel && e.t < j.m.appel.t && b.vol?.a === j.i) return vers(j, j.m.appel, .3);   // passe dessinée : il court là où elle arrive
-      const s = ATT[j.role], P = b.porteur >= 0 ? loc(f, e.J[b.porteur]) : loc(f, b), recul = Math.max(0, P.z - 16);   // pendant la montée de balle, personne ne part seul devant
+      if (j.m.appel && e.t < j.m.appel.t && (b.vol?.a === j.i || e.t < (j.m.croise || 0))) return vers(j, j.m.appel, .3);   // receveur d'une passe, ou voisin d'un croisé qui passe dans le dos du porteur   // passe dessinée : il court là où elle arrive
+      const s = ATT[placeDe(j)], P = b.porteur >= 0 ? loc(f, e.J[b.porteur]) : loc(f, b), recul = Math.max(0, P.z - 16);   // pendant la montée de balle, personne ne part seul devant
       const bouge = Math.sin(e.t * .9 + j.i * 2.1);
       return vers(j, mon(f, {x: s[0] + bouge * .5, z: s[1] + recul * .8 + (j.role === 'PIV' ? 0 : bouge * .4)}), .8);
     }
@@ -488,6 +499,7 @@ const Match7 = (() => {
       const g = j.g && e.t - j.g.t0 < j.g.T ? j.g : null;
       if (actif && g) {
         if (g.tir && e.t >= g.tir && b.porteur === j.i) { g.tir = 0; tirSpecial(e, j, g.type, c); }   // tir en appui, tir à la hanche : après l'armé
+        if (g.croise && b.porteur === j.i && (e.t >= g.croise.t || (e.t - g.t0 > .25 && dist(j, e.J[g.croise.a]) < 1.7))) remiseCroise(e, j);
         if (g.elan) { const s2 = j.eq === 0 ? 1 : -1; c.mx = g.cote * .8 * s2; c.mz = -.6 * s2; c.btn = false; frein = g.elan; }   // débordement, demi-tour : la course du geste
       }
       // kung-fu : le receveur court vers la zone et saute pour prendre la passe en l'air (tout seul, tant que le joueur ne le dirige pas)
@@ -560,7 +572,7 @@ const Match7 = (() => {
       'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
       'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
       'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
-      croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 1}],
+      croise: () => [{c: N, t: .5}, {c: G, t: .1}, {c: N, t: .05}, {c: G, t: .1}, {c: {mx: -1, b: true}, t: .1}, {c: N, t: 2}],
       'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .75}, {c: N, t: .8}],
       roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],

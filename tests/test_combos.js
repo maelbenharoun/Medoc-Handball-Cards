@@ -126,6 +126,19 @@ for (const m of tous) {
   verif('un tuto réussi ouvre le suivant, pas plus', T.ouvert('sauter', ['courir']) && !T.ouvert('tirer', ['courir']) && T.ouvert('courir', ['courir']));
   verif('le menu : les tutos fermés ont un bouton désactivé', (T.html(['courir']).match(/disabled/g) || []).length === 25);
 }
+{ // le croisé (demande de Maël, 1er déc. 2026) : le porteur s'engage vers son voisin, qui passe dans son dos ; remise ; ils échangent leurs places
+  const e = tuto('croise'), dc = moi(e), arg = e.J[1], x0 = {dc: dc.x, arg: arg.x}; essais.croise(e);
+  verif('croisé : le geste part, le ballon reste d’abord au porteur qui s’engage', fait(e, 'croise') && e.b.porteur === dc.i);
+  let cx = null; for (let k = 0; k < 240 && e.b.porteur !== arg.i; k++) { jouer(e, [N, 1]); if (e.b.vol && cx === null) cx = {dc: dc.x, arg: arg.x, d: Math.hypot(dc.x - arg.x, dc.z - arg.z)}; }
+  verif('remise courte au moment où ils se croisent, le voisin a le ballon', e.b.porteur === arg.i && !!cx && cx.d < 3.2, cx);
+  verif('le porteur est allé vers son voisin, le voisin vers la place du porteur', !!cx && cx.dc < x0.dc - .8 && cx.arg > x0.arg + .8, [x0, cx]);
+  verif('ils ont échangé leurs places', dc.place === 'ARG' && arg.place === 'DC', [dc.place, arg.place]);
+  jouer(e, [N, 300]);
+  verif('2,5 s après : l’ancien porteur est à la place d’arrière gauche', Math.abs(dc.x - M.ATT.ARG[0]) < 1.6, [dc.x, M.ATT.ARG[0]]);
+  { const e2 = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 4}); let k = 0; while (e2.phase !== 'jeu' && k++ < 600) M.pas(e2, H, [{}]); e2.J[2].place = 'ARG'; e2.J[1].place = 'DC';
+    while (!vus(e2).some(x => x === 'engagement') && k++ < 120 * 200) M.pas(e2, H, []);
+    verif('à l’engagement suivant, chacun retrouve sa place', e2.J.every(q => !q.place), e2.J.filter(q => q.place).map(q => q.i)); }
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }

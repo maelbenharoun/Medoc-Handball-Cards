@@ -29,7 +29,7 @@ const Touches = (() => {
       {id: 'tir-hanche', avec: {a: ['D', 'GB']}, nom: 'Tir à la hanche', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'V'], effet: 'Au contact d’un défenseur : tir sous son bras, impossible à contrer, moins puissant.', stat: 'TIR'},
       {id: 'passe-dos', avec: {n: ['ARG'], a: ['D']}, nom: 'Passe dans le dos', tuto: 'att', role: 'DC', pieces: 50, seq: ['quart', 'R'], effet: 'Le défenseur ne peut pas l’intercepter ; elle est moins précise.', stat: 'PAS'},
       {id: 'passe-pivot', avec: {n: ['PIV']}, nom: 'Passe au pivot', tuto: 'att', role: 'DC', pieces: 50, seq: ['b', 'h', 'R'], effet: 'Passe à rebond au pivot, qui enchaîne son tir.', stat: 'PAS'},
-      {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'g', 'R', 'ou', 'd', 'd', 'R'], effet: 'Deux coups vers ton voisin, puis rouge : course croisée avec lui et remise, le défenseur doit choisir.', stat: 'MEN'},
+      {id: 'croise', avec: {n: ['ARG', 'ARD']}, nom: 'Croisé', tuto: 'att', role: 'DC', pieces: 50, seq: ['g', 'g', 'R', 'ou', 'd', 'd', 'R'], effet: 'Deux coups vers ton voisin, puis rouge : tu t’engages vers lui, il passe dans ton dos, remise, et vous échangez vos places. Le défenseur doit choisir.', stat: 'MEN'},
       {id: 'passe-longue', avec: {n: ['AG']}, nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
     ]},
     {groupe: 'En l’air, après un saut', mouvements: [
