@@ -1368,6 +1368,7 @@ function equipeTuto() {   // mes 7 alignés (stats de leurs cartes) ; à défaut
 function ouvrirTuto(id) {
   if (typeof Match7 === 'undefined' || typeof Touches === 'undefined') return toast('Impossible de charger le tuto : recharge la page');
   const m = Touches.par(id); if (!m) return;
+  if (!Touches.ouvert(id, S().tutos || [])) return toast('Réussis d’abord le tuto précédent');   // les tutos se débloquent l'un après l'autre
   if (!CARTES.some(c => !c.estGB && !c.legende)) return toast('Les cartes ne sont pas encore chargées');
   const suite = Touches.TOUS[(Touches.TOUS.indexOf(m) + 1) % Touches.TOUS.length], cfg = equipeTuto();
   cfg.duree = 600;
@@ -4836,7 +4837,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=131').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=132').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

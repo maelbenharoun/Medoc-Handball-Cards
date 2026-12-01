@@ -1145,6 +1145,10 @@ export async function match7(sc, cfg) {
   let conseil = z.querySelector('.tu-conseil'); if (TU && !conseil) { conseil = document.createElement('div'); conseil.className = 'tu-conseil'; z.appendChild(conseil); }
   // un tuto commence par sa démo (l'ordinateur fait le geste à ma place, à la vitesse d'un joueur : joystick et boutons se voient bouger),
   // puis c'est à moi ; après le geste, le jeu continue un instant pour montrer son résultat avant « Réussi ! »
+  // un tuto ne montre pas ce qu'on apprend dans un tuto suivant (demande de Maël, 1er déc. 2026 : « ne mets pas le tir dans le tuto de saut ») :
+  // avant le tuto « tirer », un saut reste un saut (ni vue du tireur, ni ralenti, ni tir) ; le mode gardien n'existe que dans son tuto « arrêter »
+  const rangT = id => typeof Touches !== 'undefined' ? Touches.TOUS.findIndex(m => m.id === id) : -1;
+  const sansTir = !!TU && rangT(TU.geste) >= 0 && rangT(TU.geste) < rangT('tirer'), sansGb = !!TU && TU.geste !== 'arreter';
   let mode = TU && M.DEMOS[TU.geste] ? 'demo' : 'jeu', demo = null, okT = 0, pauseT = 0;
   const majConseil = () => { if (!conseil) return; conseil.hidden = !TU; if (TU) conseil.innerHTML = `<b>${TU.nom}</b><span class="tc-s">${TU.sequence}</span>` +
     (mode === 'demo' ? '<em class="tu-demo">Démo : regarde · touche l’écran pour essayer</em>' : M.DEMOS[TU.geste] ? '<button type="button" class="tu-revoir">▶ Revoir la démo</button>' : ''); };
@@ -1279,7 +1283,7 @@ export async function match7(sc, cfg) {
       else if (n === 'coup-franc') { son('sifflet'); miniAide(moi ? 'Coup franc : repars de plus loin' : 'Bien défendu : coup franc'); aideVue = e.t; }
       else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
       else if (n === 'tir') { son('tap'); if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ses mains jusqu’au ballon'); aideVue = e.t; } }
-      else if (n === 'saut' && e.poss === 0) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
+      else if (n === 'saut' && e.poss === 0 && !sansTir) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
       else if (n === 'engagement') son('sifflet');
       else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
       else if (n === 'fin' && !TU) bilan();
@@ -1415,7 +1419,7 @@ export async function match7(sc, cfg) {
     if (MJ.el !== el) return;
     const dt = S.pas();
     if (!fini) {
-      const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu', T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
+      const moi = e.J[e.ctl[0]], suspendu = e.b.porteur === moi.i && moi.air && e.phase === 'jeu' && !sansTir, T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
       // la vue : celle du tireur dès que mon porteur saute, le mode gardien dès que l'adversaire tire ; elle reste un instant après le résultat
       tReel += dt;
       const nv = suspendu ? 'tir' : T ? (T.f === 0 ? 'tir' : 'gb') : '';
@@ -1426,7 +1430,7 @@ export async function match7(sc, cfg) {
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
       let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : 1);
       const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, gardien: true, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

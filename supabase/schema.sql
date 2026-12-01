@@ -4137,11 +4137,22 @@ create or replace function tuto_gestes() returns jsonb language sql immutable as
     "roucoulette": "combo", "lob": "combo", "tir-desaxe": "combo", "chabala": "combo", "kung-fu": "combo",
     "stopper": "combo", "interception": "combo", "vol-ballon": "combo", "contre-un-bras": "combo", "dissuasion": "combo", "arreter": "combo"}'::jsonb
 $$;
+-- Les tutos se débloquent l'un après l'autre (demande de Maël, 1er déc. 2026) : l'ordre est celui de touches.js (tests/test_tutos.js les compare) ;
+-- un tuto ne se valide que si le précédent l'est déjà.
+create or replace function tuto_ordre() returns jsonb language sql immutable as $$
+  select '["courir", "sauter", "tirer", "passer", "contrer", "changer",
+    "debordement", "demi-tour-contact", "feinte-tir", "feinte-passe", "tir-appui", "tir-hanche", "passe-dos", "passe-pivot", "croise", "passe-longue",
+    "roucoulette", "lob", "tir-desaxe", "chabala", "kung-fu",
+    "stopper", "interception", "vol-ballon", "contre-un-bras", "dissuasion", "arreter"]'::jsonb
+$$;
 create or replace function tuto_valider(p_geste text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare p profils := moi(); sorte text := tuto_gestes() ->> p_geste; gain int;
+declare p profils := moi(); sorte text := tuto_gestes() ->> p_geste; gain int; rang int;
 begin
   if sorte is null then raise exception 'Ce tuto n’existe pas'; end if;
   if p.tutos ? p_geste then return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', 0, 'deja', true); end if;
+  select x.i into rang from jsonb_array_elements_text(tuto_ordre()) with ordinality as x(g, i) where x.g = p_geste;
+  if rang is null then raise exception 'Ce tuto n’existe pas'; end if;
+  if rang > 1 and not (p.tutos ? (tuto_ordre() ->> (rang - 2))) then raise exception 'Réussis d’abord le tuto précédent'; end if;
   gain := greatest(0, least(500, coalesce((param('tuto_pieces') ->> sorte)::int, case sorte when 'base' then 20 else 50 end)));
   update profils set tutos = tutos || to_jsonb(p_geste), pieces = pieces + gain where user_id = p.user_id;
   return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', gain);

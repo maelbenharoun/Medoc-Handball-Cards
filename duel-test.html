@@ -229,6 +229,7 @@ $('#dt-match').addEventListener('click', () => {
 // un tuto : le match 7 contre 7 dans la situation du geste, avec mon équipe du réglage « Match » ; réussi = pièces (une fois)
 function lancerTuto(id) {
   const m = Touches.par(id); if (!m || !CARTES.length) return;
+  if (!Touches.ouvert(id, TUTOS.faits)) return toast('Réussis d’abord le tuto précédent');
   const n = +$('#dt-m-note').value, a = $('#dt-eq').value, b = $('#dt-eq-adv').value, suite = Touches.TOUS[(Touches.TOUS.indexOf(m) + 1) % Touches.TOUS.length];
   const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, Math.max(50, n - 5))], genres: [genreEquipe(a), genreEquipe(b)], noms: [a, b], duree: 600,
     tuto: {geste: m.id, cote: m.tuto, role: m.role, nom: m.nom, sequence: Touches.sequence(m), pieces: m.pieces, fait: TUTOS.faits.includes(m.id),

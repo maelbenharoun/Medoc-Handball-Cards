@@ -48,6 +48,7 @@ const Touches = (() => {
       {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : dessine ta parade, des mains de ton gardien jusqu’au ballon. Ses mains suivent ton doigt à la vitesse de ses stats.', stat: 'RÉF'},
     ]},
   ];
+  const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);
   // dessins : une flèche (tournée selon la direction), des arcs pour les tours de joystick
   const FLECHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 8.2h-4.4V20h-5.2v-8.3H5z"/></svg>';
   const arc = d => `<svg viewBox="0 0 24 24" aria-hidden="true" class="arc"><path d="${d}"/></svg>`;
@@ -72,11 +73,14 @@ const Touches = (() => {
   const jeton = j => j === 'ou' ? '<em class="t-ou">ou</em>' : `<i class="${JETONS[j][0]}" role="img" aria-label="${JETONS[j][2]}">${JETONS[j][1]}</i>`;
   const sequence = m => m.seq.map(jeton).join('');
   // faits : les identifiants des tutos déjà réussis ; chaque geste a un bouton qui lance son tuto (data-geste)
-  const mouvement = (m, faits) => `<li class="tc${faits?.includes(m.id) ? ' fait' : ''}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
+  // les tutos se débloquent l'un après l'autre (demande de Maël, 1er déc. 2026), dans l'ordre de la liste : ouvert = déjà réussi, ou le précédent l'est
+  const ouvert = (id, faits) => { const i = TOUS.findIndex(m => m.id === id); return i <= 0 || !!faits?.includes(id) || !!faits?.includes(TOUS[i - 1].id); };
+  const avant = id => TOUS[TOUS.findIndex(m => m.id === id) - 1];
+  const mouvement = (m, faits) => !ouvert(m.id, faits) ? `<li class="tc verrou"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
+    <button type="button" class="tc-jouer" data-geste="${m.id}" disabled>🔒 Réussis d’abord « ${avant(m.id).nom} »</button></li>` : `<li class="tc${faits?.includes(m.id) ? ' fait' : ''}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
     <div class="tc-s">${sequence(m)}</div><p>${m.effet}</p>
     <button type="button" class="tc-jouer" data-geste="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
   const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2><ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
-  const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);
-  return {LISTE, TOUS, par, html, sequence};
+  return {LISTE, TOUS, par, html, sequence, ouvert};
 })();
 if (typeof module !== 'undefined') module.exports = Touches;

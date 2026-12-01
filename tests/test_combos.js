@@ -121,6 +121,11 @@ for (const m of tous) {
   { const e = tuto('courir'); jouer(e, [P.g, S(1.5)], [P.d, S(.6)]); verif('courir longtemps à gauche puis repartir à droite : pas de débordement', !fait(e, 'debordement')); }
   { const e = tuto('courir'); jouer(e, [P.h, S(.2)], [P.o, S(.08)], [P.h, S(.2)], [P.o, S(.08)], [P.h, S(.2)], [{...P.h, a: true}, S(.1)], [P.o, S(.3)]); verif('vers l’avant + vert n’est jamais une combinaison : même après des coups répétés vers le but, c’est un saut', !fait(e, 'tir-appui') && fait(e, 'sauter'), vus(e).filter(x => x.startsWith('geste')).slice(-4)); }
 }
+{ // déblocage dans l'ordre (demande de Maël, 1er déc. 2026)
+  verif('au départ, seul le premier tuto est ouvert', T.TOUS.filter(m => T.ouvert(m.id, [])).map(m => m.id).join() === 'courir');
+  verif('un tuto réussi ouvre le suivant, pas plus', T.ouvert('sauter', ['courir']) && !T.ouvert('tirer', ['courir']) && T.ouvert('courir', ['courir']));
+  verif('le menu : les tutos fermés ont un bouton désactivé', (T.html(['courir']).match(/disabled/g) || []).length === 25);
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }
