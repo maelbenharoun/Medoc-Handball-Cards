@@ -1126,7 +1126,12 @@ export async function match7(sc, cfg) {
   // tant que le geste n'est pas fait ; les touches à faire restent affichées en haut
   const TU = cfg.tuto || null;
   let conseil = z.querySelector('.tu-conseil'); if (TU && !conseil) { conseil = document.createElement('div'); conseil.className = 'tu-conseil'; z.appendChild(conseil); }
-  if (conseil) { conseil.hidden = !TU; if (TU) conseil.innerHTML = `<b>${TU.nom}</b><span class="tc-s">${TU.sequence}</span>`; }
+  // un tuto commence par sa démo (l'ordinateur fait le geste à ma place, à la vitesse d'un joueur : joystick et boutons se voient bouger),
+  // puis c'est à moi ; après le geste, le jeu continue un instant pour montrer son résultat avant « Réussi ! »
+  let mode = TU && M.DEMOS[TU.geste] ? 'demo' : 'jeu', demo = null, okT = 0, pauseT = 0;
+  const majConseil = () => { if (!conseil) return; conseil.hidden = !TU; if (TU) conseil.innerHTML = `<b>${TU.nom}</b><span class="tc-s">${TU.sequence}</span>` +
+    (mode === 'demo' ? '<em class="tu-demo">Démo : regarde · touche l’écran pour essayer</em>' : M.DEMOS[TU.geste] ? '<button type="button" class="tu-revoir">▶ Revoir la démo</button>' : ''); };
+  majConseil();
   const el = MJ.el, q = s => z.querySelector(s), score = el.querySelector('.j7-score'), box = el.querySelector('.j7-resultat'), bas = el.querySelector('.j7-bas');
   const joyEl = q('.du-joy'), bA = q('.du-btn'), bB = q('.du-btn2'), vis = q('.du-vis'), temps = q('.du-temps i'), accro = q('.du-accro i');
   S.cam.fov = 58; S.cam.updateProjectionMatrix();
@@ -1164,6 +1169,8 @@ export async function match7(sc, cfg) {
   const envoyerTir = () => { if (peutTirer() && trait.pts.length) C.tir = lireTir(trait.pts, e.J[e.ctl[0]].role); effacerTrait(); };
   const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
   z.addEventListener('pointerdown', e => {
+    if (e.target.closest('.tu-revoir')) { mode = 'demo'; nouveau(); return; }
+    if (demo) { mode = 'jeu'; nouveau(); return; }   // pendant la démo : un toucher, et c'est à moi
     const bt = e.target.closest('.du-btn, .du-btn2');
     if (bt) { C[bt === bA ? 'a' : 'b'] = true; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (er) {} return; }
     const p = local(e);
@@ -1220,7 +1227,10 @@ export async function match7(sc, cfg) {
     pars = [null, null]; porAvant = -1; fini = false; z.classList.remove('du-fini'); bas.innerHTML = ''; S.ballon.visible = true;
     Object.assign(cam, {x: 0, z: 31, cx: 0, cz: 15});
     majScore();
-    if (TU) { annonce(TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
+    okT = pauseT = 0; demo = TU && mode === 'demo' ? {i: 0, t: 0, fini: 0, tr: null, etapes: M.DEMOS[TU.geste]()} : null; majConseil();
+    C.mx = C.mz = 0; C.a = C.b = false; bA.classList.remove('on'); bB.classList.remove('on'); joyEl.classList.remove('on'); joy.id = null;
+    if (demo) { annonce('Démo', 'Regarde le geste, à sa vraie vitesse', null, 1500); miniAide(''); }
+    else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
     else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Vert : saute, puis dessine ton tir · Rouge : passe'); }
     vue = ''; vueFin = 0; C.tir = C.main = null; effacerTrait();
   }
@@ -1234,7 +1244,7 @@ export async function match7(sc, cfg) {
         if (j.eq === 0 && NOMS_GESTES[qui] && !TU) annonce(NOMS_GESTES[qui], '', 'r-but', 700);
         continue;
       }
-      if (n === 'tuto-ok') { reussi(); continue; }
+      if (n === 'tuto-ok') { okT ||= tReel || 1e-3; continue; }   // le geste est fait : on laisse voir son résultat (boucle)
       if (n === 'exclusion') { son('sifflet'); annonce(moi ? '2 minutes !' : '2 minutes pour eux', moi ? 'Ton joueur sort un moment' : '', moi ? 'r-rate' : 'r-but', 1500); continue; }
       if (TU && ['mi-temps', 'fin', 'engagement', 'zone', 'passif'].includes(n)) continue;
       if (n === 'but') { J3[e.but.de].joieT = e.t; S.buts[+qui].bosse(M.loc(+qui, {x: e.but.x, z: 0}).x, Math.min(1.9, e.but.y)); annonce(moi ? 'BUT !' : 'But encaissé', `${e.J[e.but.de].nom} · ${e.score[0]} – ${e.score[1]}`, moi ? 'r-but' : 'r-rate', 1800); son(moi ? 'but' : 'encaisse'); vibrer(moi ? [30, 40, 60] : 40); majScore(); }
@@ -1345,6 +1355,32 @@ export async function match7(sc, cfg) {
     accro.style.transform = `scaleX(${cl(e.accro / (e.seuil || 1))})`; z.classList.toggle('du-contact', e.accro > .05 && jeu && att);
     S.maj(dt, v3(b.x, 0, b.z - 2));
   }
+  // la forme du trait d'un tir de démo, à l'écran (vue du tireur) : du bas de l'écran vers le but
+  function formeTrait(type) {
+    const P0 = {x: S.w * .5, y: S.h * .74}, seg = (a, b, n = 8) => Array.from({length: n}, (_, i) => ({x: a.x + (b.x - a.x) * (i + 1) / n, y: a.y + (b.y - a.y) * (i + 1) / n}));
+    const bez = (a, c, b, n = 14) => Array.from({length: n}, (_, i) => { const u = (i + 1) / n, v = 1 - u; return {x: v * v * a.x + 2 * u * v * c.x + u * u * b.x, y: v * v * a.y + 2 * u * v * c.y + u * u * b.y}; });
+    const cible = S.ecran(1.05, 1.55, 0), haut = S.ecran(.3, 4.3, 0), dedans = S.ecran(.3, 1.5, 0);
+    if (type === 'lob') return [P0, ...bez(P0, haut, dedans)];
+    if (type === 'chabala') { const b2 = {x: P0.x, y: P0.y + 70}; return [P0, ...seg(P0, b2, 4), ...bez(b2, haut, dedans)]; }
+    if (type === 'roucoulette') { const sol = S.ecran(e.J[e.ctl[0]].x * .35, 0, 2.4), fin = S.ecran(.9, .8, 0); return [P0, ...seg(P0, sol), ...seg(sol, fin)]; }
+    if (type === 'desaxe') { const b2 = {x: P0.x + 90, y: P0.y}; return [P0, ...seg(P0, b2, 5), ...seg(b2, cible)]; }
+    return [P0, ...seg(P0, cible, 10)];
+  }
+  // la démo : les commandes de l'étape en cours (dt : temps de jeu, dtR : temps réel, pour le trait qui se dessine) ; joystick et boutons montrés
+  function cmdDemo(dt, dtR) {
+    const d = demo, j = e.J[e.ctl[0]], st = d.etapes[d.i]; let c = {};
+    if (!st) d.fini += dtR;
+    else if (st.trait) {
+      if (!d.tr) { if (peutTirer() && vue === 'tir') d.tr = {pts: formeTrait(st.trait), t: 0}; else if ((d.t += dtR) > 2) { d.i++; d.t = 0; } }
+      if (d.tr) { const T = d.tr; T.t += dtR; const n = Math.max(1, Math.min(T.pts.length, Math.ceil(T.t / .75 * T.pts.length)));
+        poly.setAttribute('points', T.pts.slice(0, n).map(q => `${q.x},${q.y}`).join(' '));
+        if (n >= T.pts.length) { const res = lireTir(T.pts, j.role); if (st.trait !== 'tir') { res.type = st.trait; res.cote ||= 1; } if (peutTirer()) C.tir = res; d.tr = null; d.i++; d.t = 0; effacerTrait(); } }
+    } else { d.t += dt; c = typeof st.c === 'function' ? st.c(e, j, cl(d.t / st.t)) : st.c; if (d.t >= st.t || st.j?.(e, j)) { d.i++; d.t = 0; } }
+    const n = Math.hypot(c.mx || 0, c.mz || 0), on = n > .1;
+    joyEl.classList.toggle('on', on || !!c.a || !!c.b); joyEl.style.transform = `translate(${S.w * .26}px, ${S.h * .8}px)`; joyEl.firstElementChild.style.transform = `translate(${(c.mx || 0) * RJ}px, ${(c.mz || 0) * RJ}px)`;
+    bA.classList.toggle('on', !!c.a); bB.classList.toggle('on', !!c.b);
+    return c;
+  }
   nouveau(); montrer(0); S.prechauffer();
   let tScore = 0;
   const boucle = () => {
@@ -1361,8 +1397,13 @@ export async function match7(sc, cfg) {
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
       let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : 1);
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: C.mx, mz: C.mz, a: C.a, b: C.b, ax: C.mx, ay: -C.mz, tir: C.tir, gardien: true, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
+      const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, gardien: true, main: vue === 'gb' ? C.main : null}]); C.tir = null; reste -= h; }
       evenements();
+      // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
+      if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;
+        if ((tReel - okT > 2.4 && !vol && !pauseT) || (pauseT && tReel - pauseT > .9) || tReel - okT > 4.5) { if (demo) { mode = 'jeu'; nouveau(); } else reussi(); } }
+      else if (demo && (demo.fini > 2.5 || e.t > 30)) { mode = 'jeu'; nouveau(); }   // la démo n'a pas abouti : à moi
       if (e.t - tScore > .25 || e.t < tScore) { tScore = e.t; majScore(); if (aideVue && e.t - aideVue > 2.5) { miniAide(''); aideVue = 0; } if (!aideVue && e.t > 9 && e.t < 9.4) miniAide(''); }
     }
     montrer(dt);

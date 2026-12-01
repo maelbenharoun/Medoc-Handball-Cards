@@ -2390,6 +2390,9 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .tu-conseil .tc-s { justify-content: center; }
 .tu-conseil .tj, .tu-conseil .tb { width: 36px; height: 36px; }
 .du-fini .tu-conseil { display: none; }
+/* démo d'un tuto : l'ordinateur fait le geste ; puis un bouton pour la revoir */
+.tu-demo { font-style: normal; font-size: .78rem; font-weight: 800; color: #8af2b2; }
+.tu-revoir { pointer-events: auto; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 4px 12px; background: rgba(255, 255, 255, .1); color: #fff; font: 800 .78rem var(--f); }
 
 
 .mj-tuto .j7-aide { display: none; }   /* tuto : les touches à faire sont affichées dans .tu-conseil */

@@ -522,6 +522,50 @@ const Match7 = (() => {
     if (e.tuto && !e.tuto.ok && e.ev.some(x => { const [k, n, i] = x.split(':'); return k === 'geste' && n === e.tuto.geste && e.J[+i]?.eq === 0; })) { e.tuto.ok = true; e.ev.push('tuto-ok'); }
     return e;
   }
-  return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR};
+  // Démos des tutos (demande de Maël, 1er déc. 2026 : « une démo avec la vitesse du combo et le résultat visuel, un ordi le fait à ta
+  // place ») : pour chaque geste, les commandes qu'un joueur ferait, à sa vitesse. Une étape = {c: commandes (ou fonction (e, j, u) → commandes,
+  // u de 0 à 1), t: sa durée en secondes de jeu, j: fin anticipée quand cette condition est vraie} ou {trait: forme du tir dessiné}.
+  // Mon équipe attaque vers z = 0 : joystick mz = −1 = vers le but.
+  const DEMOS = (() => {
+    const N = {}, H = {mz: -1}, B = {mz: 1}, G = {mx: -1}, Dr = {mx: 1};
+    const versBut = (e, j) => { const dx = j.x * .45 - j.x, dz = -j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n}; };
+    const porteur = e => e.b.porteur >= 7 && e.b.porteur < 13 ? e.J[e.b.porteur] : null;
+    const dP = (e, j) => { const q = porteur(e); return q ? Math.hypot(q.x - j.x, q.z - j.z) : 99; };
+    const versP = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z - j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n}; };
+    const axeP = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z - j.z; return Math.abs(dz) >= Math.abs(dx) ? {mx: 0, mz: Math.sign(dz)} : {mx: Math.sign(dx), mz: 0}; };
+    const adv = (e, j) => Math.min(99, ...e.J.filter(o => o.eq === 1 && !o.gb && !o.absent).map(o => Math.hypot(o.x - j.x, o.z - j.z)));
+    const pres = (e, j) => D.dZone(j.x, j.z) < 8.2;
+    const tourne = (a0, a1, t, plus) => ({c: (e, j, u) => { const a = a0 + (a1 - a0) * u; return {mx: Math.sin(a), mz: -Math.cos(a), ...plus}; }, t});
+    const saut = () => [{c: versBut, t: 1.6, j: pres}, {c: (e, j) => ({...versBut(e, j), a: true}), t: .3}, {c: N, t: .12}];
+    const tir = forme => [...saut(), {trait: forme}];
+    return {
+      courir: () => [{c: G, t: .9}, {c: H, t: .7}],
+      sauter: () => [{c: N, t: .5}, {c: {a: true}, t: .3}, {c: N, t: .3}],
+      tirer: () => tir('tir'),
+      passer: () => [{c: N, t: .5}, {c: G, t: .25}, {c: {mx: -1, b: true}, t: .2}, {c: G, t: .3}],
+      contrer: () => [{c: N, t: 14, j: e => { const q = porteur(e); return !!q && (q.air || q.btn); }}, {c: {a: true}, t: .2}, {c: N, t: .5}],
+      changer: () => [{c: N, t: .8}, {c: {b: true}, t: .12}, {c: N, t: .4}],
+      debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: B, t: .12}, {c: N, t: .04}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: N, t: .8}],
+      'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
+      'feinte-tir': () => [{c: N, t: .5}, {c: B, t: .15}, {c: {mz: 1, a: true}, t: .12}, {c: N, t: .8}],
+      'feinte-passe': () => [{c: N, t: .5}, {c: G, t: .2}, {c: {mx: -1, b: true}, t: .08}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: .5}],
+      'tir-appui': () => [{c: N, t: .5}, {c: H, t: .12}, {c: N, t: .06}, {c: H, t: .12}, {c: {mz: -1, a: true}, t: .1}, {c: N, t: 1}],
+      'tir-hanche': () => [{c: H, t: 3, j: e => !!e.accroPrev}, {c: B, t: .06}, {c: {mz: 1, a: true}, t: .1}, {c: N, t: 1}],
+      'passe-dos': () => [{c: N, t: .5}, tourne(0, -Math.PI / 2, .2), {c: {mx: -1, b: true}, t: .1}, {c: N, t: .5}],
+      'passe-pivot': () => [{c: N, t: .5}, {c: B, t: .12}, {c: N, t: .04}, {c: H, t: .12}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .8}],
+      croise: () => [{c: N, t: .5}, {c: G, t: .12}, {c: N, t: .04}, {c: Dr, t: .12}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: 1}],
+      'passe-longue': () => [{c: N, t: .5}, {c: {b: true}, t: .5}, {c: N, t: .8}],
+      roucoulette: () => tir('roucoulette'), lob: () => tir('lob'), 'tir-desaxe': () => tir('desaxe'), chabala: () => tir('chabala'), 'tir-plongeant': () => tir('tir'),
+      'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .8}],
+      // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
+    stopper: () => { const face = (e, j) => { const q = porteur(e); if (!q) return {}; const dx = q.x - j.x, dz = q.z + 1.7 - j.z, n = Math.hypot(dx, dz); return n < .15 ? {} : {mx: dx / Math.max(n, .5), mz: dz / Math.max(n, .5)}; };
+      return [{c: face, t: 6, j: (e, j) => { const q = porteur(e); return !!q && Math.abs(q.x - j.x) < .5 && j.z > q.z + .9 && dP(e, j) < 2.1; }}, {c: N, t: .05}, {c: H, t: .1}, {c: N, t: .05}, {c: H, t: .1}, {c: {mz: -1, b: true}, t: .1}, {c: N, t: .5}]; },
+    interception: () => [{c: N, t: 15, j: e => e.b.vol?.type === 'passe'}, {c: {mx: 1, a: true}, t: .12}, {c: N, t: .5}],
+      'vol-ballon': () => [{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.5}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .5}],
+      'contre-un-bras': () => [{c: N, t: .5}, {c: Dr, t: .1}, {c: {mx: 1, a: true}, t: .25}, {c: N, t: .6}],
+      dissuasion: () => [{c: N, t: .5}, {c: {b: true}, t: .7}, {c: N, t: .3}],
+    };
+  })();
+  return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;

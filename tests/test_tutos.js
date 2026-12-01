@@ -52,11 +52,16 @@ const {verif, bilan} = verifs();
   await p.click('[data-geste=passer]'); await p.evaluate(() => document.activeElement?.blur());
   await p.waitForFunction(() => document.querySelector('.mj-tuto .j7-score')?.textContent.includes('Tuto'), null, {timeout: 90000});
   verif('le tuto s’ouvre : son nom, ses touches en haut, les deux boutons', /Passer/.test(await p.textContent('.j7-score')) && !!(await p.$('.tu-conseil .tb.rouge')) && !!(await p.$('.du-btn')) && !!(await p.$('.du-btn2')));
-  await p.waitForTimeout(2800);
+  // d'abord la démo (l'ordinateur fait la passe), puis c'est à moi (« Revoir la démo » apparaît)
+  const demoVue = await p.waitForSelector('.tu-demo', {timeout: 8000}).then(() => true).catch(() => false);
+  if (SP) await p.screenshot({path: SP + '/tutos-2-demo.png'});
+  const aMoi = await p.waitForSelector('.tu-revoir', {timeout: 60000}).then(() => true).catch(() => false);
+  verif('le tuto commence par sa démo, puis c’est à moi', demoVue && aMoi, {demoVue, aMoi});
+  await p.waitForTimeout(1500);
   if (SP) await p.screenshot({path: SP + '/tutos-2-jeu.png'});
   // passer : joystick à gauche + bouton rouge (Maj), relâché (le navigateur de test est lent : appuis longs)
   await p.keyboard.down('ArrowLeft'); await p.keyboard.down('Shift'); await p.waitForTimeout(450); await p.keyboard.up('Shift'); await p.waitForTimeout(700); await p.keyboard.up('ArrowLeft');
-  const ok = await p.waitForSelector('.tu-suivant', {timeout: 15000}).then(() => true).catch(() => false);
+  const ok = await p.waitForSelector('.tu-suivant', {timeout: 40000}).then(() => true).catch(() => false);
   await p.waitForFunction(() => /pièces/.test(document.querySelector('.j7-resultat')?.textContent || ''), null, {timeout: 8000}).catch(() => {});
   verif('la passe valide le tuto : « Réussi ! +20 pièces », données par le serveur', ok && (await p.textContent('.j7-resultat')).includes('+20 pièces') && await piecesC() === c0 + 20, [await p.textContent('.j7-resultat'), await piecesC() - c0]);
   if (SP) await p.screenshot({path: SP + '/tutos-3-reussi.png'});

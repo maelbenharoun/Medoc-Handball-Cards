@@ -78,6 +78,19 @@ for (const m of tous) {
   { const e = tuto('debordement', 'att', 'ARG'), j = moi(e), d = e.J.find(x => x.eq === 1 && !x.absent); verif('le défenseur est placé juste en face de moi', Math.abs(d.x - j.x) < 1.5 && d.z < j.z, [d.x, j.x]); }
   { const e = tuto('tirer'); let k = 0; while (k++ < 4000) { M.pas(e, H, []); } verif('les absents ne bougent pas et ne touchent jamais le ballon', e.J.filter(j => j.absent && !j.gb).every(j => j.x > 10)); }
 }
+{ // démos des tutos (demande de Maël, 1er déc. 2026) : l'ordinateur fait chaque geste à la vitesse d'un joueur, dans sa situation, et le tuto se valide
+  const rejouer = (m, graine, pasT) => { const e = tuto(m.id, m.tuto, m.role, graine), et = M.DEMOS[m.id](); let i = 0, t = 0, k = 0, tir = null;
+    while (k++ < 40 / pasT && !ok(e)) { const j = moi(e), s = et[i]; let c = {};
+      if (s && s.trait) { if (e.b.porteur === j.i && j.air && !e.tir) { tir = {ax: .65, ay: .6, type: s.trait === 'tir' ? (['AG', 'AD', 'PIV'].includes(j.role) ? 'plongeant' : '') : s.trait, cote: 1}; i++; t = 0; } else if ((t += pasT) > 2) { i++; t = 0; } }
+      else if (s) { t += pasT; c = typeof s.c === 'function' ? s.c(e, j, Math.min(1, t / s.t)) : s.c; if (t >= s.t || s.j?.(e, j)) { i++; t = 0; } }
+      for (let q = 0; q < Math.round(pasT * 120); q++) { M.pas(e, H, [{mx: c.mx || 0, mz: c.mz || 0, a: !!c.a, b: !!c.b, tir}]); tir = null; vus(e); } }
+    return ok(e); };
+  const rates = [];
+  for (const m of tous) { if (!M.DEMOS[m.id]) { rates.push(m.id + ' (pas de démo)'); continue; } let n = 0; for (let g = 1; g <= 6; g++) if (rejouer(m, g, 1 / 60)) n++; if (n < 5) rates.push(`${m.id} ${n}/6`); }
+  verif('chaque geste a sa démo, qui valide le tuto à 60 images par seconde', rates.length === 0, rates);
+  const lents = []; for (const m of tous) { let n = 0; for (let g = 1; g <= 6; g++) if (rejouer(m, g, 1 / 30)) n++; if (n < 5) lents.push(`${m.id} ${n}/6`); }
+  verif('et aussi à 30 images par seconde (téléphone lent)', lents.length === 0, lents);
+}
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
   verif('un match ordinateur contre ordinateur va au bout', e.phase === 'fin' && e.score[0] + e.score[1] > 0, e.score); }
