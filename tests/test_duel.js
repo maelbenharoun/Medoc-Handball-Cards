@@ -1,5 +1,6 @@
 // Duel 1 contre 1 (demande de Maël, 30 nov. 2026) : les règles (duel.js) sans navigateur, puis une manche jouée dans un
-// navigateur à 390 px (WebGL logiciel) : porte dans Jouer, choix du joueur, joystick et bouton, un duel entier au clavier.
+// navigateur à 390 px (WebGL logiciel) : porte dans Jouer, choix du joueur, puis un duel entier avec les règles du match (2 déc. 2026 :
+// Match7 avec cfg.duel), A touché au doigt et tir dessiné.
 //   node tests/test_duel.js [dossier des captures]
 const {chromium} = require('playwright');
 const Duel = require('../duel.js');
@@ -31,6 +32,21 @@ const serie = (a, d, g, N = 600) => { const r = {}; for (let i = 0; i < N; i++) 
     while (e.phase !== 'fin' && k++ < 3000) Duel.pas(e, 1 / 120, {mx: 0, mz: -1, btn: e.t > 1.1 && e.t < 1.5}, {mx: 1, mz: 1});
     verif('retomber dans la zone avec le ballon : « zone »', e.res === 'zone', e.res); }
 
+  // ── le duel avec les règles du match (Match7, cfg.duel) ──
+  { global.Duel = Duel; const M = require('../match7.js'), eq = n => ({joueurs: M.ROLES.map(r => ({role: r, nom: r, s: st(n)})), gb: {nom: 'G', s: st(n)}});
+    const jouer = (a, b, g, cmd) => { const e = M.creer({equipes: [eq(a), eq(b)], graine: g, duel: {manches: 5}}), ev = {}; let i = 0;
+      while (e.phase !== 'fin' && i++ < 120 * 900) { M.pas(e, 1 / 120, [cmd || null, null]); for (const x of e.ev.splice(0)) { const k = x.split(':')[0]; ev[k] = (ev[k] || 0) + 1; } } return {e, ev}; };
+    let fins = 0, buts = 0, att = 0; for (let k = 1; k <= 12; k++) { const {e} = jouer(75, 75, k * 7919); fins += e.phase === 'fin'; buts += e.score[0] + e.score[1]; att += e.duel.n; }
+    verif('duel (règles du match) : 12 duels vont au bout, 5 attaques chacun au moins, un vainqueur', fins === 12 && att >= 120, [fins, att]);
+    verif('duel : entre 35 et 80 % de buts par attaque à stats égales', buts / att > .35 && buts / att < .8, buts / att);
+    const {e, ev} = jouer(75, 75, 4242);
+    verif('duel : seuls 2 joueurs de champ et le gardien qui défend sont là', e.J.filter(j => !j.absent).length === 3, e.J.filter(j => !j.absent).map(j => j.i).join());
+    verif('duel : une « manche » par attaque, jamais de mi-temps ni d’engagement', ev.manche === e.duel.n - 1 && !ev['mi-temps'] && !ev.engagement, JSON.stringify(ev));
+    const p = jouer(75, 75, 77, {mx: 0, mz: 0});   // je ne touche à rien : mes attaques finissent au jeu passif (14 s), je ne marque pas
+    verif('duel : sans rien faire, mes attaques finissent à 14 s et je ne marque pas', p.e.score[0] === 0 && p.ev.passif >= 5, JSON.stringify(p.ev));
+    let fort = 0, faible = 0; for (let k = 1; k <= 10; k++) { const x = jouer(95, 55, k * 31).e, y = jouer(55, 95, k * 31).e; fort += x.score[0] > x.score[1]; faible += y.score[0] > y.score[1]; }
+    verif('duel : 95 contre 55 gagne presque toujours', fort >= 8 && faible <= 2, [fort, faible]); }
+
   // ── dans le jeu ──
   const web = await servir(8797), sb = await FS.demarrer(), db = sb.db;
   const q = async (sql, p = []) => (await db.query(sql, p)).rows;
@@ -53,34 +69,41 @@ const serie = (a, d, g, N = 600) => { const r = {}; for (let i = 0; i < N; i++) 
   verif('pas de débordement', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (SP) await p.screenshot({path: SP + '/duel-1-page.png', fullPage: true});
   const p0 = await pieces();
+  await p.evaluate(() => localStorage.setItem('mhc-main', 'D'));
   await p.click('[data-act=duel]');
   await p.waitForSelector('.mj-duel .t3-gl', {timeout: 40000});
-  await p.waitForFunction(() => /Manche 1\/5/.test(document.querySelector('.j7-score')?.textContent || ''), null, {timeout: 20000});
-  verif('le duel s’ouvre : score, bouton, « tu attaques »', /tu attaques/.test(await p.textContent('.j7-score')) && !!(await p.$('.du-btn')));
+  await p.waitForFunction(() => /Manche 1\/5/.test(document.querySelector('.j7-score')?.textContent || ''), null, {timeout: 30000});
+  verif('le duel s’ouvre avec l’écran du match : score, boutons A et B, « tu attaques »', /tu attaques/.test(await p.textContent('.j7-score')) && (await p.textContent('.du-btn span')) === 'A' && (await p.textContent('.du-btn2 span')) === 'B' && !!(await p.$('.mj-match')));
+  await p.evaluate(() => { window.__ann = []; new MutationObserver(() => { const t = document.querySelector('.j7-resultat'); if (t && !t.hidden) window.__ann.push(t.textContent); }).observe(document.querySelector('.j7-resultat'), {childList: true, subtree: true, attributes: true}); });
   await p.waitForTimeout(1600);
   if (SP) await p.screenshot({path: SP + '/duel-2-attaque.png'});
-  // joystick au doigt : il apparaît sous le doigt
   await p.mouse.move(100, 600); await p.mouse.down(); await p.mouse.move(100, 560, {steps: 3});
-  verif('le joystick apparaît sous le doigt', await p.$eval('.du-joy', e => e.classList.contains('on')));
-  await p.waitForTimeout(900); await p.mouse.up();
-  // premier saut : on court en biais, on charge, on relâche ; en l'air le viseur est sur le but et le bouton devient « TIR »
-  await p.keyboard.down('ArrowRight'); await p.keyboard.down('ArrowUp'); await p.waitForTimeout(400); await p.keyboard.down(' '); await p.waitForTimeout(420); await p.keyboard.up(' ');
-  await p.waitForFunction(() => document.querySelector('.du').classList.contains('du-air'), null, {timeout: 5000, polling: 'raf'}).catch(() => {});
-  await p.keyboard.up('ArrowUp'); await p.waitForTimeout(150);
-  verif('en l’air : viseur sur le but, bouton « TIR »', await p.$eval('.du', e => e.classList.contains('du-vise')) && (await p.textContent('.du-btn span')) === 'TIR');
-  if (SP) await p.screenshot({path: SP + '/duel-3-saut.png'});
-  await p.keyboard.press(' '); await p.keyboard.up('ArrowRight');
-  await p.waitForFunction(() => /Manche 1\/5 · tu défends/.test(document.querySelector('.j7-score').textContent), null, {timeout: 15000});
-  verif('après le tir, la manche se conclut et les rôles s’échangent', true);
-  // un duel entier au clavier : on fonce, on saute près de la zone, on tire ; en défense, on saute de temps en temps
+  verif('le stick apparaît sous le doigt', await p.$eval('.du-joy', e => e.classList.contains('on')));
+  await p.waitForTimeout(700); await p.mouse.up();
+  // une attaque au doigt (le duel d'avant ne pouvait pas tirer au doigt : le bouton disparaissait en l'air) : élan, A touché, puis le tir dessiné
+  const bA = await (await p.$('.du-btn')).boundingBox();
+  const attaque = async photo => {
+    await p.keyboard.down('ArrowUp'); await p.waitForTimeout(900);
+    await p.mouse.move(bA.x + bA.width / 2, bA.y + bA.height / 2); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up();
+    const pov = await p.waitForFunction(() => document.querySelector('.du').classList.contains('du-pov'), null, {timeout: 4000, polling: 'raf'}).then(() => true).catch(() => false);
+    await p.keyboard.up('ArrowUp');
+    if (photo && SP) await p.screenshot({path: SP + '/duel-3-tir.png'});
+    if (pov) { await p.mouse.move(195, 560); await p.mouse.down(); await p.mouse.move(200, 330, {steps: 5}); await p.mouse.up(); }
+    return pov;
+  };
+  const pov1 = await attaque(true);
+  verif('A touché au doigt : mon joueur saute, vue du tireur', pov1);
+  await p.waitForFunction(() => /tu défends/.test(document.querySelector('.j7-score').textContent), null, {timeout: 20000});
+  verif('après le tir dessiné, l’attaque se conclut et les rôles s’échangent', true);
   let n = 0;
-  for (let i = 0; i < 400 && !(await p.$('.du-rejouer')); i++) {
+  for (let i = 0; i < 200 && !(await p.$('.du-rejouer')); i++) {
     const att = /tu attaques/.test(await p.textContent('.j7-score'));
-    if (att) { await p.keyboard.down('ArrowUp'); await p.waitForTimeout(1300); await p.keyboard.down(' '); await p.waitForTimeout(350); await p.keyboard.up(' ');
-      await p.waitForTimeout(280); await p.keyboard.up('ArrowUp'); await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(120); await p.keyboard.press(' '); await p.keyboard.up('ArrowLeft'); }
+    if (att) await attaque(false);
     else { await p.waitForTimeout(900); if (SP && n === 1) await p.screenshot({path: SP + '/duel-4-defense.png'}); await p.keyboard.down(' '); await p.waitForTimeout(200); await p.keyboard.up(' '); }
     n++; await p.waitForTimeout(1500);
   }
+  const ann = await p.evaluate(() => [...new Set(window.__ann)]);
+  verif('mes tirs partent : but, arrêt, contre ou poteau annoncé', ann.some(t => /BUT !|Arrêté !|Contré !|Poteau/.test(t)), ann.join(' | '));
   verif('le duel va au bout : bilan et « Rejouer »', !!(await p.$('.du-rejouer')) && /Victoire|Défaite/.test(await p.textContent('.j7-resultat')));
   if (SP) await p.screenshot({path: SP + '/duel-5-bilan.png'});
   verif('duel d’essai : aucune pièce gagnée', await pieces() === p0);

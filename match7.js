@@ -81,7 +81,7 @@ const Match7 = (() => {
       J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, p: D.profilGardien(E.gb.s), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
     }
     const e = {t: 0, ra: (cfg.graine >>> 0) || 1, n: 0, J, duree: cfg.duree || 150, per: 1, horloge: cfg.duree || 150, phase: 'pause', tPause: 1.6, apres: null, score: [0, 0], poss: 0, tPoss: 0,
-      b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}]};
+      b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || (cfg.duel ? duelSituation(0) : null), duel: cfg.duel ? {n: 0, N: Math.max(1, Math.min(9, +cfg.duel.manches || 5))} : null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}]};
     brancher(e); engagement(e, 0);
     if (e.tuto) scenario(e);
     return e;
@@ -107,6 +107,17 @@ const Match7 = (() => {
     e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}]; e.lu = [lecteur(), lecteur()];
     Object.assign(e.b, {porteur: i, vol: null, libre: null}); e.ctl = [att ? i : ROLES.indexOf(role), 9]; e.serie++; e.phase = 'jeu';
     recu(e, i);
+  }
+  // Duel 1 contre 1 (demande de Maël, 2 déc. 2026 : « applique les règles du match 7 contre 7 au duel ») : cfg.duel = {manches}. Les règles et
+  // les commandes du match, dans une situation réduite qui alterne : j'attaque (mon demi-centre contre leur défenseur et leur gardien), puis
+  // ils attaquent (leur demi-centre contre mon défenseur et mon gardien). Une attaque finit par un but, un tir manqué, une faute de l'attaquant,
+  // un ballon perdu ou 14 secondes ; e.duel.N attaques chacun, puis mort subite ; e.score = les buts. Événements « manche », « perdu », « fin ».
+  const DUEL_TEMPS = 14;
+  const duelSituation = n => n % 2 === 0 ? {geste: null, cote: 'att', role: 'DC', avec: {n: [], a: ['D', 'GB']}} : {geste: null, cote: 'def', role: 'DC', avec: {n: ['GB'], a: ['DC']}};
+  function duelSuite(e) {
+    const d = e.duel; d.n++;
+    if (d.n % 2 === 0 && d.n >= 2 * d.N && e.score[0] !== e.score[1]) { e.phase = 'fin'; e.ev.push('fin'); return; }
+    e.tuto = duelSituation(d.n); scenario(e); e.ev.push('manche');
   }
   // engagement : l'équipe eq au centre avec son demi-centre, l'autre en défense devant sa zone
   function engagement(e, eq) {
@@ -622,9 +633,10 @@ const Match7 = (() => {
     if (e.phase === 'pause' && e.t >= e.tPause) {
       const a = e.apres; e.apres = null; e.phase = 'jeu';
       if (a?.fin) { e.phase = 'fin'; e.ev.push('fin'); return e; }
-      if (a?.tuto) scenario(e);
+      if (a?.tuto) { if (e.duel) duelSuite(e); else scenario(e); }
       else if (a?.eng !== undefined) { engagement(e, a.eng); e.ev.push('engagement'); }
     }
+    if (jeu && e.duel) e.tPoss += dt;
     if (jeu && !e.tuto) {
       e.horloge -= dt; e.tPoss += dt;
       if (e.horloge <= 0 && !e.tir) { if (e.per === 1) { e.per = 2; e.horloge = e.duree; e.ev.push('mi-temps'); pause(e, 3, {eng: 1}); } else { e.horloge = 0; e.ev.push('sifflet-fin'); pause(e, 1.5, {fin: true}); } }
@@ -691,11 +703,12 @@ const Match7 = (() => {
     if (e.contact && e.phase === 'jeu') { e.accro += dt; if (e.accro >= e.seuil) coupFranc(e, por); }
     else e.accro = Math.max(0, e.accro - dt * 2);
     e.accroPrev = e.contact;
-    if (e.phase === 'jeu' && e.tPoss > PASSIF && por && !por.air) rendre(e, 1 - e.poss, 'passif:' + e.poss);
+    if (e.phase === 'jeu' && e.tPoss > (e.duel ? DUEL_TEMPS : PASSIF) && por && !por.air) rendre(e, 1 - e.poss, 'passif:' + e.poss);
     // dribble arrêté (stopper) : comme en vrai, 3 secondes pour passer ou tirer, sinon le ballon est rendu
     else if (e.phase === 'jeu' && por && por.stoppe && !por.air && e.t > por.stoppe && b.porteur === por.i) rendre(e, 1 - por.eq, 'trois-secondes:' + por.eq);
     gardiens(e);
     ballon(e);
+    if (e.duel && e.phase === 'jeu' && e.poss !== (e.tuto.cote === 'def' ? 1 : 0)) { e.ev.push('perdu:' + (1 - e.poss)); pause(e, 1.1); }   /* duel : ballon perdu, l'attaque est finie */
     if (e.tuto && !e.tuto.ok && e.ev.some(x => { const [k, n, i] = x.split(':'); return k === 'geste' && n === e.tuto.geste && e.J[+i]?.eq === 0; })) { e.tuto.ok = true; e.ev.push('tuto-ok'); }
     return e;
   }

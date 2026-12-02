@@ -1354,9 +1354,9 @@ export async function match7(sc, cfg) {
     clearTimeout(annonce.t); if (duree) annonce.t = setTimeout(() => { box.hidden = true; }, duree); MJ.timers.push(annonce.t); };
   const horloge = () => { const s = Math.max(0, e.duree - e.horloge) / e.duree * 1800 + (e.per - 1) * 1800, m = Math.floor(s / 60); return `${String(Math.min(60, m)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
   const majScore = () => { if (TU) { score.innerHTML = `<span class="du-sc"><b>Tuto</b></span><small>${TU.nom}${TU.fait ? ' · déjà réussi' : ` · +${TU.pieces} pièces`}</small>`; return; }
-    score.innerHTML = `<span class="du-sc"><i>${noms[0]}</i><b>${e.score[0]} – ${e.score[1]}</b><i>${noms[1]}</i></span><small>${e.phase === 'fin' ? 'Match terminé' : `${e.per === 1 ? '1re' : '2e'} mi-temps · ${horloge()}`}</small>`; };
+    score.innerHTML = `<span class="du-sc"><i>${noms[0]}</i><b>${e.score[0]} – ${e.score[1]}</b><i>${noms[1]}</i></span><small>${e.duel ? (e.phase === 'fin' ? 'Duel terminé' : `${e.duel.n >= 2 * e.duel.N ? 'Mort subite' : `Manche ${Math.floor(e.duel.n / 2) + 1}/${e.duel.N}`} · ${e.duel.n % 2 ? 'tu défends' : 'tu attaques'}`) : e.phase === 'fin' ? 'Match terminé' : `${e.per === 1 ? '1re' : '2e'} mi-temps · ${horloge()}`}</small>`; };
   function nouveau() {
-    if (NET) e = NET.vue(); else e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
+    if (NET) e = NET.vue(); else e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, duel: cfg.duel || null, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
     const cles = e.J.map(j => `m${j.i}`); S.cacherJoueurs(cles);
     // numéros de maillot : ceux des cartes (cfg.equipes[..].joueurs[..].num, gb.num) ; sans numéro, ou déjà porté dans l'équipe : le premier libre
     const nums = []; for (const q of [0, 1]) { const E = cfg.equipes[q], pris = new Set(), veut = M.ROLES.map((role, i) => (E.joueurs.find(x => x.role === role) || E.joueurs[i])?.num).concat([E.gb?.num]);
@@ -1371,6 +1371,7 @@ export async function match7(sc, cfg) {
     C.mx = C.mz = 0; C.a = C.b = false; bA.classList.remove('on'); bB.classList.remove('on'); joyEl.classList.remove('on'); joy.id = null;
     if (demo) { annonce('Démo', 'Regarde le geste, à sa vraie vitesse', null, 1500); miniAide(''); }
     else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
+    else if (cfg.duel) { annonce('Attaque', `${noms[0]} contre ${noms[1]}`, null, 1300); miniAide('A : saute, puis dessine ton tir jusqu’au but'); }
     else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('A : saute, puis dessine ton tir · B : passe'); }
     vue = ''; vueFin = 0; C.tir = C.main = C.course = null; effacerTrait();
   }
@@ -1401,6 +1402,8 @@ export async function match7(sc, cfg) {
       else if (n === 'tir') { son('tap'); if (e.tir?.f === 0 && e.tir.elan < .4 && !demo) { miniAide('Tir sans élan : cours avant de sauter, le ballon part bien plus fort'); aideVue = e.t; } if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ton gardien jusqu’au ballon'); aideVue = e.t; } }
       else if (n === 'saut' && e.poss === 0 && !sansTir) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
       else if (n === 'engagement') son('sifflet');
+      else if (n === 'manche') { const att = e.duel.n % 2 === 0; son('sifflet'); majScore(); annonce(att ? 'Attaque' : 'Défense', att ? 'À toi de marquer' : `${noms[1]} attaque`, null, 1200); miniAide(att ? 'A : saute, puis dessine ton tir jusqu’au but' : 'A : neutralise ou contre · B : vole le ballon · dessine la parade de ton gardien'); aideVue = e.t; }
+      else if (n === 'perdu') annonce(moi ? 'Ballon perdu' : 'Ballon récupéré !', '', moi ? 'r-rate' : 'r-but', 900);
       else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
       else if (n === 'fin' && !TU) bilan();
     }
@@ -1418,7 +1421,7 @@ export async function match7(sc, cfg) {
   function bilan() {
     fini = true; const [a, b] = e.score, g = a > b, nul = a === b, st = e.stats;
     annonce(nul ? 'Match nul' : g ? 'Victoire !' : 'Défaite', `${noms[0]} ${a} – ${b} ${noms[1]}`, nul ? null : g ? 'r-but' : 'r-rate'); son(g ? 'but' : nul ? 'sifflet' : 'encaisse'); majScore();
-    bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets} · match d’essai, sans pièces</p>${NET ? '' : '<button class="btn gold large du-rejouer">Rejouer</button>'}<button class="btn ghost large du-fin">Fermer</button>`;
+    bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets} · ${cfg.duel ? 'duel' : 'match'} d’essai, sans pièces</p>${NET ? '' : '<button class="btn gold large du-rejouer">Rejouer</button>'}<button class="btn ghost large du-fin">Fermer</button>`;
     bas.querySelector('.du-rejouer')?.addEventListener('click', ev => { ev.stopPropagation(); box.hidden = true; nouveau(); });
     bas.querySelector('.du-fin').addEventListener('click', ev => { ev.stopPropagation(); fermerMini(); });
     z.classList.add('du-fini'); miniAide('');

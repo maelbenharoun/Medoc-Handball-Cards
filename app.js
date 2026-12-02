@@ -1334,39 +1334,46 @@ function duelConfig() {
   const adv = auHasard(CARTES.filter(c => !c.estGB && !c.legende && prenom(c) !== prenom(moi))), advGb = auHasard(CARTES.filter(c => c.estGB && !c.legende && c.id !== gb?.id));
   const note = Math.max(50, Math.min(99, moi.ovr)), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
   return {manches: 5, genre: genreCarte(moi) || genre3d(), moi: {nom: prenom(moi), s: moi.s, c: moi}, gb: {nom: gb ? prenom(gb) : 'Gardien', s: gb ? gb.s : sGb(note)},
-    adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, note) : moi.s, note},
+    adv: {nom: adv ? prenom(adv) : 'Adversaire', s: adv ? statsCarte(adv, note) : moi.s, note, c: adv},
     advGb: {nom: advGb ? prenom(advGb) : 'Gardien', s: advGb ? statsCarte(advGb, gb?.ovr || note) : sGb(note)}};
 }
 function vueDuel() {
   const l = duelJoueurs(), moi = l.find(c => c.id === duelChoix()) || l[0];
   return `${retour('jouer', 'Jouer')}<h1>Duel 1 contre 1</h1>
-    <p class="sub">5 attaques chacun contre un joueur de l’ordinateur de même note. Tu diriges ton joueur : en attaque, déborde le défenseur, saute par-dessus la zone et tire ; en défense, reste devant lui et contre son tir. Version d’essai : pas encore de pièces.</p>
+    <p class="sub">5 attaques chacun contre un joueur de l’ordinateur de même note. Tu diriges ton joueur, avec les règles du match. Version d’essai : pas encore de pièces.</p>
     <h2>Ton joueur</h2>
     <div class="du-choix">${l.map(c => `<button class="du-j${c.id === moi?.id ? ' on' : ''}" data-duel-j="${esc(c.id)}">${vignetteHTML(c)}<small>${c.ovr}</small></button>`).join('')}</div>
     ${moi ? `<div class="du-stats">${DUEL_STATS.map(([k, n, t]) => `<p><b>${n} ${moi.s[k] ?? '–'}</b><i><i style="transform:scaleX(${Math.max(0, Math.min(1, ((moi.s[k] ?? 40) - 25) / 74))})"></i></i><small>${t}</small></p>`).join('')}</div>
     <button class="btn gold large" data-act="duel">Jouer le duel</button>` : '<p class="sub">Il te faut au moins une carte de joueur de champ.</p>'}
     <h2>Comment jouer</h2>
-    <ol class="du-aide"><li><b>Stick</b> (pouce gauche, où tu veux) : tu cours. Change d’appui pour prendre le défenseur à contre-pied.</li>
-      <li><b>Maintiens A</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
-      <li><b>En l’air</b>, le stick vise (tout en bas : tir à rebond) et <b>TIR</b> déclenche. Au sommet du saut, l’anneau devient doré : tir parfait, plus fort et plus précis.</li>
-      <li>La zone est interdite au sol : saute par-dessus et tire avant de retomber. Collé trop longtemps au défenseur, tu es neutralisé. 14 secondes par attaque.</li>
-      <li><b>En défense</b> : reste entre lui et le but pour l’accrocher, et saute bras levés pour contrer. Ton gardien fait le reste.</li></ol>
-    <p class="sub petit">Sur PC : flèches ou ZQSD, et la barre d’espace.</p>`;
+    <ol class="du-aide"><li>Les règles et les commandes sont celles du match : <b>stick</b> pour courir, boutons <b>A</b> et <b>B</b>.</li>
+      <li><b>En attaque</b> : prends de l’élan, <b>A</b> pour sauter, puis <b>dessine ton tir</b> du joueur jusqu’au but (lob, roucoulette, chabala, tir désaxé… comme en match). Un tir sans élan part mou.</li>
+      <li>La zone est interdite au sol : saute par-dessus et tire avant de retomber. Dribble arrêté : 3 secondes pour tirer. 14 secondes par attaque.</li>
+      <li><b>En défense</b> : <b>A</b> près de lui pour le neutraliser, <b>A</b> quand il saute pour contrer, <b>B</b> pour voler le ballon.</li>
+      <li>Quand il tire, <b>dessine la parade</b> de ton gardien jusqu’au ballon.</li></ol>
+    `;
 }
-function ouvrirDuel() {
-  const cfg = duelConfig(); if (!cfg) return toast('Il te faut au moins une carte de joueur de champ');
-  if (typeof Duel === 'undefined') return toast('Impossible de charger le duel : recharge la page');
+function ouvrirDuel() {   // le duel se joue avec les règles et les commandes du match 7 contre 7 (Match7, cfg.duel), dans une situation à 1 contre 1
+  const D = duelConfig(); if (!D) return toast('Il te faut au moins une carte de joueur de champ');
+  if (typeof Match7 === 'undefined' || typeof Touches === 'undefined') return toast('Impossible de charger le duel : recharge la page');
+  if (!Touches.main()) return void Touches.demanderMain().then(ouvrirDuel);
+  const cfg = equipeTuto(), k = Match7.ROLES.indexOf('DC'), moi = D.moi.c, adv = D.adv.c;
+  cfg.equipes[0].joueurs[k] = {role: 'DC', nom: D.moi.nom, num: moi.numero, gaucher: !!moi.gaucher, s: D.moi.s};   // mon joueur choisi, et l'adversaire à sa note, à la place des demi-centres
+  cfg.equipes[1].joueurs[k] = {role: 'DC', nom: D.adv.nom, num: adv?.numero, gaucher: !!adv?.gaucher, s: D.adv.s};
+  cfg.equipes[1].gb = {...cfg.equipes[1].gb, nom: D.advGb.nom, s: D.advGb.s};
+  cfg.genres = [D.genre, (adv && genreCarte(adv)) || cfg.genres[1]]; cfg.noms = [D.moi.nom, D.adv.nom]; cfg.duel = {manches: D.manches};
   const el = document.createElement('div');
-  el.className = 'j7 mj mj-duel';
+  el.className = 'j7 mj mj-duel mj-match';
   el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
     <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
-      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>A</span></button></div></div>
-    <p class="j7-aide"></p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+      <b class="du-accro"><small>Accroché !</small><i></i></b><svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg>
+      <button class="du-btn2" aria-label="Bouton B"><span>B</span></button><button class="du-btn" aria-label="Bouton A"><i></i><span>A</span></button></div></div>
+    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
   document.body.appendChild(el);
   document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
   Object.assign(MJ, {el, jeu: 'duel', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
   el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
-  jeux3d().then(m => { if (MJ.el === el) m.duel(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le duel : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
+  jeux3d().then(m => { if (MJ.el === el) m.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le duel : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
 }
 // Tutos du match : le match 7 contre 7 dans la situation d'un geste (match7.js, sans serveur), avec mes joueurs alignés contre une équipe
 // du catalogue ; réussi, le serveur donne ses pièces une seule fois (Compte.tutoValider). Les touches à faire viennent de touches.js.
@@ -4968,7 +4975,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=166').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=167').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
