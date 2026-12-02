@@ -20,8 +20,11 @@ BUDGETS = {
 }
 KITS = ['medoc', 'adv', 'gb-medoc', 'gb-adv']
 PERMIS = {f'{g}/{f}' for g in ('joueur', 'joueuse') for f in
-          [f'{g}.glb', 'tete.jpg', 'normale.png', 'orm.jpg'] + [f'corps-{k}.jpg' for k in KITS]} \
+          [f'{g}.glb', 'tete.jpg', 'normale.png', 'normale.jpg', 'orm.jpg', 'tete-normale.jpg', 'tete-orm.jpg'] + [f'corps-{k}.jpg' for k in KITS]} \
     | {f'cosec/{f}.glb' for f in ('salle', 'supporters', 'cage', 'ballon')}
+# éclairage de la salle (cartes sur son 2e dépliage) et public animé (tribune, supporters avec leurs propres animations, leur image)
+ECLAIRAGE = {'cosec/eclairage/ao.jpg': 1024, 'cosec/eclairage/lumiere.jpg': 1024, 'cosec/eclairage/environnement.jpg': 512}
+PUBLIC = 'cosec/public/'
 SOL = ('sol__', 'terrain__', 'surface_zone__', 'lignes__')   # objets de la salle qui reçoivent les ombres
 
 
@@ -58,6 +61,7 @@ def taille_image(chemin):
 
 def controler(niveau):
     dossier, B, fichiers, ecarts, lignes, poids = os.path.join(PACKS, niveau), BUDGETS[niveau], [], [], [], 0
+    public = npublic = kpublic = 0
     for racine, _, noms in os.walk(dossier):
         for nom in sorted(noms):
             if nom.startswith('.') or nom.lower().startswith('lisezmoi'):
@@ -66,6 +70,31 @@ def controler(niveau):
             rel = os.path.relpath(chemin, dossier).replace(os.sep, '/')
             ko = os.path.getsize(chemin) / 1024
             poids += ko
+            if rel in ECLAIRAGE:
+                w, h = taille_image(chemin)
+                lignes.append(f'  {rel:32} {w} × {h} (budget {ECLAIRAGE[rel]}), {ko:.0f} Ko')
+                if max(w, h) > ECLAIRAGE[rel]:
+                    ecarts.append(f'{rel} : {w} × {h}, budget {ECLAIRAGE[rel]} px')
+                fichiers.append(rel)
+                continue
+            if rel.startswith(PUBLIC):
+                try:
+                    if rel.endswith('.glb'):
+                        public += glb(chemin)['tris']
+                    elif rel.endswith('.jpg'):
+                        w, h = taille_image(chemin)
+                        if max(w, h) > B['image_glb']:
+                            ecarts.append(f'{rel} : {w} × {h}, budget {B["image_glb"]} px')
+                    else:
+                        ecarts.append(f'{rel} : fichier non prévu dans le public')
+                        continue
+                except Exception as e:
+                    ecarts.append(f'{rel} : {e}')
+                    continue
+                npublic += 1
+                kpublic += ko
+                fichiers.append(rel)
+                continue
             if rel not in PERMIS:
                 ecarts.append(f'{rel} : fichier non prévu (animations et repères sont communs à tous les niveaux)')
                 continue
@@ -94,12 +123,16 @@ def controler(niveau):
                     lignes.append(f'  {rel:32} {w} × {h} (budget {B["tex"][cle]}), {ko:.0f} Ko')
                     if max(w, h) > B['tex'][cle]:
                         ecarts.append(f'{rel} : {w} × {h}, budget {B["tex"][cle]} px')
-                    if w != h or w & (w - 1):
+                    if w != h or (w & (w - 1) and w != 768):   # 768 accepté (têtes du lot COSEC) : WebGL 2 n'exige plus une puissance de 2
                         ecarts.append(f'{rel} : {w} × {h}, il faut un carré d\'une puissance de 2 (512, 1024, 2048)')
             except Exception as e:   # fichier abîmé
                 ecarts.append(f'{rel} : {e}')
                 continue
             fichiers.append(rel)
+    if npublic:
+        lignes.append(f'  {PUBLIC + "…":32} {npublic} fichiers, {public} triangles (un exemplaire de chaque ; budget {B["supporters"]}), {kpublic:.0f} Ko')
+        if public > B['supporters']:
+            ecarts.append(f'{PUBLIC} : {public} triangles, budget {B["supporters"]}')
     if poids / 1024 > B['poids']:
         ecarts.append(f'pack {niveau} : {poids / 1024:.1f} Mo, budget {B["poids"]} Mo')
     return fichiers, ecarts, lignes, poids / 1024

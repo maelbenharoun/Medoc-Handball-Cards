@@ -17,7 +17,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {courbeGeste, rotationVol, finitions} from './modeles/cosec/qualite/gestes/gestes-cosec.js';
 import {makeShot as filetTir, tick as filetPas, deform as filetDeforme, backDepth as filetFond, ballRadius as RAYON} from './modeles/cosec/physique-filet.js';
 
-const V = '33';
+const V = '34';
 const DOSSIER = new URL('./modeles/', import.meta.url);
 // duel-test.html (page de test publiée à part) : adresses sans « ?v= », et les .glb sous une autre extension (MHC_GLB : là où elle est
 // publiée, un fichier .glb n'est pas servi ; le contenu est le même)
@@ -119,16 +119,21 @@ function chargerGenre(g) {
     const tex = (f, couleur = true) => tl.loadAsync(fichier(`${g}/${f}`)).then(t => { t.flipY = false; if (couleur) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = reg.anisotropie; return t; });
     // textures en plus qu'un pack Moyen ou Haut peut apporter (absentes de la base) : orm.jpg = rugosité (vert) et métal (bleu)
     const enPlus = f => Gfx && Gfx.present(`${g}/${f}`, GFX.niveau, GFX.index) ? tex(f, false).catch(() => null) : null;
-    const orm = await enPlus('orm.jpg');
+    // lot COSEC (2 déc. 2026) : relief en JPG, relief et ORM propres à la tête ; l'ORM porte aussi l'occlusion (rouge)
+    const [orm, normaleJ, teteN, teteO] = await Promise.all([enPlus('orm.jpg'), enPlus('normale.jpg'), enPlus('tete-normale.jpg'), enPlus('tete-orm.jpg')]);
     indexClips ||= fetch(fichier('index-clips.json')).then(r => { if (!r.ok) throw new Error('index'); return r.json(); });
-    const [mod, tete, normale, lots, index, ...kits] = await Promise.all([charge.loadAsync(fichier(`${g}/${g}.glb`)), tex('tete.jpg'), tex('normale.png', false),
+    const [mod, tete, normale, lots, index, ...kits] = await Promise.all([charge.loadAsync(fichier(`${g}/${g}.glb`)), tex('tete.jpg'), normaleJ || tex('normale.png', false),
       Promise.all(LOTS.map(l => chargerLot(g, l))), indexClips, ...KITS.map(k => tex(`corps-${k}.jpg`))]);
     const clips = {}; for (const l of lots) for (const c of l.animations) clips[c.name] = c;
     for (const [nom, src] of Object.entries(MIROIRS)) clips[nom] = miroirClip(clips[src], nom);
     preparerClips(clips, index.characters[g]);
-    const fin = orm ? {roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1} : null;
-    const matTete = new THREE.MeshStandardMaterial({name: 'tete', map: tete, normalMap: normale, roughness: .62, ...fin});
-    const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: normale, roughness: .86, ...fin})]));
+    // réglages des matériaux du lot (ceux de ses fichiers) : métal 0, rugosité lue dans l'ORM, relief × 0,74, occlusion × 0,67 ;
+    // double face si le modèle le demande (cheveux en volume)
+    const lot = !!teteN, cote = {}; mod.scene.traverse(n => { if (n.isMesh) cote[n.material.name] = n.material.side; });
+    const finDe = o => o ? {roughnessMap: o, metalnessMap: o, roughness: 1, metalness: lot ? 0 : 1, ...(lot ? {aoMap: o, aoMapIntensity: .67} : null)} : null;
+    const relief = lot ? {normalScale: new THREE.Vector2(.74, .74)} : null;
+    const matTete = new THREE.MeshStandardMaterial({name: 'tete', map: tete, normalMap: teteN || normale, roughness: .62, side: lot ? cote.tete ?? THREE.FrontSide : THREE.FrontSide, ...relief, ...finDe(teteO || orm)});
+    const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: normale, roughness: .86, side: lot ? cote.corps ?? THREE.FrontSide : THREE.FrontSide, ...relief, ...finDe(orm)})]));
     return {g: mod, clips, rep: reperesClips(index.characters[g], clips), matTete, mat, genre: g, index: index.characters[g]};
   })().catch(e => { delete ressources[g]; throw e; });
 }
@@ -147,8 +152,12 @@ function chargerCombos(R) {
 let decor = null;
 async function chargerDecor() {
   await packsPrets();
-  return decor ||= Promise.all(['salle', 'cage', 'filet', 'ballon'].map(f => charge.loadAsync(fichier(`cosec/${f}.glb`))))
-    .then(([salle, cage, filet, ballon]) => ({salle: salle.scene, cage: cage.scene, filet: filet.scene, ballon: ballon.scene}))
+  // cartes d'éclairage de la salle (lot COSEC, niveaux Moyen et Haut si le pack les apporte) : occlusion et lumière sur le 2e dépliage
+  // de la salle, environnement pour les reflets
+  const tl = new THREE.TextureLoader(), avec = GFX.niveau !== 'faible' && Gfx?.present('cosec/eclairage/ao.jpg', GFX.niveau, GFX.index);
+  const carte = (f, couleur) => !avec ? null : tl.loadAsync(fichier(`cosec/eclairage/${f}`)).then(t => { t.colorSpace = couleur ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }).catch(() => null);
+  return decor ||= Promise.all([...['salle', 'cage', 'filet', 'ballon'].map(f => charge.loadAsync(fichier(`cosec/${f}.glb`))), carte('ao.jpg'), carte('lumiere.jpg', true), carte('environnement.jpg', true)])
+    .then(([salle, cage, filet, ballon, ao, lum, env]) => ({salle: salle.scene, cage: cage.scene, filet: filet.scene, ballon: ballon.scene, ecl: ao && lum ? {ao, lum, env} : null}))
     .catch(e => { decor = null; throw e; });
 }
 
@@ -329,7 +338,7 @@ class But {
     const [x, z] = this.local(p.x, p.z), s = filetTir(0, 1, 17);
     s.p = [Math.max(-1.5 + RAYON, Math.min(1.5 - RAYON, x)), Math.max(RAYON, Math.min(2 - RAYON, p.y)), Math.min(-RAYON, z)];
     s.v = [this.sens * v.x, v.y, Math.min(-3, this.sens * v.z)]; s.goal = true;
-    this.etat = s; this.balle = new THREE.Vector3(); this.poser();
+    this.etat = s; this.balle = new THREE.Vector3(); this.poser(); this.surBut?.(this.balle);
     return this;
   }
   // le filet se creuse autour de (x, y) (monde), comme sous un tir à la vitesse donnée : le ballon reste à la scène
@@ -337,7 +346,7 @@ class But {
     const lx = Math.max(-1.45, Math.min(1.45, this.sens > 0 ? x : -x)), ly = Math.max(.07, Math.min(1.95, y)), s = filetTir(0, 1, vitesse), fond = filetFond(lx, ly);
     s.p = [lx, ly, fond + RAYON]; s.v = [0, 0, 0]; s.goal = true;
     s.impact = {x: lx, y: ly, z: fond, at: 0, speed: vitesse, kind: 'fond', base: fond + RAYON}; s.netSpeed = Math.min(5.65, Math.max(1.25, vitesse * .26));
-    this.etat = s; this.balle = null;
+    this.etat = s; this.balle = null; this.surBut?.(vt.set(x, ly, this.z0 - this.sens * .3));
   }
   poser() { const p = this.etat.p; this.balle.set(this.sens * p[0], p[1], this.z0 + this.sens * p[2]); }
   repos() { if (!this.etat) return; this.etat = null; this.balle = null; const p = this.mailles.geometry.attributes.position; p.array.set(this.base); p.needsUpdate = true; }
@@ -357,6 +366,21 @@ class But {
 // de l'écran (pas ×2 ou ×3 : 4 à 9 fois moins de pixels), avec des ombres simples ; si les images arrivent encore trop lentement
 // (moins de ~35 par seconde une fois la scène lancée), elle passe en mode léger (sans ombres, résolution réduite, sans supporters),
 // retenu pour les parties suivantes (localStorage « mhc-3d »)
+// Éclairage du lot COSEC (niveaux Moyen et Haut, d'après les profils de son module p3-eclairage) : la salle porte une carte
+// d'occlusion et une carte de lumière (2e dépliage), le sol reçoit le jour des cinq fenêtres hautes, les reflets viennent d'une image de
+// la salle. Le projecteur du jeu, qui suit l'action, garde les ombres. lum est multiplié par LUMIERE_MAX (meshy.py divise la carte).
+const LUMIERE_MAX = 4;
+const ECLAIRAGE = {moyen: {expo: .88, hemi: .75, soleil: 1.5, appoint: .3, env: .62, ao: .17, lum: .18, fen: .2}, haut: {expo: .88, hemi: .75, soleil: 1.5, appoint: .3, env: .83, ao: .24, lum: .27, fen: .32}};
+// le jour des fenêtres sur le sol (repris du module du lot) : cinq bandes de lumière, dans le repère de la salle
+function fenetres(m, origine, force) {
+  m.customProgramCacheKey = () => 'cosec-fenetres';
+  m.onBeforeCompile = s => {
+    s.uniforms.p3Origin = {value: origine}; s.uniforms.p3Sun = {value: force};
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 p3Pos;').replace('#include <project_vertex>', 'p3Pos=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 p3Pos;uniform vec3 p3Origin;uniform float p3Sun;').replace('#include <opaque_fragment>',
+      'vec3 q=p3Pos-p3Origin;float d=max(0.,13.34-q.x);float y=q.y+d*.41;float z=q.z+d*.24;float b=0.;for(int i=0;i<5;i++){float ctr=i==0?-16.8:i==1?-10.5:i==2?1.:i==3?6.35:12.;b+=1.-smoothstep(1.47,2.28,abs(z-ctr));}float g=smoothstep(3.72,4.36,y)*(1.-smoothstep(6.14,6.91,y));outgoingLight+=vec3(.23,.19,.14)*g*min(b,1.)*p3Sun;\n#include <opaque_fragment>');
+  };
+}
 const LEGER = () => { try { return localStorage.getItem('mhc-3d') === 'leger'; } catch (e) { return false; } };
 class Salle {
   constructor(R, D) {
@@ -365,19 +389,20 @@ class Salle {
     this.R = R; this.leger = this.niveau === 'faible' && LEGER(); this.mesure = [];
     const r = this.r = new THREE.WebGLRenderer({antialias: !this.leger && reg.lissage, powerPreference: 'high-performance'});
     r.setPixelRatio(this.leger ? .75 : Math.max(1, Math.min(globalThis.devicePixelRatio || 1, reg.ratio)));
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .8;
+    const E = this.ecl = !this.leger && D.ecl ? ECLAIRAGE[this.niveau] : null;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = this.expo = E ? E.expo : .8;
     r.shadowMap.enabled = !this.leger; r.shadowMap.type = reg.ombresDouces ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     r.domElement.className = 't3-gl';
     const sc = this.sc = new THREE.Scene(); sc.background = new THREE.Color('#1b1f26');
     // éclairage de salle : reflets doux venus de partout (environnement), un grand projecteur qui donne les ombres
-    const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
-    sc.environmentIntensity = .3;
+    if (E && D.ecl.env) { D.ecl.env.mapping = THREE.EquirectangularReflectionMapping; sc.environment = D.ecl.env; sc.environmentIntensity = E.env; }
+    else { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); sc.environmentIntensity = .3; }
     this.cam = new THREE.PerspectiveCamera(45, 1, .1, 160);
-    sc.add(new THREE.HemisphereLight('#fff8ee', '#5a4a3a', .45));
-    const s = this.soleil = new THREE.DirectionalLight('#fffaf0', 1.5);
+    sc.add(new THREE.HemisphereLight('#fff8ee', '#5a4a3a', E ? E.hemi : .45));
+    const s = this.soleil = new THREE.DirectionalLight('#fffaf0', E ? E.soleil : 1.5);
     s.castShadow = true; s.shadow.mapSize.set(reg.ombres, reg.ombres); Object.assign(s.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50});
     s.shadow.bias = -.0004; s.shadow.normalBias = .03; sc.add(s, s.target);
-    const f = new THREE.DirectionalLight('#e4ecff', .3); f.position.set(-8, 10, -6); sc.add(f);
+    const f = new THREE.DirectionalLight('#e4ecff', E ? E.appoint : .3); f.position.set(-8, 10, -6); sc.add(f);
     // le COSEC : son origine est au centre du terrain ; dans le jeu, le but que l'on attaque est en z = 0 et l'autre en z = 40
     const salle = this.decor = D.salle.clone(); salle.position.z = 20; sc.add(salle);
     // la salle v3 apporte ses lumières (12 projecteurs en candelas) : elles brûlent l'image avec l'éclairage du jeu et coûtent cher à un
@@ -390,8 +415,15 @@ class Salle {
     r.localClippingEnabled = true;
     const mats = new Map();
     salle.traverse(o => { if (!o.isMesh) return; const sol = /^(sol|terrain|surface_zone|lignes)__/.test(o.name); o.receiveShadow = sol; o.matrixAutoUpdate = false; o.updateMatrix();
-      if (!sol) { if (!mats.has(o.material)) { const m = o.material.clone(); m.clippingPlanes = this.coupes; mats.set(o.material, m); } o.material = mats.get(o.material); } });
+      const cartes = E && o.geometry.hasAttribute('uv1') && o.material.isMeshStandardMaterial, jour = cartes && /^(terrain__sol|surface_zone__zone|sol__marge)/.test(o.name);
+      if (!sol || cartes) { if (!mats.has(o.material)) { const m = o.material.clone(); if (!sol) m.clippingPlanes = this.coupes;
+        if (cartes) { m.aoMap = D.ecl.ao; m.aoMapIntensity = E.ao; m.lightMap = D.ecl.lum; m.lightMapIntensity = E.lum * LUMIERE_MAX; if (jour) fenetres(m, salle.position, E.fen); }
+        mats.set(o.material, m); } o.material = mats.get(o.material); } });
+    if (E) for (const t of [D.ecl.ao, D.ecl.lum]) { t.flipY = false; t.channel = 1; t.needsUpdate = true; }
     this.buts = [new But(sc, D, 0, 1), new But(sc, D, 40, -1)];
+    for (const b of this.buts) b.surBut = p => this.but(p);
+    if (globalThis.MHC_DEBUG) globalThis.MHC_DEBUG.salle = this;   // tests : la scène, pour la photographier d'ailleurs
+    if (!this.leger && this.niveau !== 'faible') this.effets();
     const ballon = this.ballon = D.ballon.clone(); ballon.traverse(o => { if (o.isMesh) o.castShadow = true; }); sc.add(ballon);
     this.pb = new THREE.Vector3(); this.axe = new THREE.Vector3();
     if (!this.leger && reg.public) this.supporters();
@@ -404,9 +436,28 @@ class Salle {
   }
   // les supporters et leurs sièges : chargés après le reste, ajoutés quand ils arrivent (jamais en mode léger)
   supporters() {
+    // lot COSEC : la tribune et 16 supporters animés (module du lot, inchangé), si le pack du niveau (ou celui du dessous) les apporte
+    const t = this.niveau !== 'faible' && ['haut', 'moyen'].slice(this.niveau === 'haut' ? 0 : 1).find(k => GFX.index?.[k]?.includes(`cosec/public/tribune-${k}.glb`));
+    if (t) { const g = new THREE.Group(); g.position.z = 20; this.sc.add(g);
+      const lire = u => charge.loadAsync(u + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V));
+      return import('./modeles/cosec/qualite/public/public-cosec.js').then(m => m.monterPublic(THREE, {scene: g, load: lire, cloneSkinned: SkeletonUtils.clone, base: new URL(`packs/${t}/cosec/public/`, DOSSIER), profil: t}))
+        .then(p => { if (this.detruite || this.leger) { p.dispose(); g.removeFromParent(); return; } this.public = g; this.gradins = p; })
+        .catch(() => { g.removeFromParent(); this.ancienPublic(); }); }
+    this.ancienPublic();
+  }
+  ancienPublic() {
     charge.loadAsync(fichier('cosec/supporters.glb')).then(g => { if (this.detruite || this.leger) return; const o = this.public = g.scene; o.position.z = 20;
       o.traverse(m => { if (m.isMesh) { m.matrixAutoUpdate = false; m.updateMatrix(); } }); this.sc.add(o); }).catch(() => {});
   }
+  // effets de match du lot COSEC (niveaux Moyen et Haut) : traînée d'un ballon rapide, poussière au rebond, confettis et éclat au but
+  effets() {
+    const tl = new THREE.TextureLoader(), sprites = {};
+    for (const n of ['poussiere', 'halo', 'confetti']) tl.loadAsync(fichier(`cosec/qualite/effets/${n}.png`)).then(t => { t.colorSpace = THREE.SRGBColorSpace; sprites[n] = t; }).catch(() => {});
+    import('./modeles/cosec/qualite/effets/effets-match.js').then(m => { if (this.detruite || this.leger) return;
+      this.fx = m.creerEffetsMatch(THREE, {scene: this.sc, profil: this.niveau, sprites, onFlash: k => { this.r.toneMappingExposure = this.expo * (1 + .22 * k); }}); }).catch(() => {});
+  }
+  // un but : le public se lève, confettis
+  but(p) { this.gradins?.reaction('but'); this.fx?.but([p.x, p.y, p.z]); }
   attacher(z) {
     this.z = z; z.prepend(this.r.domElement);
     this.ro?.disconnect(); this.ro = new ResizeObserver(() => this.taille()); this.ro.observe(z); this.taille();
@@ -453,7 +504,8 @@ class Salle {
   alleger() {
     this.leger = true; try { localStorage.setItem('mhc-3d', 'leger'); } catch (e) {}
     this.r.shadowMap.enabled = false; this.r.setPixelRatio(.75);
-    if (this.public) { this.sc.remove(this.public); this.public = null; }
+    if (this.public) { this.gradins?.dispose(); this.gradins = null; this.sc.remove(this.public); this.public = null; }
+    if (this.fx) { this.fx.dispose(); this.fx = null; }
     this.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
     this.w = 0; this.taille();
   }
@@ -472,6 +524,10 @@ class Salle {
     } else this.rot = null;
     if (this.rot) { this.rot.ms += dt * 1000; this.rot.r.sample(this.rot.ms, this.ballon.quaternion); }
     else if (d > 1e-4 && d < 3) { this.axe.set(dz, 0, -dx); if (this.axe.lengthSq() < 1e-8) this.axe.set(1, 0, 0); this.ballon.rotateOnWorldAxis(this.axe.normalize(), d / RAYON * .6); }
+    if (this.fx && dt > 0) { const vy = dy / dt;
+      if (d < 3) { this.fx.trainee([p.x, p.y, p.z], d / dt); if (this.vyB < -2.5 && vy > .5 && p.y < .45) this.fx.poussiere([p.x, .03, p.z]); }
+      this.vyB = vy; this.fx.update(dt); }
+    this.gradins?.update(dt);
     this.pb.copy(p);
     if (cible) { this.soleil.target.position.copy(cible); this.soleil.position.copy(cible).add(new THREE.Vector3(5, 15, 7)); }
     this.r.render(this.sc, this.cam);
@@ -497,7 +553,7 @@ class Salle {
     // caméra derrière un mur du fond (les buts sont en z = 0 et 40, les murs 3 m derrière) ou au-dessus de la charpente : on coupe ce qui la gêne
     this.coupes[0].constant = pz < -1.9 ? 1.9 : 1e3; this.coupes[1].constant = pz > 41.9 ? 41.9 : 1e3; this.coupes[2].constant = py > 5.8 ? Math.max(4.2, Math.min(5.8, py - 1.5)) : 1e3;
   }
-  detruire() { this.detruite = true; this.fin?.dispose(); this.ro?.disconnect(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
+  detruire() { this.detruite = true; this.fin?.dispose(); this.gradins?.dispose(); this.fx?.dispose(); this.ro?.disconnect(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
 }
 
 // une seule salle par mini-jeu ouvert (le contexte WebGL est gardé d'un essai à l'autre)

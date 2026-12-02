@@ -45,6 +45,9 @@ Fichiers acceptés dans un pack (tout autre fichier est refusé) :
 | `cosec/salle.glb` | la salle (matériaux et textures inclus dans le fichier) |
 | `cosec/supporters.glb` | le public et ses sièges |
 | `cosec/cage.glb`, `cosec/ballon.glb` | la cage, le ballon |
+| `<genre>/normale.jpg`, `tete-normale.jpg`, `tete-orm.jpg` | **lot COSEC** : relief en JPG (5 fois plus léger que le PNG), relief et carte ORM propres à la tête |
+| `cosec/eclairage/ao.jpg`, `lumiere.jpg`, `environnement.jpg` | **lot COSEC** : occlusion et lumière de la salle (sur son 2e dépliage, `TEXCOORD_1`), image de la salle pour les reflets |
+| `cosec/public/tribune-<niveau>.glb`, `cosec/public/personnages-livraison/<niveau>/…` | **lot COSEC** : tribune et supporters animés (leurs propres animations et leur image), à la place de `supporters.glb` |
 
 Ne se livrent **pas** dans un pack : les animations (`anims/`), `index-clips.json`, `cosec/filet.glb` et `physique-filet.js`. Le
 squelette et les clips sont les mêmes aux trois niveaux, et la physique du filet dépend de son maillage.
@@ -99,6 +102,17 @@ texture 4096 non compressée occupe ~85 Mo de mémoire graphique.
    filets de protection, détails du plafond.
 3. **Public** : plus de variété (Moyen), silhouettes en volume aux premiers rangs (Haut).
 4. **Ballon et cage** : coutures en relief, filet et poteaux plus fins.
+
+## Le lot COSEC (2 déc. 2026)
+
+Première livraison complète (personnages, salle, éclairage, public, ballon, cages, effets). Elle n'est pas copiée telle quelle :
+`python3 -I scripts/modeles3d/meshy.py <dossier de la livraison extraite>` la range dans les deux packs (modèles sans textures
+incluses, reliefs PNG réécrits en JPG, cartes d'éclairage EXR décodées par `exr.mjs` et écrites en JPG, textures de la salle à 1024
+au niveau Moyen). Les cartes d'éclairage sont les mêmes aux deux niveaux : rangées une fois dans le pack Moyen, le niveau Haut les
+prend là. Modules du lot gardés inchangés à côté des modèles communs : `modeles/cosec/qualite/public/public-cosec.js` (le public)
+et `modeles/cosec/qualite/effets/` (effets de match et leurs images). Pas repris : le niveau Faible du lot (le jeu garde ses
+modèles de base), le filet (sa physique dépend de son maillage), les 3 visages de plus par genre (ils feraient dépasser le budget
+du pack Haut), la carte de lumière en EXR (12 Mo).
 
 ## Livrer et contrôler
 

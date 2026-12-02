@@ -69,8 +69,8 @@ const G = require('../graphismes.js');
   const ctx2 = await b.newContext({viewport: {width: 390, height: 844}});
   await ctx2.route(/cdn\.jsdelivr\.net/, r => { const m = r.request().url().match(/three@[\d.]+\/(.*)$/); r.fulfill({contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, 'node_modules/three', m[1]))}); });
   await ctx2.route(/qualite-animations\/haut\/joueu(r|se)\/joueu(r|se)-ballon\.glb/, r => r.fulfill({status: 404, body: ''}));   // un lot du niveau qui manque
-  await ctx2.addInitScript(() => { try { localStorage.setItem('mhc-gfx', 'haut'); localStorage.setItem('mhc-main', 'D'); } catch (e) {} });
-  const p2 = await ctx2.newPage(), err2 = [], dem2 = []; p2.on('pageerror', e => err2.push(e.message)); p2.on('request', r => dem2.push(r.url()));
+  await ctx2.addInitScript(() => { try { globalThis.MHC_DEBUG = {}; localStorage.setItem('mhc-gfx', 'haut'); localStorage.setItem('mhc-main', 'D'); } catch (e) {} });
+  const p2 = await ctx2.newPage(), err2 = [], dem2 = []; p2.on('pageerror', e => err2.push(e.message)); p2.on('request', r => dem2.push(r.url())); const rates = []; p2.on('response', r => { if (r.status() >= 400) rates.push(r.url()); });
   await p2.goto(web.url + 'duel-test.html'); await p2.waitForSelector('#dt-eq option', {state: 'attached'});
   await p2.click('#dt-match'); await p2.waitForSelector('.t3-gl', {timeout: 60000});
   await p2.waitForFunction(() => !/00:00/.test(document.querySelector('.j7-score')?.textContent || '00:00'), null, {timeout: 60000}).catch(() => {});
@@ -80,6 +80,19 @@ const G = require('../graphismes.js');
   verif('un lot du niveau introuvable : le lot d’origine est chargé à sa place', dem2.some(u => /\/modeles\/joueu(r|se)\/anims\/joueu(r|se)-ballon\.glb/.test(u)));
   verif('niveau Haut : le module des gestes du pack est chargé', dem2.some(u => /qualite\/gestes\/gestes-cosec\.js/.test(u)));
   verif('niveau Haut : le match tourne (passes, ballon en vol) sans erreur', !err2.length && !!(await p2.$('.t3-gl')), err2.join(' | '));
+  // ── lot COSEC (2 déc. 2026) : au niveau Haut, les modèles du pack, l'éclairage de la salle, le public animé et les effets de match ──
+  const pack = dem2.filter(u => /\/modeles\/packs\//.test(u)).map(u => u.split('/modeles/packs/')[1].split('?')[0]);
+  verif('niveau Haut : personnage, salle, ballon et cage viennent du pack Haut ; les cartes d’éclairage du pack Moyen', ['haut/joueur/joueur.glb', 'haut/cosec/salle.glb', 'haut/cosec/ballon.glb', 'haut/cosec/cage.glb', 'haut/joueur/tete-normale.jpg', 'moyen/cosec/eclairage/ao.jpg', 'moyen/cosec/eclairage/lumiere.jpg', 'moyen/cosec/eclairage/environnement.jpg'].every(f => pack.includes(f))
+    && !dem2.some(u => /cosec\/filet\.glb/.test(u) && /packs/.test(u)), pack.join(' '));
+  await p2.waitForFunction(() => MHC_DEBUG.salle?.gradins && MHC_DEBUG.salle.fx, null, {timeout: 60000}).catch(() => {});
+  const lot = await p2.evaluate(() => { const S = MHC_DEBUG.salle; let cartes = 0, jour = 0; S.decor.traverse(o => { if (o.isMesh && o.material.lightMap && o.material.aoMap) { cartes++; if (o.material.onBeforeCompile && /^(terrain__sol|surface_zone__zone|sol__marge)/.test(o.name)) jour++; } });
+    const avant = S.fx?.actifs(); S.but({x: 0, y: 1, z: -.3}); S.maj(.016);
+    return {gradins: S.gradins?.people.length, anciens: !!S.sc.getObjectByName('supporters'), cartes, jour, env: !!S.sc.environment?.isTexture && S.sc.environment.mapping, avant, apres: S.fx?.actifs(), expo: S.r.toneMappingExposure > S.expo}; });
+  verif('niveau Haut : 16 supporters animés sur la tribune du lot', lot.gradins === 16, JSON.stringify(lot));
+  verif('niveau Haut : la salle porte ses cartes d’occlusion et de lumière, le sol le jour des fenêtres', lot.cartes >= 30 && lot.jour >= 1, JSON.stringify(lot));
+  verif('un but : confettis et bref éclat', lot.apres > lot.avant && lot.expo, JSON.stringify(lot));
+  verif('pas de fichier du pack hors de l’index ni de demande restée sans réponse (404)', !rates.some(u => /\/modeles\/packs\//.test(u)), rates.join(' '));
+  verif('le lot ne casse rien : aucune erreur de page', !err2.length, err2.join(' | '));
   await b.close(); await web.fermer();
   process.exit(bilan() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
