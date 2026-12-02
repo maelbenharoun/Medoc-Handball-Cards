@@ -1,0 +1,12 @@
+# Relais des matchs à deux joueurs (mode joueur). Déploiement : npx wrangler deploy (jeton Cloudflare « Edit Cloudflare Workers »).
+name = "mhc-relais"
+main = "relais.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "SALLES"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]
