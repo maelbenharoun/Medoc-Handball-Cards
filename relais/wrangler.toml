@@ -1,0 +1,18 @@
+# Relais des matchs à deux joueurs (mode joueur). Déploiement : npx wrangler deploy (jeton Cloudflare « Edit Cloudflare Workers »).
+name = "mhc-relais"
+main = "relais.js"
+compatibility_date = "2026-06-01"
+
+# Le serveur du jeu (les valeurs publiques de config.js). Le secret CLE_JEU (la clé de la table relais_cle du jeu) se règle à part,
+# dans Cloudflare : Workers, mhc-relais, Settings, Variables and Secrets. Jamais ici.
+[vars]
+SUPABASE_URL = "https://afpbyjcgdqaistcwqbgp.supabase.co"
+SUPABASE_CLE = "sb_publishable_OP87NXLUFp3lDxLBfz3aPw_EMQpepBY"
+
+[[durable_objects.bindings]]
+name = "SALLES"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]

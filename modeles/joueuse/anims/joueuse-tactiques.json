@@ -1,0 +1,2792 @@
+{
+  "personnage": "joueuse",
+  "fps": 30,
+  "frameOrigin": 0,
+  "frameRange": "0..durationFrames, bornes incluses",
+  "units": "m et s",
+  "axes": "glTF, Y haut, XZ horizontal, avant initial usuel +Z",
+  "rootMotion": "Hips contient les déplacements XZ ; ne pas doubler ce mouvement côté moteur. Lacet initial du tir pivot vers -Z : but visé vers +Z.",
+  "ball": "Aucun objet ballon. Les états et événements pilotent un ballon externe. Pour les clips qui gardent le ballon, il n’y a ni lâcher ni réception. Aucun os de doigt dans les sources.",
+  "clips": {
+    "tir_pivot_droite": {
+      "gestureId": 16,
+      "role": "tireur pivot",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 64,
+      "sampleCount": 65,
+      "durationS": 2.1333333,
+      "reviewFrames": [
+        0,
+        11,
+        19,
+        25,
+        31,
+        39,
+        53,
+        64
+      ],
+      "horizontalTravelM": 1.51154,
+      "horizontalPathLengthM": 1.70348,
+      "horizontalDeltaXZ_M": [
+        0.25461,
+        1.48994
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 64,
+        "timeS": 2.1333333,
+        "normalized": 1.0,
+        "distanceM": 1.51154,
+        "offsetXZ_M": [
+          0.25461,
+          1.48994
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.109375,
+          "offsetXZ_M": [
+            0.033,
+            -0.05187
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.1875,
+          "offsetXZ_M": [
+            0.10373,
+            0.01414
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.25,
+          "offsetXZ_M": [
+            0.16031,
+            0.16974
+          ]
+        },
+        {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.3125,
+          "offsetXZ_M": [
+            0.19331,
+            0.32062
+          ]
+        },
+        {
+          "frame": 23,
+          "timeS": 0.7666667,
+          "normalized": 0.359375,
+          "offsetXZ_M": [
+            0.21689,
+            0.5658
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.390625,
+          "offsetXZ_M": [
+            0.22632,
+            0.7544
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.4375,
+          "offsetXZ_M": [
+            0.27347,
+            0.99958
+          ]
+        },
+        {
+          "frame": 31,
+          "timeS": 1.0333333,
+          "normalized": 0.484375,
+          "offsetXZ_M": [
+            0.32062,
+            1.15046
+          ]
+        },
+        {
+          "frame": 36,
+          "timeS": 1.2,
+          "normalized": 0.5625,
+          "offsetXZ_M": [
+            0.36777,
+            1.26362
+          ]
+        },
+        {
+          "frame": 43,
+          "timeS": 1.4333333,
+          "normalized": 0.671875,
+          "offsetXZ_M": [
+            0.33948,
+            1.3202
+          ]
+        },
+        {
+          "frame": 52,
+          "timeS": 1.7333333,
+          "normalized": 0.8125,
+          "offsetXZ_M": [
+            0.29233,
+            1.39564
+          ]
+        },
+        {
+          "frame": 64,
+          "timeS": 2.1333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.25461,
+            1.48994
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.390625,
+          "handBone": "RightHand",
+          "handBoneOriginXYZ_M": [
+            0.12682,
+            1.59031,
+            1.38579
+          ],
+          "label": "tir"
+        }
+      ],
+      "variant": "droite",
+      "ballState": "held_until_release",
+      "ballHandBone": "RightHand",
+      "ballReleaseFrame": 25,
+      "ballReleaseNormalized": 0.390625,
+      "jump": {
+        "takeoff": {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.3125
+        },
+        "landing": {
+          "frame": 31,
+          "timeS": 1.0333333,
+          "normalized": 0.484375
+        },
+        "horizontalDistanceM": 0.83955,
+        "horizontalDeltaXZ_M": [
+          0.12731,
+          0.82984
+        ],
+        "firstLandingContact": "main libre et appui bas, suivis d’une absorption au sol",
+        "label": "Avant-main opposée et jambe basse; puis absorption et redressement."
+      },
+      "takeoffFrame": 20,
+      "landingFrame": 31,
+      "jumpHorizontalTravelM": 0.83955
+    },
+    "tir_pivot_gauche": {
+      "gestureId": 16,
+      "role": "tireur pivot",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 64,
+      "sampleCount": 65,
+      "durationS": 2.1333333,
+      "reviewFrames": [
+        0,
+        11,
+        19,
+        25,
+        31,
+        39,
+        53,
+        64
+      ],
+      "horizontalTravelM": 1.51154,
+      "horizontalPathLengthM": 1.70348,
+      "horizontalDeltaXZ_M": [
+        -0.25461,
+        1.48994
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 64,
+        "timeS": 2.1333333,
+        "normalized": 1.0,
+        "distanceM": 1.51154,
+        "offsetXZ_M": [
+          -0.25461,
+          1.48994
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.109375,
+          "offsetXZ_M": [
+            -0.033,
+            -0.05187
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.1875,
+          "offsetXZ_M": [
+            -0.10373,
+            0.01414
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.25,
+          "offsetXZ_M": [
+            -0.16031,
+            0.16974
+          ]
+        },
+        {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.3125,
+          "offsetXZ_M": [
+            -0.19331,
+            0.32062
+          ]
+        },
+        {
+          "frame": 23,
+          "timeS": 0.7666667,
+          "normalized": 0.359375,
+          "offsetXZ_M": [
+            -0.21689,
+            0.5658
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.390625,
+          "offsetXZ_M": [
+            -0.22632,
+            0.7544
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.4375,
+          "offsetXZ_M": [
+            -0.27347,
+            0.99958
+          ]
+        },
+        {
+          "frame": 31,
+          "timeS": 1.0333333,
+          "normalized": 0.484375,
+          "offsetXZ_M": [
+            -0.32062,
+            1.15046
+          ]
+        },
+        {
+          "frame": 36,
+          "timeS": 1.2,
+          "normalized": 0.5625,
+          "offsetXZ_M": [
+            -0.36777,
+            1.26362
+          ]
+        },
+        {
+          "frame": 43,
+          "timeS": 1.4333333,
+          "normalized": 0.671875,
+          "offsetXZ_M": [
+            -0.33948,
+            1.3202
+          ]
+        },
+        {
+          "frame": 52,
+          "timeS": 1.7333333,
+          "normalized": 0.8125,
+          "offsetXZ_M": [
+            -0.29233,
+            1.39564
+          ]
+        },
+        {
+          "frame": 64,
+          "timeS": 2.1333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.25461,
+            1.48994
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.390625,
+          "handBone": "LeftHand",
+          "handBoneOriginXYZ_M": [
+            -0.12361,
+            1.58971,
+            1.38149
+          ],
+          "label": "tir"
+        }
+      ],
+      "variant": "gauche",
+      "ballState": "held_until_release",
+      "ballHandBone": "LeftHand",
+      "ballReleaseFrame": 25,
+      "ballReleaseNormalized": 0.390625,
+      "jump": {
+        "takeoff": {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.3125
+        },
+        "landing": {
+          "frame": 31,
+          "timeS": 1.0333333,
+          "normalized": 0.484375
+        },
+        "horizontalDistanceM": 0.83955,
+        "horizontalDeltaXZ_M": [
+          -0.12731,
+          0.82984
+        ],
+        "firstLandingContact": "main libre et appui bas, suivis d’une absorption au sol",
+        "label": "Avant-main opposée et jambe basse; puis absorption et redressement."
+      },
+      "takeoffFrame": 20,
+      "landingFrame": 31,
+      "jumpHorizontalTravelM": 0.83955
+    },
+    "feinte_debordement_droite": {
+      "gestureId": 19,
+      "role": "porteur",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 47,
+      "sampleCount": 48,
+      "durationS": 1.5666667,
+      "reviewFrames": [
+        0,
+        9,
+        15,
+        24,
+        32,
+        46
+      ],
+      "horizontalTravelM": 1.36816,
+      "horizontalPathLengthM": 1.79983,
+      "horizontalDeltaXZ_M": [
+        -0.85813,
+        1.06559
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 47,
+        "timeS": 1.5666667,
+        "normalized": 1.0,
+        "distanceM": 1.36816,
+        "offsetXZ_M": [
+          -0.85813,
+          1.06559
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 6,
+          "timeS": 0.2,
+          "normalized": 0.1276596,
+          "offsetXZ_M": [
+            0.03772,
+            0.04715
+          ]
+        },
+        {
+          "frame": 11,
+          "timeS": 0.3666667,
+          "normalized": 0.2340426,
+          "offsetXZ_M": [
+            0.22632,
+            0.13202
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.2978723,
+          "offsetXZ_M": [
+            0.20746,
+            0.15088
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.3829787,
+          "offsetXZ_M": [
+            0.02829,
+            0.20746
+          ]
+        },
+        {
+          "frame": 23,
+          "timeS": 0.7666667,
+          "normalized": 0.4893617,
+          "offsetXZ_M": [
+            -0.27347,
+            0.32062
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.5957447,
+          "offsetXZ_M": [
+            -0.53751,
+            0.46207
+          ]
+        },
+        {
+          "frame": 34,
+          "timeS": 1.1333333,
+          "normalized": 0.7234043,
+          "offsetXZ_M": [
+            -0.72611,
+            0.70725
+          ]
+        },
+        {
+          "frame": 40,
+          "timeS": 1.3333333,
+          "normalized": 0.8510638,
+          "offsetXZ_M": [
+            -0.82041,
+            0.96186
+          ]
+        },
+        {
+          "frame": 47,
+          "timeS": 1.5666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.85813,
+            1.06559
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "droite",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "RightHand"
+    },
+    "feinte_debordement_gauche": {
+      "gestureId": 19,
+      "role": "porteur",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 47,
+      "sampleCount": 48,
+      "durationS": 1.5666667,
+      "reviewFrames": [
+        0,
+        9,
+        15,
+        24,
+        32,
+        46
+      ],
+      "horizontalTravelM": 1.36816,
+      "horizontalPathLengthM": 1.79983,
+      "horizontalDeltaXZ_M": [
+        0.85813,
+        1.06559
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 47,
+        "timeS": 1.5666667,
+        "normalized": 1.0,
+        "distanceM": 1.36816,
+        "offsetXZ_M": [
+          0.85813,
+          1.06559
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 6,
+          "timeS": 0.2,
+          "normalized": 0.1276596,
+          "offsetXZ_M": [
+            -0.03772,
+            0.04715
+          ]
+        },
+        {
+          "frame": 11,
+          "timeS": 0.3666667,
+          "normalized": 0.2340426,
+          "offsetXZ_M": [
+            -0.22632,
+            0.13202
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.2978723,
+          "offsetXZ_M": [
+            -0.20746,
+            0.15088
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.3829787,
+          "offsetXZ_M": [
+            -0.02829,
+            0.20746
+          ]
+        },
+        {
+          "frame": 23,
+          "timeS": 0.7666667,
+          "normalized": 0.4893617,
+          "offsetXZ_M": [
+            0.27347,
+            0.32062
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.5957447,
+          "offsetXZ_M": [
+            0.53751,
+            0.46207
+          ]
+        },
+        {
+          "frame": 34,
+          "timeS": 1.1333333,
+          "normalized": 0.7234043,
+          "offsetXZ_M": [
+            0.72611,
+            0.70725
+          ]
+        },
+        {
+          "frame": 40,
+          "timeS": 1.3333333,
+          "normalized": 0.8510638,
+          "offsetXZ_M": [
+            0.82041,
+            0.96186
+          ]
+        },
+        {
+          "frame": 47,
+          "timeS": 1.5666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.85813,
+            1.06559
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "gauche",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "LeftHand"
+    },
+    "croise_remise_droite": {
+      "gestureId": 20,
+      "role": "porteur qui remet",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 44,
+      "sampleCount": 45,
+      "durationS": 1.4666667,
+      "reviewFrames": [
+        0,
+        10,
+        17,
+        22,
+        29,
+        40
+      ],
+      "horizontalTravelM": 1.66196,
+      "horizontalPathLengthM": 1.67151,
+      "horizontalDeltaXZ_M": [
+        -1.2259,
+        1.12217
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 44,
+        "timeS": 1.4666667,
+        "normalized": 1.0,
+        "distanceM": 1.66196,
+        "offsetXZ_M": [
+          -1.2259,
+          1.12217
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.1818182,
+          "offsetXZ_M": [
+            -0.16031,
+            0.20746
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3181818,
+          "offsetXZ_M": [
+            -0.40549,
+            0.44321
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4090909,
+          "offsetXZ_M": [
+            -0.58466,
+            0.59409
+          ]
+        },
+        {
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5,
+          "offsetXZ_M": [
+            -0.73554,
+            0.69782
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.5681818,
+          "offsetXZ_M": [
+            -0.82984,
+            0.77326
+          ]
+        },
+        {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6818182,
+          "offsetXZ_M": [
+            -0.96186,
+            0.86756
+          ]
+        },
+        {
+          "frame": 38,
+          "timeS": 1.2666667,
+          "normalized": 0.8636364,
+          "offsetXZ_M": [
+            -1.14103,
+            1.01844
+          ]
+        },
+        {
+          "frame": 44,
+          "timeS": 1.4666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -1.2259,
+            1.12217
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5,
+          "handBone": "RightHand",
+          "handBoneOriginXYZ_M": [
+            -1.19016,
+            1.06884,
+            0.2965
+          ],
+          "label": "remise latérale et arrière à hauteur de taille"
+        }
+      ],
+      "variant": "droite",
+      "ballState": "held_until_release",
+      "ballHandBone": "RightHand",
+      "ballReleaseFrame": 22,
+      "ballReleaseNormalized": 0.5,
+      "partnerRoleClip": "croise_reception",
+      "pairNote": "Rôles séparés, t=0 commun, remise à f22 et prise à f24. Voir pairedPlacements."
+    },
+    "croise_remise_gauche": {
+      "gestureId": 20,
+      "role": "porteur qui remet",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 44,
+      "sampleCount": 45,
+      "durationS": 1.4666667,
+      "reviewFrames": [
+        0,
+        10,
+        17,
+        22,
+        29,
+        40
+      ],
+      "horizontalTravelM": 1.66196,
+      "horizontalPathLengthM": 1.67151,
+      "horizontalDeltaXZ_M": [
+        1.2259,
+        1.12217
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 44,
+        "timeS": 1.4666667,
+        "normalized": 1.0,
+        "distanceM": 1.66196,
+        "offsetXZ_M": [
+          1.2259,
+          1.12217
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.1818182,
+          "offsetXZ_M": [
+            0.16031,
+            0.20746
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3181818,
+          "offsetXZ_M": [
+            0.40549,
+            0.44321
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4090909,
+          "offsetXZ_M": [
+            0.58466,
+            0.59409
+          ]
+        },
+        {
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5,
+          "offsetXZ_M": [
+            0.73554,
+            0.69782
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.5681818,
+          "offsetXZ_M": [
+            0.82984,
+            0.77326
+          ]
+        },
+        {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6818182,
+          "offsetXZ_M": [
+            0.96186,
+            0.86756
+          ]
+        },
+        {
+          "frame": 38,
+          "timeS": 1.2666667,
+          "normalized": 0.8636364,
+          "offsetXZ_M": [
+            1.14103,
+            1.01844
+          ]
+        },
+        {
+          "frame": 44,
+          "timeS": 1.4666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            1.2259,
+            1.12217
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5,
+          "handBone": "LeftHand",
+          "handBoneOriginXYZ_M": [
+            1.18862,
+            1.07047,
+            0.29641
+          ],
+          "label": "remise latérale et arrière à hauteur de taille"
+        }
+      ],
+      "variant": "gauche",
+      "ballState": "held_until_release",
+      "ballHandBone": "LeftHand",
+      "ballReleaseFrame": 22,
+      "ballReleaseNormalized": 0.5,
+      "partnerRoleClip": "croise_reception",
+      "pairNote": "Rôles séparés, t=0 commun, remise à f22 et prise à f24. Voir pairedPlacements."
+    },
+    "croise_reception_droite": {
+      "gestureId": 20,
+      "role": "partenaire qui reçoit et continue",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 44,
+      "sampleCount": 45,
+      "durationS": 1.4666667,
+      "reviewFrames": [
+        0,
+        10,
+        19,
+        24,
+        30,
+        40
+      ],
+      "horizontalTravelM": 1.8053,
+      "horizontalPathLengthM": 1.82736,
+      "horizontalDeltaXZ_M": [
+        1.17875,
+        1.36735
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 44,
+        "timeS": 1.4666667,
+        "normalized": 1.0,
+        "distanceM": 1.8053,
+        "offsetXZ_M": [
+          1.17875,
+          1.36735
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1590909,
+          "offsetXZ_M": [
+            0.11316,
+            0.0943
+          ]
+        },
+        {
+          "frame": 13,
+          "timeS": 0.4333333,
+          "normalized": 0.2954545,
+          "offsetXZ_M": [
+            0.30176,
+            0.25461
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4090909,
+          "offsetXZ_M": [
+            0.48093,
+            0.40549
+          ]
+        },
+        {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5454545,
+          "offsetXZ_M": [
+            0.66953,
+            0.58466
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.6363636,
+          "offsetXZ_M": [
+            0.82984,
+            0.77326
+          ]
+        },
+        {
+          "frame": 33,
+          "timeS": 1.1,
+          "normalized": 0.75,
+          "offsetXZ_M": [
+            0.98072,
+            0.99015
+          ]
+        },
+        {
+          "frame": 44,
+          "timeS": 1.4666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            1.17875,
+            1.36735
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "catch",
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5454545,
+          "handBone": "RightHand",
+          "handBoneOriginXYZ_M": [
+            0.34767,
+            1.0476,
+            1.0244
+          ],
+          "label": "réception de la remise"
+        }
+      ],
+      "variant": "droite",
+      "ballState": "held_after_catch",
+      "ballHandBone": "RightHand",
+      "ballCatchFrame": 24,
+      "ballCatchNormalized": 0.5454545,
+      "partnerRoleClip": "croise_remise",
+      "pairNote": "Rôles séparés, t=0 commun, remise à f22 et prise à f24. Voir pairedPlacements."
+    },
+    "croise_reception_gauche": {
+      "gestureId": 20,
+      "role": "partenaire qui reçoit et continue",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 44,
+      "sampleCount": 45,
+      "durationS": 1.4666667,
+      "reviewFrames": [
+        0,
+        10,
+        19,
+        24,
+        30,
+        40
+      ],
+      "horizontalTravelM": 1.8053,
+      "horizontalPathLengthM": 1.82736,
+      "horizontalDeltaXZ_M": [
+        -1.17875,
+        1.36735
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 44,
+        "timeS": 1.4666667,
+        "normalized": 1.0,
+        "distanceM": 1.8053,
+        "offsetXZ_M": [
+          -1.17875,
+          1.36735
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1590909,
+          "offsetXZ_M": [
+            -0.11316,
+            0.0943
+          ]
+        },
+        {
+          "frame": 13,
+          "timeS": 0.4333333,
+          "normalized": 0.2954545,
+          "offsetXZ_M": [
+            -0.30176,
+            0.25461
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4090909,
+          "offsetXZ_M": [
+            -0.48093,
+            0.40549
+          ]
+        },
+        {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5454545,
+          "offsetXZ_M": [
+            -0.66953,
+            0.58466
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.6363636,
+          "offsetXZ_M": [
+            -0.82984,
+            0.77326
+          ]
+        },
+        {
+          "frame": 33,
+          "timeS": 1.1,
+          "normalized": 0.75,
+          "offsetXZ_M": [
+            -0.98072,
+            0.99015
+          ]
+        },
+        {
+          "frame": 44,
+          "timeS": 1.4666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -1.17875,
+            1.36735
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "catch",
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5454545,
+          "handBone": "LeftHand",
+          "handBoneOriginXYZ_M": [
+            -0.34418,
+            1.04797,
+            1.02562
+          ],
+          "label": "réception de la remise"
+        }
+      ],
+      "variant": "gauche",
+      "ballState": "held_after_catch",
+      "ballHandBone": "LeftHand",
+      "ballCatchFrame": 24,
+      "ballCatchNormalized": 0.5454545,
+      "partnerRoleClip": "croise_remise",
+      "pairNote": "Rôles séparés, t=0 commun, remise à f22 et prise à f24. Voir pairedPlacements."
+    },
+    "bloc_pivot": {
+      "gestureId": 21,
+      "role": "pivot, écran sans ballon",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 50,
+      "sampleCount": 51,
+      "durationS": 1.6666667,
+      "reviewFrames": [
+        0,
+        12,
+        20,
+        31,
+        38,
+        50
+      ],
+      "horizontalTravelM": 0.52283,
+      "horizontalPathLengthM": 0.537,
+      "horizontalDeltaXZ_M": [
+        0.40549,
+        0.33005
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 50,
+        "timeS": 1.6666667,
+        "normalized": 1.0,
+        "distanceM": 0.52283,
+        "offsetXZ_M": [
+          0.40549,
+          0.33005
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 6,
+          "timeS": 0.2,
+          "normalized": 0.12,
+          "offsetXZ_M": [
+            0.05658,
+            0.05658
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.24,
+          "offsetXZ_M": [
+            0.21689,
+            0.15088
+          ]
+        },
+        {
+          "frame": 19,
+          "timeS": 0.6333333,
+          "normalized": 0.38,
+          "offsetXZ_M": [
+            0.31119,
+            0.21689
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.5,
+          "offsetXZ_M": [
+            0.31119,
+            0.22632
+          ]
+        },
+        {
+          "frame": 36,
+          "timeS": 1.2,
+          "normalized": 0.72,
+          "offsetXZ_M": [
+            0.32062,
+            0.22632
+          ]
+        },
+        {
+          "frame": 42,
+          "timeS": 1.4,
+          "normalized": 0.84,
+          "offsetXZ_M": [
+            0.35834,
+            0.25461
+          ]
+        },
+        {
+          "frame": 50,
+          "timeS": 1.6666667,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.40549,
+            0.33005
+          ]
+        }
+      ],
+      "ballEvents": []
+    },
+    "perte_balle_droite": {
+      "gestureId": 22,
+      "role": "porteur qui échappe le ballon",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 39,
+      "sampleCount": 40,
+      "durationS": 1.3,
+      "reviewFrames": [
+        0,
+        8,
+        13,
+        16,
+        22,
+        32,
+        39
+      ],
+      "horizontalTravelM": 0.63293,
+      "horizontalPathLengthM": 0.698,
+      "horizontalDeltaXZ_M": [
+        -0.30176,
+        0.55637
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 39,
+        "timeS": 1.3,
+        "normalized": 1.0,
+        "distanceM": 0.63293,
+        "offsetXZ_M": [
+          -0.30176,
+          0.55637
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.2051282,
+          "offsetXZ_M": [
+            0.02357,
+            0.11316
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.3076923,
+          "offsetXZ_M": [
+            -0.033,
+            0.20746
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.4102564,
+          "offsetXZ_M": [
+            -0.13202,
+            0.23575
+          ]
+        },
+        {
+          "frame": 21,
+          "timeS": 0.7,
+          "normalized": 0.5384615,
+          "offsetXZ_M": [
+            -0.21689,
+            0.38663
+          ]
+        },
+        {
+          "frame": 26,
+          "timeS": 0.8666667,
+          "normalized": 0.6666667,
+          "offsetXZ_M": [
+            -0.27347,
+            0.4715
+          ]
+        },
+        {
+          "frame": 32,
+          "timeS": 1.0666667,
+          "normalized": 0.8205128,
+          "offsetXZ_M": [
+            -0.29233,
+            0.53751
+          ]
+        },
+        {
+          "frame": 39,
+          "timeS": 1.3,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.30176,
+            0.55637
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 15,
+          "timeS": 0.5,
+          "normalized": 0.3846154,
+          "handBone": "RightHand",
+          "handBoneOriginXYZ_M": [
+            -0.70358,
+            0.97016,
+            0.30842
+          ],
+          "label": "ballon échappé, sans passe ni réception"
+        }
+      ],
+      "variant": "droite",
+      "ballState": "held_until_release",
+      "ballHandBone": "RightHand",
+      "ballReleaseFrame": 15,
+      "ballReleaseNormalized": 0.3846154
+    },
+    "perte_balle_gauche": {
+      "gestureId": 22,
+      "role": "porteur qui échappe le ballon",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 39,
+      "sampleCount": 40,
+      "durationS": 1.3,
+      "reviewFrames": [
+        0,
+        8,
+        13,
+        16,
+        22,
+        32,
+        39
+      ],
+      "horizontalTravelM": 0.63293,
+      "horizontalPathLengthM": 0.698,
+      "horizontalDeltaXZ_M": [
+        0.30176,
+        0.55637
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 39,
+        "timeS": 1.3,
+        "normalized": 1.0,
+        "distanceM": 0.63293,
+        "offsetXZ_M": [
+          0.30176,
+          0.55637
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.2051282,
+          "offsetXZ_M": [
+            -0.02357,
+            0.11316
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.3076923,
+          "offsetXZ_M": [
+            0.033,
+            0.20746
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.4102564,
+          "offsetXZ_M": [
+            0.13202,
+            0.23575
+          ]
+        },
+        {
+          "frame": 21,
+          "timeS": 0.7,
+          "normalized": 0.5384615,
+          "offsetXZ_M": [
+            0.21689,
+            0.38663
+          ]
+        },
+        {
+          "frame": 26,
+          "timeS": 0.8666667,
+          "normalized": 0.6666667,
+          "offsetXZ_M": [
+            0.27347,
+            0.4715
+          ]
+        },
+        {
+          "frame": 32,
+          "timeS": 1.0666667,
+          "normalized": 0.8205128,
+          "offsetXZ_M": [
+            0.29233,
+            0.53751
+          ]
+        },
+        {
+          "frame": 39,
+          "timeS": 1.3,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.30176,
+            0.55637
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "release",
+          "frame": 15,
+          "timeS": 0.5,
+          "normalized": 0.3846154,
+          "handBone": "LeftHand",
+          "handBoneOriginXYZ_M": [
+            0.70288,
+            0.97215,
+            0.3052
+          ],
+          "label": "ballon échappé, sans passe ni réception"
+        }
+      ],
+      "variant": "gauche",
+      "ballState": "held_until_release",
+      "ballHandBone": "LeftHand",
+      "ballReleaseFrame": 15,
+      "ballReleaseNormalized": 0.3846154
+    },
+    "montee_porteur_retour": {
+      "gestureId": 25,
+      "role": "défenseur qui avance puis recule",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 58,
+      "sampleCount": 59,
+      "durationS": 1.9333333,
+      "reviewFrames": [
+        0,
+        12,
+        22,
+        29,
+        40,
+        51,
+        58
+      ],
+      "horizontalTravelM": 0.0,
+      "horizontalPathLengthM": 1.85067,
+      "horizontalDeltaXZ_M": [
+        0.0,
+        0.0
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 29,
+        "timeS": 0.9666667,
+        "normalized": 0.5,
+        "distanceM": 0.91471,
+        "offsetXZ_M": [
+          0.0,
+          0.91471
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 6,
+          "timeS": 0.2,
+          "normalized": 0.1034483,
+          "offsetXZ_M": [
+            0.02357,
+            0.08487
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.2068966,
+          "offsetXZ_M": [
+            0.06601,
+            0.2829
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.3103448,
+          "offsetXZ_M": [
+            0.02357,
+            0.53751
+          ]
+        },
+        {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.4137931,
+          "offsetXZ_M": [
+            0.00471,
+            0.82984
+          ]
+        },
+        {
+          "frame": 29,
+          "timeS": 0.9666667,
+          "normalized": 0.5,
+          "offsetXZ_M": [
+            0.0,
+            0.91471
+          ]
+        },
+        {
+          "frame": 33,
+          "timeS": 1.1,
+          "normalized": 0.5689655,
+          "offsetXZ_M": [
+            0.02357,
+            0.81098
+          ]
+        },
+        {
+          "frame": 39,
+          "timeS": 1.3,
+          "normalized": 0.6724138,
+          "offsetXZ_M": [
+            0.05187,
+            0.59409
+          ]
+        },
+        {
+          "frame": 45,
+          "timeS": 1.5,
+          "normalized": 0.7758621,
+          "offsetXZ_M": [
+            0.01414,
+            0.33005
+          ]
+        },
+        {
+          "frame": 51,
+          "timeS": 1.7,
+          "normalized": 0.8793103,
+          "offsetXZ_M": [
+            0.0,
+            0.11316
+          ]
+        },
+        {
+          "frame": 58,
+          "timeS": 1.9333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "ballEvents": []
+    },
+    "contact_neutralisation": {
+      "gestureId": 27,
+      "role": "défenseur en contact frontal",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 46,
+      "sampleCount": 47,
+      "durationS": 1.5333333,
+      "reviewFrames": [
+        0,
+        10,
+        15,
+        22,
+        31,
+        40,
+        46
+      ],
+      "horizontalTravelM": 0.12259,
+      "horizontalPathLengthM": 0.57423,
+      "horizontalDeltaXZ_M": [
+        0.0,
+        0.12259
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 16,
+        "timeS": 0.5333333,
+        "normalized": 0.3478261,
+        "distanceM": 0.3403,
+        "offsetXZ_M": [
+          0.02357,
+          0.33948
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.173913,
+          "offsetXZ_M": [
+            0.01886,
+            0.11316
+          ]
+        },
+        {
+          "frame": 13,
+          "timeS": 0.4333333,
+          "normalized": 0.2826087,
+          "offsetXZ_M": [
+            0.02829,
+            0.30176
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.3478261,
+          "offsetXZ_M": [
+            0.02357,
+            0.33948
+          ]
+        },
+        {
+          "frame": 21,
+          "timeS": 0.7,
+          "normalized": 0.4565217,
+          "offsetXZ_M": [
+            0.04715,
+            0.29233
+          ]
+        },
+        {
+          "frame": 28,
+          "timeS": 0.9333333,
+          "normalized": 0.6086957,
+          "offsetXZ_M": [
+            0.04244,
+            0.2829
+          ]
+        },
+        {
+          "frame": 35,
+          "timeS": 1.1666667,
+          "normalized": 0.7608696,
+          "offsetXZ_M": [
+            0.00943,
+            0.21689
+          ]
+        },
+        {
+          "frame": 46,
+          "timeS": 1.5333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.0,
+            0.12259
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "interaction": {
+        "start": {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3043478
+        },
+        "end": {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6521739
+        },
+        "label": "contact frontal amorti"
+      },
+      "partnerRoleClip": "contact_porteur",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    },
+    "contact_porteur_droite": {
+      "gestureId": 27,
+      "role": "porteur arrêté au contact",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 46,
+      "sampleCount": 47,
+      "durationS": 1.5333333,
+      "reviewFrames": [
+        0,
+        10,
+        15,
+        22,
+        31,
+        40,
+        46
+      ],
+      "horizontalTravelM": 0.25391,
+      "horizontalPathLengthM": 0.78295,
+      "horizontalDeltaXZ_M": [
+        -0.21689,
+        0.13202
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 16,
+        "timeS": 0.5333333,
+        "normalized": 0.3478261,
+        "distanceM": 0.39609,
+        "offsetXZ_M": [
+          -0.00471,
+          0.39606
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1521739,
+          "offsetXZ_M": [
+            0.00943,
+            0.13202
+          ]
+        },
+        {
+          "frame": 13,
+          "timeS": 0.4333333,
+          "normalized": 0.2826087,
+          "offsetXZ_M": [
+            0.02357,
+            0.34891
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.3478261,
+          "offsetXZ_M": [
+            -0.00471,
+            0.39606
+          ]
+        },
+        {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.4347826,
+          "offsetXZ_M": [
+            -0.10373,
+            0.33005
+          ]
+        },
+        {
+          "frame": 27,
+          "timeS": 0.9,
+          "normalized": 0.5869565,
+          "offsetXZ_M": [
+            -0.16031,
+            0.32062
+          ]
+        },
+        {
+          "frame": 34,
+          "timeS": 1.1333333,
+          "normalized": 0.7391304,
+          "offsetXZ_M": [
+            -0.1886,
+            0.21689
+          ]
+        },
+        {
+          "frame": 46,
+          "timeS": 1.5333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.21689,
+            0.13202
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "droite",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "RightHand",
+      "interaction": {
+        "start": {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3043478
+        },
+        "end": {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6521739
+        },
+        "label": "contact frontal amorti"
+      },
+      "partnerRoleClip": "contact_neutralisation",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    },
+    "contact_porteur_gauche": {
+      "gestureId": 27,
+      "role": "porteur arrêté au contact",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 46,
+      "sampleCount": 47,
+      "durationS": 1.5333333,
+      "reviewFrames": [
+        0,
+        10,
+        15,
+        22,
+        31,
+        40,
+        46
+      ],
+      "horizontalTravelM": 0.25391,
+      "horizontalPathLengthM": 0.78295,
+      "horizontalDeltaXZ_M": [
+        0.21689,
+        0.13202
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 16,
+        "timeS": 0.5333333,
+        "normalized": 0.3478261,
+        "distanceM": 0.39609,
+        "offsetXZ_M": [
+          0.00471,
+          0.39606
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1521739,
+          "offsetXZ_M": [
+            -0.00943,
+            0.13202
+          ]
+        },
+        {
+          "frame": 13,
+          "timeS": 0.4333333,
+          "normalized": 0.2826087,
+          "offsetXZ_M": [
+            -0.02357,
+            0.34891
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.3478261,
+          "offsetXZ_M": [
+            0.00471,
+            0.39606
+          ]
+        },
+        {
+          "frame": 20,
+          "timeS": 0.6666667,
+          "normalized": 0.4347826,
+          "offsetXZ_M": [
+            0.10373,
+            0.33005
+          ]
+        },
+        {
+          "frame": 27,
+          "timeS": 0.9,
+          "normalized": 0.5869565,
+          "offsetXZ_M": [
+            0.16031,
+            0.32062
+          ]
+        },
+        {
+          "frame": 34,
+          "timeS": 1.1333333,
+          "normalized": 0.7391304,
+          "offsetXZ_M": [
+            0.1886,
+            0.21689
+          ]
+        },
+        {
+          "frame": 46,
+          "timeS": 1.5333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.21689,
+            0.13202
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "gauche",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "LeftHand",
+      "interaction": {
+        "start": {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3043478
+        },
+        "end": {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6521739
+        },
+        "label": "contact frontal amorti"
+      },
+      "partnerRoleClip": "contact_neutralisation",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    },
+    "interception_droite": {
+      "gestureId": 28,
+      "role": "défenseur qui intercepte",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 42,
+      "sampleCount": 43,
+      "durationS": 1.4,
+      "reviewFrames": [
+        0,
+        8,
+        14,
+        18,
+        24,
+        31,
+        42
+      ],
+      "horizontalTravelM": 1.43199,
+      "horizontalPathLengthM": 1.47581,
+      "horizontalDeltaXZ_M": [
+        -0.92414,
+        1.09388
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 42,
+        "timeS": 1.4,
+        "normalized": 1.0,
+        "distanceM": 1.43199,
+        "offsetXZ_M": [
+          -0.92414,
+          1.09388
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1666667,
+          "offsetXZ_M": [
+            -0.03772,
+            0.07544
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.2857143,
+          "offsetXZ_M": [
+            -0.13673,
+            0.1886
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.3809524,
+          "offsetXZ_M": [
+            -0.2829,
+            0.29233
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4285714,
+          "offsetXZ_M": [
+            -0.3772,
+            0.34891
+          ]
+        },
+        {
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5238095,
+          "offsetXZ_M": [
+            -0.55637,
+            0.45264
+          ]
+        },
+        {
+          "frame": 27,
+          "timeS": 0.9,
+          "normalized": 0.6428571,
+          "offsetXZ_M": [
+            -0.66953,
+            0.58466
+          ]
+        },
+        {
+          "frame": 35,
+          "timeS": 1.1666667,
+          "normalized": 0.8333333,
+          "offsetXZ_M": [
+            -0.81098,
+            0.86756
+          ]
+        },
+        {
+          "frame": 42,
+          "timeS": 1.4,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.92414,
+            1.09388
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "catch",
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4285714,
+          "handBone": "RightHand",
+          "handBoneOriginXYZ_M": [
+            -1.02095,
+            1.38344,
+            0.21351
+          ],
+          "label": "interception en extension latérale puis protection"
+        }
+      ],
+      "variant": "droite",
+      "ballState": "held_after_catch",
+      "ballHandBone": "RightHand",
+      "ballCatchFrame": 18,
+      "ballCatchNormalized": 0.4285714
+    },
+    "interception_gauche": {
+      "gestureId": 28,
+      "role": "défenseur qui intercepte",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 42,
+      "sampleCount": 43,
+      "durationS": 1.4,
+      "reviewFrames": [
+        0,
+        8,
+        14,
+        18,
+        24,
+        31,
+        42
+      ],
+      "horizontalTravelM": 1.43199,
+      "horizontalPathLengthM": 1.47581,
+      "horizontalDeltaXZ_M": [
+        0.92414,
+        1.09388
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 42,
+        "timeS": 1.4,
+        "normalized": 1.0,
+        "distanceM": 1.43199,
+        "offsetXZ_M": [
+          0.92414,
+          1.09388
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 7,
+          "timeS": 0.2333333,
+          "normalized": 0.1666667,
+          "offsetXZ_M": [
+            0.03772,
+            0.07544
+          ]
+        },
+        {
+          "frame": 12,
+          "timeS": 0.4,
+          "normalized": 0.2857143,
+          "offsetXZ_M": [
+            0.13673,
+            0.1886
+          ]
+        },
+        {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.3809524,
+          "offsetXZ_M": [
+            0.2829,
+            0.29233
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4285714,
+          "offsetXZ_M": [
+            0.3772,
+            0.34891
+          ]
+        },
+        {
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5238095,
+          "offsetXZ_M": [
+            0.55637,
+            0.45264
+          ]
+        },
+        {
+          "frame": 27,
+          "timeS": 0.9,
+          "normalized": 0.6428571,
+          "offsetXZ_M": [
+            0.66953,
+            0.58466
+          ]
+        },
+        {
+          "frame": 35,
+          "timeS": 1.1666667,
+          "normalized": 0.8333333,
+          "offsetXZ_M": [
+            0.81098,
+            0.86756
+          ]
+        },
+        {
+          "frame": 42,
+          "timeS": 1.4,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.92414,
+            1.09388
+          ]
+        }
+      ],
+      "ballEvents": [
+        {
+          "type": "catch",
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4285714,
+          "handBone": "LeftHand",
+          "handBoneOriginXYZ_M": [
+            1.01927,
+            1.38077,
+            0.21106
+          ],
+          "label": "interception en extension latérale puis protection"
+        }
+      ],
+      "variant": "gauche",
+      "ballState": "held_after_catch",
+      "ballHandBone": "LeftHand",
+      "ballCatchFrame": 18,
+      "ballCatchNormalized": 0.4285714
+    },
+    "faute_accrochage": {
+      "gestureId": 29,
+      "role": "défenseur en faute",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 43,
+      "sampleCount": 44,
+      "durationS": 1.4333333,
+      "reviewFrames": [
+        0,
+        10,
+        15,
+        21,
+        26,
+        35,
+        43
+      ],
+      "horizontalTravelM": 0.23575,
+      "horizontalPathLengthM": 0.76216,
+      "horizontalDeltaXZ_M": [
+        0.14145,
+        0.1886
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 22,
+        "timeS": 0.7333333,
+        "normalized": 0.5116279,
+        "distanceM": 0.49415,
+        "offsetXZ_M": [
+          0.33005,
+          0.36777
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.1860465,
+          "offsetXZ_M": [
+            0.06601,
+            0.0943
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3255814,
+          "offsetXZ_M": [
+            0.22632,
+            0.27347
+          ]
+        },
+        {
+          "frame": 18,
+          "timeS": 0.6,
+          "normalized": 0.4186047,
+          "offsetXZ_M": [
+            0.32062,
+            0.35834
+          ]
+        },
+        {
+          "frame": 22,
+          "timeS": 0.7333333,
+          "normalized": 0.5116279,
+          "offsetXZ_M": [
+            0.33005,
+            0.36777
+          ]
+        },
+        {
+          "frame": 26,
+          "timeS": 0.8666667,
+          "normalized": 0.6046512,
+          "offsetXZ_M": [
+            0.27347,
+            0.33948
+          ]
+        },
+        {
+          "frame": 34,
+          "timeS": 1.1333333,
+          "normalized": 0.7906977,
+          "offsetXZ_M": [
+            0.1886,
+            0.26404
+          ]
+        },
+        {
+          "frame": 43,
+          "timeS": 1.4333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.14145,
+            0.1886
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "interaction": {
+        "start": {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.372093
+        },
+        "end": {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5581395
+        },
+        "label": "accrochage simulé sur le côté, puis retrait des mains"
+      },
+      "partnerRoleClip": "faute_porteur_reaction",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    },
+    "faute_porteur_reaction_droite": {
+      "gestureId": 29,
+      "role": "porteur accroché, réaction",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 43,
+      "sampleCount": 44,
+      "durationS": 1.4333333,
+      "reviewFrames": [
+        0,
+        9,
+        15,
+        21,
+        26,
+        33,
+        43
+      ],
+      "horizontalTravelM": 1.2448,
+      "horizontalPathLengthM": 1.2565,
+      "horizontalDeltaXZ_M": [
+        -0.59409,
+        1.09388
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 43,
+        "timeS": 1.4333333,
+        "normalized": 1.0,
+        "distanceM": 1.2448,
+        "offsetXZ_M": [
+          -0.59409,
+          1.09388
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.1860465,
+          "offsetXZ_M": [
+            -0.08958,
+            0.21689
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3255814,
+          "offsetXZ_M": [
+            -0.20746,
+            0.45264
+          ]
+        },
+        {
+          "frame": 17,
+          "timeS": 0.5666667,
+          "normalized": 0.3953488,
+          "offsetXZ_M": [
+            -0.24518,
+            0.54694
+          ]
+        },
+        {
+          "frame": 21,
+          "timeS": 0.7,
+          "normalized": 0.4883721,
+          "offsetXZ_M": [
+            -0.26404,
+            0.61295
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.5813953,
+          "offsetXZ_M": [
+            -0.32062,
+            0.69782
+          ]
+        },
+        {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6976744,
+          "offsetXZ_M": [
+            -0.42435,
+            0.85813
+          ]
+        },
+        {
+          "frame": 35,
+          "timeS": 1.1666667,
+          "normalized": 0.8139535,
+          "offsetXZ_M": [
+            -0.52808,
+            0.96186
+          ]
+        },
+        {
+          "frame": 43,
+          "timeS": 1.4333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            -0.59409,
+            1.09388
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "droite",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "RightHand",
+      "interaction": {
+        "start": {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.372093
+        },
+        "end": {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5581395
+        },
+        "label": "réaction à l’accrochage, sans chute ni perte du ballon"
+      },
+      "partnerRoleClip": "faute_accrochage",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    },
+    "faute_porteur_reaction_gauche": {
+      "gestureId": 29,
+      "role": "porteur accroché, réaction",
+      "fps": 30,
+      "loop": false,
+      "durationFrames": 43,
+      "sampleCount": 44,
+      "durationS": 1.4333333,
+      "reviewFrames": [
+        0,
+        9,
+        15,
+        21,
+        26,
+        33,
+        43
+      ],
+      "horizontalTravelM": 1.2448,
+      "horizontalPathLengthM": 1.2565,
+      "horizontalDeltaXZ_M": [
+        0.59409,
+        1.09388
+      ],
+      "maxHorizontalExcursion": {
+        "frame": 43,
+        "timeS": 1.4333333,
+        "normalized": 1.0,
+        "distanceM": 1.2448,
+        "offsetXZ_M": [
+          0.59409,
+          1.09388
+        ]
+      },
+      "horizontalWaypoints": [
+        {
+          "frame": 0,
+          "timeS": 0.0,
+          "normalized": 0.0,
+          "offsetXZ_M": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "frame": 8,
+          "timeS": 0.2666667,
+          "normalized": 0.1860465,
+          "offsetXZ_M": [
+            0.08958,
+            0.21689
+          ]
+        },
+        {
+          "frame": 14,
+          "timeS": 0.4666667,
+          "normalized": 0.3255814,
+          "offsetXZ_M": [
+            0.20746,
+            0.45264
+          ]
+        },
+        {
+          "frame": 17,
+          "timeS": 0.5666667,
+          "normalized": 0.3953488,
+          "offsetXZ_M": [
+            0.24518,
+            0.54694
+          ]
+        },
+        {
+          "frame": 21,
+          "timeS": 0.7,
+          "normalized": 0.4883721,
+          "offsetXZ_M": [
+            0.26404,
+            0.61295
+          ]
+        },
+        {
+          "frame": 25,
+          "timeS": 0.8333333,
+          "normalized": 0.5813953,
+          "offsetXZ_M": [
+            0.32062,
+            0.69782
+          ]
+        },
+        {
+          "frame": 30,
+          "timeS": 1.0,
+          "normalized": 0.6976744,
+          "offsetXZ_M": [
+            0.42435,
+            0.85813
+          ]
+        },
+        {
+          "frame": 35,
+          "timeS": 1.1666667,
+          "normalized": 0.8139535,
+          "offsetXZ_M": [
+            0.52808,
+            0.96186
+          ]
+        },
+        {
+          "frame": 43,
+          "timeS": 1.4333333,
+          "normalized": 1.0,
+          "offsetXZ_M": [
+            0.59409,
+            1.09388
+          ]
+        }
+      ],
+      "ballEvents": [],
+      "variant": "gauche",
+      "ballState": "held_entire_clip",
+      "ballHandBone": "LeftHand",
+      "interaction": {
+        "start": {
+          "frame": 16,
+          "timeS": 0.5333333,
+          "normalized": 0.372093
+        },
+        "end": {
+          "frame": 24,
+          "timeS": 0.8,
+          "normalized": 0.5581395
+        },
+        "label": "réaction à l’accrochage, sans chute ni perte du ballon"
+      },
+      "partnerRoleClip": "faute_accrochage",
+      "pairNote": "Rôles séparés, temps commun t=0 ; pour les contacts, placement relatif à ajuster dans le moteur."
+    }
+  },
+  "pairedPlacements": {
+    "droite": {
+      "carrierClip": "croise_remise_droite",
+      "partnerClip": "croise_reception_droite",
+      "partnerOriginOffsetXYZ_M": [
+        -1.63213,
+        0.0,
+        -0.84578
+      ],
+      "recommendedPartnerOffsetXZ_M": [
+        -1.63213,
+        -0.84578
+      ],
+      "handToHandDeltaXYZ_M": [
+        -0.0943,
+        -0.02124,
+        -0.11788
+      ],
+      "carrierYawAdditionalDeg": 0,
+      "partnerYawAdditionalDeg": 0,
+      "releaseFrame": 22,
+      "catchFrame": 24,
+      "palmPlacementNote": "Placement au sol (aucun décalage vertical) estimé aux origines des os de main ; décalage exact de paume et trajectoire ballon à régler côté moteur."
+    },
+    "gauche": {
+      "carrierClip": "croise_remise_gauche",
+      "partnerClip": "croise_reception_gauche",
+      "partnerOriginOffsetXYZ_M": [
+        1.6271,
+        0.0,
+        -0.84708
+      ],
+      "recommendedPartnerOffsetXZ_M": [
+        1.6271,
+        -0.84708
+      ],
+      "handToHandDeltaXYZ_M": [
+        0.0943,
+        -0.0225,
+        -0.11788
+      ],
+      "carrierYawAdditionalDeg": 0,
+      "partnerYawAdditionalDeg": 0,
+      "releaseFrame": 22,
+      "catchFrame": 24,
+      "palmPlacementNote": "Placement au sol (aucun décalage vertical) estimé aux origines des os de main ; décalage exact de paume et trajectoire ballon à régler côté moteur."
+    }
+  }
+}

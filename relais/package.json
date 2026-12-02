@@ -1,0 +1,7 @@
+{
+  "name": "mhc-relais",
+  "private": true,
+  "description": "Relais des matchs à deux joueurs de Médoc Hand Cards (Cloudflare Workers + Durable Objects). Hors du site : jamais servi par GitHub Pages.",
+  "scripts": { "dev": "wrangler dev --local --port 8799", "deploy": "wrangler deploy", "test": "node test_relais.js" },
+  "devDependencies": { "wrangler": "^4" }
+}

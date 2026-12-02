@@ -278,7 +278,7 @@ function majListe() {
         ? (c.postes[0] === filtrePoste ? ' · principal' : ` · principal ${c.postes[0]}`) : '';
       const pp = perte99(c);
       const etat = (pp ? `<span class="tag perte" title="points au-delà du plafond (${plafondCarte(c)}), répartis automatiquement sur les autres stats à la note maximale">↻${pp} à ${c.legende ? NOTE_LEGENDE : 99}</span>` : '')
-        + (c.talent && !c.legende ? '<span class="tag talent">talent</span>' : '')
+        + (c.talent && !c.legende ? '<span class="tag talent">talent</span>' : '') + (c.gaucher ? '<span class="tag">gaucher</span>' : '')
         + (c.legende ? '<span class="tag leg">légende</span>' : '') + (c.cree ? '<span class="tag cree">créée</span>' : '')
         + (c.id in BROUILLON ? '<span class="tag br">brouillon</span>' : PERSO[c.id] ? '<span class="tag">réglée</span>' : '');
       return `${titre}<button class="row" data-ed="${c.id}">${carteHTML(c)}<div><b>${esc(c.nom)}</b>
@@ -297,7 +297,7 @@ function ouvrir(id) {
     numero: Number.isInteger(p.numero) ? p.numero : null, fiche: JSON.parse(JSON.stringify(p.fiche || {})),
     photos: {...(p.photos || {})}, photo: p.photo || null, palier: c.legende ? 'ultime' : 'bronze', img: null, cadre: null,
     equipe: c.equipe, equipes: c.equipes?.length ? [...c.equipes] : [c.equipe], legende: c.legende, cree: !!site.cree, nom: site.nom, genre: site.genre || 'F', vals: null,
-    talent: !!p.talent, talentReg: 'talent' in p};
+    talent: !!p.talent, talentReg: 'talent' in p, gaucher: p.main === 'G'};
   const o = $('#overlay'); o.hidden = false; document.body.style.overflow = 'hidden';
   o.innerHTML = `<div class="sheet editeur">
     <div class="ed-haut"><div id="apercu"></div><div class="ed-note"><small>Palier</small><b id="note"></b><small id="note-site"></small></div></div>
@@ -308,6 +308,8 @@ function ouvrir(id) {
     <h4>Équipe</h4><div class="filters postes" id="equipes"></div>
     <label class="ed-leg"><input type="checkbox" id="ed-legende"${ed.legende ? ' checked' : ''}><span><b>Légende du club</b>
       <small>Une seule édition (Ultime, cadre à part), tirée 1 fois sur 500 dans le booster gratuit, jamais montrée ailleurs dans le jeu.</small></span></label>
+    <label class="ed-leg main"><input type="checkbox" id="ed-gaucher"${ed.gaucher ? ' checked' : ''}><span><b>Gaucher</b>
+      <small>Sur le terrain (matchs en 3D), il tire, passe et dribble de la main gauche. Sans la case : droitier.</small></span></label>
     <div id="ed-talent"></div>
     <h4>Description <small id="desc-n"></small></h4>
     <textarea class="champ" id="ed-desc" rows="2" maxlength="160" placeholder="Ex. Capitaine de la SF1, la reine des contre-attaques.">${esc(ed.fiche.intro || '')}</textarea>
@@ -347,6 +349,7 @@ function entree() {
   if (ed.equipes.length > 1) r.equipes = ed.equipes.slice(0, 2);   // une 2e équipe (la première = principale)
   // jeune talent : true ou false une fois réglé (la mise à jour de schema.sql ne s'applique que si aucune carte n'a été réglée)
   if (ed.talent || ed.talentReg) r.talent = !!ed.talent && !ed.legende && estJeune(ed.equipes[0] || ed.equipe);
+  if (ed.gaucher) r.main = 'G';   // droitier : rien d'écrit
   if (ed.postes.length) r.postes = [...ed.postes];
   if (ed.numero != null) r.numero = ed.numero;
   if (ed.stats) { r.stats = {}; statsDu(posteEd()).forEach(([k]) => r.stats[k] = ed.stats[k]); }
@@ -818,6 +821,7 @@ document.addEventListener('change', e => {
   if (!ed) return;
   if (e.target.id === 'fichier') return choisirFichier(e.target.files[0]);
   if (e.target.id === 'ed-genre') { ed.genre = e.target.value; return majApercu(); }
+  if (e.target.id === 'ed-gaucher') { ed.gaucher = e.target.checked; return; }
   if (e.target.id === 'ed-talent-c') { ed.talent = e.target.checked; return majEditeur(); }
   if (e.target.id === 'ed-legende') {   // une légende n'existe qu'en Ultime, réglée à sa note (100)
     const nAvant = noteEd(PAL_REG), pAvant = ed.palier;

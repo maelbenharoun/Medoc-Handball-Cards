@@ -231,7 +231,7 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
   await D.evaluate(() => pvpInviter('Eva')); await D.waitForSelector('#pvp-file:not([hidden])');
   verif('Dani attend Eva (bandeau)', /En attente de Eva/.test(await D.$eval('#pvp-file', x => x.textContent)));
   await E.evaluate(() => Compte.rafraichir().then(() => majEntete())); await E.waitForSelector('#pvp-invit:not([hidden])', {timeout: 8000});
-  verif('Eva voit « Dani te défie en direct ! »', /Dani te défie en direct/.test(await E.$eval('#pvp-invit', x => x.textContent)));
+  verif('Eva voit « Dani te défie en mode entraîneur ! »', /Dani te défie en mode entraîneur/.test(await E.$eval('#pvp-invit', x => x.textContent)));
   if (SP) await E.screenshot({path: SP + '/pvp-invit.png'});
   await E.click('[data-pvp-inv$=":1"]');
   await Promise.all([E.waitForSelector('#pvp-pres', {timeout: 10000}), D.waitForSelector('#pvp-pres', {timeout: 10000})]);
