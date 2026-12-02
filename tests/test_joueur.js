@@ -27,7 +27,7 @@ let relaisPid = 0;
   // ── 1. serveur
   let r = await base('match_commencer', U.Alice, ['championnat', null, 'duels:06', 'normal', false, true]);
   const J = r.joueur;
-  verif('commencer en mode joueur : la salle, mes 7 alignés et l’équipe de l’ordinateur', !!J?.salle && J.solo === true && J.moi?.e?.joueurs?.length === 6 && J.lui?.e?.joueurs?.length === 6 && J.duree === 90 && !!J.adversaire, r.erreur || J);
+  verif('commencer en mode joueur : la salle, mes 7 alignés et l’équipe de l’ordinateur', !!J?.salle && J.solo === true && J.moi?.e?.joueurs?.length === 6 && J.lui?.e?.joueurs?.length === 6 && J.duree === 240 && !!J.adversaire, r.erreur || J);
   verif('le match est « en cours », marqué au joystick', r.etat?.matchDirect?.joueur === J.salle, r.etat?.matchDirect);
   verif('le relais sans la clé : refusé (aucune clé réglée)', /Relais refusé/.test((await base('relais_config', null, [CLE, J.salle])).erreur || ''));
   await q('insert into relais_cle (cle) values ($1)', [CLE]);

@@ -13,7 +13,7 @@ let relaisPid = 0;
   const ad = await sb.creerUtilisateur('mael@test.fr', 'x-admin-123');
   await q("insert into profils (user_id, pseudo, pieces, role) values ($1, 'Mael', 0, 'admin')", [ad.id]);
   await rpc(db, ad.id, 'admin_publier_cartes', [JSON.stringify(lignesCatalogue()), true]);
-  await q(`update parametres set valeurs = valeurs || '{"pvp_classe_joueur": true}'`);   // le réglage du jeu (les autres tests gardent le Classé par tranches)
+  await q(`update parametres set valeurs = valeurs || '{"pvp_classe_joueur": true, "joueur_duree": 90}'`);   // le réglage du jeu (les autres tests gardent le Classé par tranches)
   await q('insert into relais_cle (cle) values ($1)', [CLE]);
   const U = {};
   for (const n of ['Alice', 'Bob', 'Chloe', 'Dani']) {

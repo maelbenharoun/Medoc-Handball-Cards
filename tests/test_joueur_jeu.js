@@ -13,6 +13,7 @@ let relaisPid = 0;
   await q("insert into profils (user_id, pseudo, pieces, role) values ($1, 'Mael', 0, 'admin')", [ad.id]);
   await rpc(db, ad.id, 'admin_publier_cartes', [JSON.stringify(lignesCatalogue()), true]);
   await q('insert into relais_cle (cle) values ($1)', [CLE]);
+  await q(`update parametres set valeurs = valeurs || '{"joueur_duree": 90}'`);   // match court pour le test (le jeu : 2 × 4 min)
   const uid = (await sb.creerUtilisateur('alice@test.fr', 'motdepasse-alice')).id;
   await rpcJoueur(db, uid, 'creer_profil', ['Alice', true]); await rpcJoueur(db, uid, 'ouvrir_depart');
   // le serveur du jeu vu par le relais
