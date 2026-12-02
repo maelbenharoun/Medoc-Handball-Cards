@@ -3551,6 +3551,14 @@ function vueCompte() {
     </form>
     <button class="lien" data-act="deconnexion">Utiliser un autre compte</button>`;
 }
+// Graphismes des matchs et mini-jeux en 3D (graphismes.js) : Auto suit le niveau conseillé pour le téléphone ; un choix du joueur n'est
+// jamais changé à sa place. Les modèles du niveau sont rechargés à la prochaine scène (graphismesChanges de jeux3d.js).
+function blocGraphismes() {
+  if (typeof Graphismes === 'undefined') return '';
+  const c = Graphismes.choix(), cons = Graphismes.conseil().niveau, N = Graphismes.NOMS;
+  return `<div class="gfx"><p><span aria-hidden="true">🎮</span>Graphismes<small>Conseillé pour ton appareil : <b>${N[cons]}</b>${c === 'auto' && Graphismes.niveau() !== cons ? ` · joué en ${N[Graphismes.niveau()]} (images trop lentes)` : ''}</small></p>
+    <div class="gfx-c" role="group" aria-label="Niveau de graphismes">${['auto', ...Graphismes.NIVEAUX].map(n => `<button class="${n === c ? 'on' : ''}" data-act="gfx" data-g="${n}" aria-pressed="${n === c}">${N[n]}</button>`).join('')}</div></div>`;
+}
 function fenetreCompte() {
   const e = S();
   const deb = new Set(e.persoDebloques || []), cat = e.persoCatalogue || [];
@@ -3565,6 +3573,7 @@ function fenetreCompte() {
       <p class="sub petit">Les autres les voient dans les classements et les clubs. Débloque-en dans le passe et les albums.</p></details>
     <button class="son-b presence${S().invisible ? '' : ' on'}" data-act="presence" aria-pressed="${!S().invisible}"><span aria-hidden="true">🟢</span>Les autres me voient en ligne<b>${S().invisible ? 'Non' : 'Oui'}</b></button>
     <button class="son-b on" data-act="main"><span aria-hidden="true">✋</span>Commandes des matchs<b>${typeof Touches !== 'undefined' && Touches.main() === 'G' ? 'Gaucher' : 'Droitier'}</b></button>
+    ${blocGraphismes()}
     <div class="sons">${[['musique', '🎵', 'Musique'], ['effets', '🔊', 'Bruitages']].map(([k, ic, l]) =>
       `<button class="son-b${Son.reglages[k] ? ' on' : ''}" data-act="son-${k}" aria-pressed="${Son.reglages[k]}"><span aria-hidden="true">${ic}</span>${l}<b>${Son.reglages[k] ? 'Oui' : 'Non'}</b></button>`).join('')}</div>
     <button class="btn ghost" data-act="deconnexion">Se déconnecter</button>
@@ -4384,6 +4393,7 @@ document.addEventListener('click', e => {
   if (d.pvpInv) { const [id, oui] = d.pvpInv.split(':'); return repondreInvitation(id, oui === '1'); }
   if (a === 'masquer-ultime') { masquerUltime = !masquerUltime; try { localStorage.setItem('mhc-fus-ult', masquerUltime ? '1' : '0'); } catch (er) {} return route(true); }
   if (a === 'main') { Touches.reglerMain(Touches.main() === 'G' ? 'D' : 'G'); toast(Touches.main() === 'G' ? 'Gaucher : boutons à gauche, joystick à droite' : 'Droitier : boutons à droite, joystick à gauche'); return fenetreCompte(); }
+  if (a === 'gfx') { Graphismes.regler(d.g); J3?.then(m => m.graphismesChanges?.()).catch(() => {}); return fenetreCompte(); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
     const r = Son.reglages; Compte.reglerSon?.(r.musique, r.effets).catch(() => {}); return fenetreCompte(); }
   if (a === 'jet7m') return ouvrirJet7m();
@@ -4840,7 +4850,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=154').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=155').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

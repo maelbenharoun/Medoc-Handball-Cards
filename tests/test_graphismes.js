@@ -1,0 +1,69 @@
+// Graphismes (demande de Maël, 2 déc. 2026) : niveau conseillé selon l'appareil, choix du joueur, plafond mesuré, fichiers des packs ;
+// puis dans un navigateur (page de test, WebGL logiciel) : au niveau Moyen, la scène demande les fichiers du pack et dessine en × 1,5.
+//   node tests/test_graphismes.js
+const fs = require('fs'), path = require('path');
+const {chromium} = require('playwright');
+const {servir, verifs} = require('./base');
+const {verif, bilan} = verifs();
+const REPO = path.join(__dirname, '..');
+// un faux stockage du téléphone, puis le module
+const mem = {}; global.localStorage = {getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
+const G = require('../graphismes.js');
+
+(async () => {
+  const c = (gpu, o = {}) => G.classer({gpu, mobile: true, memoire: 8, coeurs: 8, dpr: 3, ecranL: 393, ecranH: 852, ...o}).niveau;
+  verif('Samsung S23 (Adreno 740) : Haut', c('Adreno (TM) 740') === 'haut');
+  verif('Adreno 660 : Moyen ; Adreno 610 : Faible', c('Adreno (TM) 660') === 'moyen' && c('Adreno (TM) 610') === 'faible');
+  verif('Mali-G715 et Immortalis : Haut ; Mali-G78 : Moyen ; Mali-G52 : Faible', c('Mali-G715') === 'haut' && c('Mali-G715-Immortalis MC11') === 'haut' && c('Mali-G78 MP14') === 'moyen' && c('Mali-G52 MC2') === 'faible');
+  verif('PowerVR et rendu logiciel : Faible', c('PowerVR Rogue GE8320') === 'faible' && c('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)', {mobile: false}) === 'faible');
+  verif('iPhone récent (grand écran dense) : Haut ; petit écran : Moyen', c('Apple GPU') === 'haut' && c('Apple GPU', {ecranL: 375, ecranH: 667, dpr: 2}) === 'moyen');
+  verif('PC : carte dédiée Haut, Intel intégrée Moyen', c('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)', {mobile: false}) === 'haut' && c('ANGLE (Intel, Intel(R) UHD Graphics 620)', {mobile: false}) === 'moyen');
+  verif('peu de mémoire : un cran de moins (4 Go : Moyen au plus ; 2 Go : Faible)', c('Adreno (TM) 740', {memoire: 4}) === 'moyen' && c('Adreno (TM) 740', {memoire: 2}) === 'faible');
+  verif('4 cœurs sur mobile : un cran de moins', c('Adreno (TM) 740', {coeurs: 4}) === 'moyen');
+  verif('puce inconnue : Moyen (prudent)', c('') === 'moyen' && c('Truc 3000') === 'moyen');
+  // choix du joueur, Auto, plafond mesuré
+  verif('par défaut : Auto', G.choix() === 'auto' && G.NIVEAUX.includes(G.niveau()));
+  G.regler('haut');
+  verif('niveau choisi : il est joué, et « trop lent » ne le change pas', G.niveau() === 'haut' && G.tropLent('haut') === null && G.niveau() === 'haut' && !('mhc-gfx-plafond' in mem));
+  G.regler('auto');
+  const cons = G.conseil().niveau;   // sous Node : pas d'appareil, donc « Moyen »
+  verif('Auto : le niveau conseillé', G.niveau() === cons && cons === 'moyen');
+  verif('Auto et trop lent : un cran de moins aux parties suivantes', G.tropLent('moyen') === 'faible' && G.niveau() === 'faible' && mem['mhc-gfx-plafond'] === 'faible');
+  verif('au niveau Faible, rien en dessous', G.tropLent('faible') === null);
+  G.regler('auto');
+  verif('revenir à Auto oublie le plafond mesuré', G.niveau() === 'moyen' && !('mhc-gfx-plafond' in mem));
+  mem['mhc-3d'] = 'leger';
+  verif('un téléphone déjà en mode léger reste en Faible en Auto', G.niveau() === 'faible');
+  delete mem['mhc-3d'];
+  // fichiers des packs
+  const idx = {moyen: ['joueur/joueur.glb', 'joueur/tete.jpg', 'joueur/orm.jpg'], haut: ['joueur/joueur.glb']};
+  verif('Haut : le fichier du pack Haut, sinon celui du pack Moyen, sinon la base', G.chemin('joueur/joueur.glb', 'haut', idx) === 'packs/haut/joueur/joueur.glb'
+    && G.chemin('joueur/tete.jpg', 'haut', idx) === 'packs/moyen/joueur/tete.jpg' && G.chemin('cosec/salle.glb', 'haut', idx) === 'cosec/salle.glb');
+  verif('Moyen ne prend rien au pack Haut ; Faible ne prend rien aux packs', G.chemin('joueur/joueur.glb', 'moyen', idx) === 'packs/moyen/joueur/joueur.glb' && G.chemin('joueur/joueur.glb', 'faible', idx) === 'joueur/joueur.glb');
+  verif('animations et repères : toujours ceux de la base', G.chemin('joueur/anims/joueur-ballon.glb', 'haut', {haut: ['joueur/anims/joueur-ballon.glb']}) === 'joueur/anims/joueur-ballon.glb' && G.chemin('index-clips.json', 'haut', {haut: ['index-clips.json']}) === 'index-clips.json');
+  verif('texture en plus (orm.jpg) : présente seulement là où un pack l’apporte', G.present('joueur/orm.jpg', 'moyen', idx) && !G.present('joueur/orm.jpg', 'faible', idx) && !G.present('joueuse/orm.jpg', 'haut', idx));
+  verif('réglages : la résolution et les ombres montent avec le niveau', G.REGLAGES.faible.ratio < G.REGLAGES.moyen.ratio && G.REGLAGES.moyen.ratio < G.REGLAGES.haut.ratio && G.REGLAGES.faible.ombres <= G.REGLAGES.moyen.ombres);
+  verif('l’index du dépôt est lisible et ne cite que des fichiers présents', (() => { const i = JSON.parse(fs.readFileSync(path.join(REPO, 'modeles/packs/index.json')));
+    return ['moyen', 'haut'].every(n => Array.isArray(i[n]) && i[n].every(f => fs.existsSync(path.join(REPO, 'modeles/packs', n, f)))); })());
+
+  // ── dans un navigateur : niveau Moyen choisi, un faux pack Moyen (la tenue de Médoc et la texture en plus) ──
+  const web = await servir(8795);
+  const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 3});
+  await ctx.route(/cdn\.jsdelivr\.net/, r => { const m = r.request().url().match(/three@[\d.]+\/(.*)$/); r.fulfill({contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, 'node_modules/three', m[1]))}); });
+  await ctx.route(/modeles\/packs\/index\.json/, r => r.fulfill({contentType: 'application/json', body: JSON.stringify({moyen: ['joueur/corps-medoc.jpg', 'joueuse/corps-medoc.jpg', 'joueur/orm.jpg', 'joueuse/orm.jpg'], haut: []})}));
+  await ctx.route(/modeles\/packs\/moyen\//, r => { const f = r.request().url().split('/packs/moyen/')[1].split('?')[0].replace('orm.jpg', 'corps-medoc.jpg'); r.fulfill({contentType: 'image/jpeg', body: fs.readFileSync(path.join(REPO, 'modeles', f))}); });
+  await ctx.addInitScript(() => { try { localStorage.setItem('mhc-gfx', 'moyen'); localStorage.setItem('mhc-main', 'D'); } catch (e) {} });
+  const p = await ctx.newPage(), err = [], demandes = []; p.on('pageerror', e => err.push(e.message)); p.on('request', r => { if (/\/modeles\//.test(r.url())) demandes.push(r.url().split('/modeles/')[1].split('?')[0]); });
+  await p.goto(web.url + 'duel-test.html'); await p.waitForSelector('#dt-eq option', {state: 'attached'});
+  verif('dans la page : le niveau choisi est Moyen, un niveau est conseillé', await p.evaluate(() => Graphismes.niveau() === 'moyen' && Graphismes.NIVEAUX.includes(Graphismes.conseil().niveau)));
+  await p.click('#dt-match'); await p.waitForSelector('.t3-gl', {timeout: 60000});
+  await p.waitForTimeout(1500);
+  verif('la scène demande la tenue et la texture en plus dans le pack Moyen', demandes.some(f => /^packs\/moyen\/joueu(r|se)\/corps-medoc\.jpg$/.test(f)) && demandes.some(f => /^packs\/moyen\/joueu(r|se)\/orm\.jpg$/.test(f)), demandes.filter(f => /packs/.test(f)));
+  verif('le reste vient des modèles de base (personnage, salle, animations)', demandes.some(f => /^joueu(r|se)\/joueu(r|se)\.glb/.test(f)) && demandes.some(f => /^cosec\/salle\.glb/.test(f)) && !demandes.some(f => /^packs\/.*anims/.test(f)));
+  const taille = await p.$eval('.t3-gl', c => [c.width, c.clientWidth]);
+  verif('au niveau Moyen, l’image est dessinée en × 1,5 (× 1 avant)', Math.abs(taille[0] / taille[1] - 1.5) < .02, taille);
+  verif('aucune erreur dans la page', !err.length, err.join(' | '));
+  await b.close(); await web.fermer();
+  process.exit(bilan() ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -20,7 +20,20 @@ const V = '33';
 const DOSSIER = new URL('./modeles/', import.meta.url);
 // duel-test.html (page de test publiée à part) : adresses sans « ?v= », et les .glb sous une autre extension (MHC_GLB : là où elle est
 // publiée, un fichier .glb n'est pas servi ; le contenu est le même)
-const fichier = f => new URL(f + (f.endsWith('.glb') ? globalThis.MHC_GLB || '' : '') + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href;
+// Graphismes (graphismes.js, 2 déc. 2026) : chaque fichier est pris dans le pack du niveau joué s'il s'y trouve (modeles/packs/<niveau>/,
+// liste dans modeles/packs/index.json), sinon dans le pack du dessous, sinon dans les modèles de base (= Faible). Les animations et
+// leurs repères sont communs à tous les niveaux. GFX : le niveau et l'index chargés (packsPrets), vidés quand le niveau change.
+const Gfx = typeof Graphismes !== 'undefined' ? Graphismes : null;
+const GFX = {niveau: 'faible', index: null, pret: null};
+const reglagesGfx = () => Gfx ? Gfx.reglages(GFX.niveau) : {ratio: 1, lissage: true, ombres: 1024, ombresDouces: false, anisotropie: 4, public: true};
+const dansPack = f => Gfx && GFX.index ? Gfx.chemin(f, GFX.niveau, GFX.index) : f;
+const fichier = f => { const c = dansPack(f); return new URL(c + (c.endsWith('.glb') ? globalThis.MHC_GLB || '' : '') + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href; };
+function packsPrets() {
+  const n = Gfx ? Gfx.niveau() : 'faible';
+  if (n !== GFX.niveau) { GFX.niveau = n; for (const k in ressources) delete ressources[k]; decor = null; }   // autre niveau : autres modèles
+  return GFX.pret ||= fetch(new URL('packs/index.json' + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(i => { GFX.index = i; });
+}
+export function graphismesChanges() { GFX.niveau = null; }   // le joueur a changé de niveau : tout est rechargé à la prochaine scène
 let A = null;            // fonctions du jeu (app.js) : MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, genre
 export function init(api) { A = api; }
 
@@ -83,19 +96,27 @@ function reperesClips(reperes, clips) {
   return R;
 }
 const ressources = {};
-function charger(g = genre()) {
+async function charger(g = genre()) {
+  await packsPrets();
+  return chargerGenre(g);
+}
+function chargerGenre(g) {
   return ressources[g] ||= (async () => {
-    const tl = new THREE.TextureLoader();
+    const tl = new THREE.TextureLoader(), reg = reglagesGfx();
     // textures d'un modèle glTF : pas de retournement vertical
-    const tex = (f, couleur = true) => tl.loadAsync(fichier(`${g}/${f}`)).then(t => { t.flipY = false; if (couleur) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+    const tex = (f, couleur = true) => tl.loadAsync(fichier(`${g}/${f}`)).then(t => { t.flipY = false; if (couleur) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = reg.anisotropie; return t; });
+    // textures en plus qu'un pack Moyen ou Haut peut apporter (absentes de la base) : orm.jpg = rugosité (vert) et métal (bleu)
+    const enPlus = f => Gfx && Gfx.present(`${g}/${f}`, GFX.niveau, GFX.index) ? tex(f, false).catch(() => null) : null;
+    const orm = await enPlus('orm.jpg');
     indexClips ||= fetch(fichier('index-clips.json')).then(r => { if (!r.ok) throw new Error('index'); return r.json(); });
     const [mod, tete, normale, lots, index, ...kits] = await Promise.all([charge.loadAsync(fichier(`${g}/${g}.glb`)), tex('tete.jpg'), tex('normale.png', false),
       Promise.all(LOTS.map(l => charge.loadAsync(fichier(`${g}/anims/${g}-${l}.glb`)))), indexClips, ...KITS.map(k => tex(`corps-${k}.jpg`))]);
     const clips = {}; for (const l of lots) for (const c of l.animations) clips[c.name] = c;
     for (const [nom, src] of Object.entries(MIROIRS)) clips[nom] = miroirClip(clips[src], nom);
     preparerClips(clips, index.characters[g]);
-    const matTete = new THREE.MeshStandardMaterial({map: tete, normalMap: normale, roughness: .62});
-    const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: normale, roughness: .86})]));
+    const fin = orm ? {roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1} : null;
+    const matTete = new THREE.MeshStandardMaterial({map: tete, normalMap: normale, roughness: .62, ...fin});
+    const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: normale, roughness: .86, ...fin})]));
     return {g: mod, clips, rep: reperesClips(index.characters[g], clips), matTete, mat, genre: g, index: index.characters[g]};
   })().catch(e => { delete ressources[g]; throw e; });
 }
@@ -112,7 +133,8 @@ function chargerCombos(R) {
 }
 // la salle du COSEC : salle, cage, filet et ballon tout de suite ; les supporters (2 Mo) arrivent après, sans faire attendre le jeu
 let decor = null;
-function chargerDecor() {
+async function chargerDecor() {
+  await packsPrets();
   return decor ||= Promise.all(['salle', 'cage', 'filet', 'ballon'].map(f => charge.loadAsync(fichier(`cosec/${f}.glb`))))
     .then(([salle, cage, filet, ballon]) => ({salle: salle.scene, cage: cage.scene, filet: filet.scene, ballon: ballon.scene}))
     .catch(e => { decor = null; throw e; });
@@ -310,11 +332,13 @@ class But {
 const LEGER = () => { try { return localStorage.getItem('mhc-3d') === 'leger'; } catch (e) { return false; } };
 class Salle {
   constructor(R, D) {
-    this.R = R; this.leger = LEGER(); this.mesure = [];
-    const r = this.r = new THREE.WebGLRenderer({antialias: !this.leger, powerPreference: 'high-performance'});
-    r.setPixelRatio(this.leger ? .75 : 1);
+    // niveau de graphismes (graphismes.js) : résolution, ombres, public ; le mode léger ne joue qu'au niveau Faible
+    const reg = this.reg = reglagesGfx(); this.niveau = GFX.niveau || 'faible';
+    this.R = R; this.leger = this.niveau === 'faible' && LEGER(); this.mesure = [];
+    const r = this.r = new THREE.WebGLRenderer({antialias: !this.leger && reg.lissage, powerPreference: 'high-performance'});
+    r.setPixelRatio(this.leger ? .75 : Math.max(1, Math.min(globalThis.devicePixelRatio || 1, reg.ratio)));
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .8;
-    r.shadowMap.enabled = !this.leger; r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.enabled = !this.leger; r.shadowMap.type = reg.ombresDouces ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     r.domElement.className = 't3-gl';
     const sc = this.sc = new THREE.Scene(); sc.background = new THREE.Color('#1b1f26');
     // éclairage de salle : reflets doux venus de partout (environnement), un grand projecteur qui donne les ombres
@@ -323,7 +347,7 @@ class Salle {
     this.cam = new THREE.PerspectiveCamera(45, 1, .1, 160);
     sc.add(new THREE.HemisphereLight('#fff8ee', '#5a4a3a', .45));
     const s = this.soleil = new THREE.DirectionalLight('#fffaf0', 1.5);
-    s.castShadow = true; s.shadow.mapSize.set(1024, 1024); Object.assign(s.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50});
+    s.castShadow = true; s.shadow.mapSize.set(reg.ombres, reg.ombres); Object.assign(s.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 50});
     s.shadow.bias = -.0004; s.shadow.normalBias = .03; sc.add(s, s.target);
     const f = new THREE.DirectionalLight('#e4ecff', .3); f.position.set(-8, 10, -6); sc.add(f);
     // le COSEC : son origine est au centre du terrain ; dans le jeu, le but que l'on attaque est en z = 0 et l'autre en z = 40
@@ -342,7 +366,7 @@ class Salle {
     this.buts = [new But(sc, D, 0, 1), new But(sc, D, 40, -1)];
     const ballon = this.ballon = D.ballon.clone(); ballon.traverse(o => { if (o.isMesh) o.castShadow = true; }); sc.add(ballon);
     this.pb = new THREE.Vector3(); this.axe = new THREE.Vector3();
-    if (!this.leger) this.supporters();
+    if (!this.leger && reg.public) this.supporters();
     // trajectoire montrée : points lumineux
     this.points = new THREE.InstancedMesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshBasicMaterial({color: '#ffd257', transparent: true, opacity: .95}), 40);
     this.points.count = 0; this.points.frustumCulled = false; sc.add(this.points);
@@ -379,8 +403,17 @@ class Salle {
     const t = performance.now(), brut = t - this.horloge, dt = Math.min(.05, brut / 1000); this.horloge = t;
     // les 20 premières images (compilation, chargement) ne comptent pas ; puis 40 images : trop lentes = mode léger
     if (!this.leger && this.mesure.length < 60 && brut > 0 && brut < 1000) { this.mesure.push(brut);
-      if (this.mesure.length === 60) { const m = this.mesure.slice(20).sort((a, b) => a - b)[20]; if (m > 28) this.alleger(); } }
+      if (this.mesure.length === 60) { const m = this.mesure.slice(20).sort((a, b) => a - b)[20]; if (m > 28) this.tropLent(); } }
     return dt;
+  }
+  // images trop lentes : au niveau Faible, le mode léger ; plus haut, cette partie finit en résolution simple et sans ombres douces,
+  // et en « Auto » les suivantes se joueront un cran en dessous (un niveau choisi par le joueur n'est jamais changé : on le lui dit)
+  tropLent() {
+    if (this.niveau === 'faible' || !Gfx) return this.alleger();
+    const bas = Gfx.tropLent(this.niveau);
+    this.r.setPixelRatio(1); this.r.shadowMap.type = THREE.PCFShadowMap; this.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+    this.w = 0; this.taille();
+    if (!bas && !Salle.conseille) { Salle.conseille = true; A?.toast?.('Ton téléphone a du mal à ce niveau de graphismes : essaie un niveau plus bas (fenêtre du compte)'); }
   }
   alleger() {
     this.leger = true; try { localStorage.setItem('mhc-3d', 'leger'); } catch (e) {}

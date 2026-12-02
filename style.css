@@ -2400,3 +2400,11 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 
 
 .mj-tuto .j7-aide { display: none; }   /* tuto : les touches à faire sont affichées dans .tu-conseil */
+/* fenêtre du compte : niveau de graphismes (Auto, Faible, Moyen, Haut) */
+.gfx { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg2); }
+.gfx p { margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; font-weight: 800; }
+.gfx p small { grid-column: 2; font-weight: 600; color: var(--muted); font-size: .78rem; }
+.gfx p small b { color: var(--ink); }
+.gfx-c { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.gfx-c button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 800 .82rem var(--f); cursor: pointer; }
+.gfx-c button.on { border-color: var(--accent); color: var(--accent); background: rgba(255, 210, 87, .1); }

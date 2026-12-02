@@ -1,7 +1,7 @@
 // Cache hors ligne : le jeu s'ouvre sans réseau une fois installé.
 // Changer VERSION à chaque mise à jour des fichiers pour forcer le rafraîchissement.
-const VERSION = 'mhc-v154';
-const FICHIERS = ['./', 'index.html', 'style.css', 'config.js', 'cartes.js', 'serveur.js', 'sons.js', 'duel.js', 'match7.js', 'touches.js', 'app.js', 'confidentialite.html', 'mentions-legales.html',
+const VERSION = 'mhc-v155';
+const FICHIERS = ['./', 'index.html', 'style.css', 'config.js', 'cartes.js', 'serveur.js', 'sons.js', 'graphismes.js', 'duel.js', 'match7.js', 'touches.js', 'app.js', 'confidentialite.html', 'mentions-legales.html',
   'manifest.webmanifest', 'data/cartes.json', 'data/perso.json',
   'assets/logo.png', 'assets/icon-192.png', 'assets/icon-512.png'];
 
