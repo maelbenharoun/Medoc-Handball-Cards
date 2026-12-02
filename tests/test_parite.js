@@ -141,6 +141,19 @@ const STAFF = ['prepa', 'kine', 'ailiers', 'manager', 'gardiens', 'base', 'polyv
   verif('force en match (attaque, défense) : aucune différence (forceEquipe, pour « Aligner automatiquement » / force_equipe)', !diffs.force.length, {differences: diffs.force.length, exemples: diffs.force.slice(0, 3)});
   verif('bonus des tactiques : aucune différence (bonusTactique / tactique_bonus)', !diffs.bonus.length, {differences: diffs.bonus.length, plusGrand: maxBonus, exemples: diffs.bonus.slice(0, 3)});
 
+  // ── 3 bis. bonus pile entre deux millièmes (…,5) : le serveur divise en décimal arrondi à 16 ou 20 chiffres et ne tombe pas toujours
+  // du même côté ; toutes les moyennes d'équipe (en dixièmes) qui donnent ce cas
+  const piles = [];
+  for (let T = 6; T <= 5940; T++) for (let AB = 2; AB <= Math.min(1980, T - 4); AB++) {
+    if ((2400 * AB) % T || (2400 * AB / T) % 2 === 0) continue;
+    const a = Math.max(1, AB >> 1), b = AB - a, r = T - AB, c = Math.min(990, r - 3), d = Math.min(990, r - c - 2), e = Math.min(990, r - c - d - 1), f = r - c - d - e;
+    if (b <= 990 && f >= 1 && f <= 990) piles.push({tir: a / 10, phy: b / 10, pas: c / 10, def: d / 10, men: e / 10, vit: f / 10});
+  }
+  const pSrv = (await q("select tactique_bonus(m, 'duels')::float8 v from jsonb_array_elements($1::jsonb) with ordinality t(m, i) order by i", [JSON.stringify(piles)])).map(l => l.v);
+  const pJeu = await p.evaluate(l => l.map(m => bonusTactique(m, ['tir', 'phy'])), piles);
+  const pDiff = piles.map((m, i) => ({m, jeu: pJeu[i], serveur: pSrv[i]})).filter(x => Math.abs(x.jeu - x.serveur) > 1e-9);
+  verif(`bonus pile entre deux millièmes : ${piles.length} cas, aucune différence (bonusTactique / tactique_bonus)`, piles.length > 5000 && !pDiff.length, {differences: pDiff.length, exemples: pDiff.slice(0, 3)});
+
   // ── 4. défis de composition : la même sélection de cartes, acceptée ou refusée des deux côtés
   await q('delete from exemplaires where proprietaire = $1', [al.id]); await q("update profils set equipe = '{}', capitaine = null where user_id = $1", [al.id]);
   for (const c of cartes.filter(x => !x.legende)) for (let i = 0; i < entier(1, 3); i++) { const palier = parmi(['bronze', 'bronze', 'argent', 'argent', 'or', 'ultime']);
