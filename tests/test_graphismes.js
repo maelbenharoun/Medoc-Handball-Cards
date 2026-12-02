@@ -82,8 +82,8 @@ const G = require('../graphismes.js');
   verif('niveau Haut : le match tourne (passes, ballon en vol) sans erreur', !err2.length && !!(await p2.$('.t3-gl')), err2.join(' | '));
   // ── lot COSEC (2 déc. 2026) : au niveau Haut, les modèles du pack, l'éclairage de la salle, le public animé et les effets de match ──
   const pack = dem2.filter(u => /\/modeles\/packs\//.test(u)).map(u => u.split('/modeles/packs/')[1].split('?')[0]);
-  verif('niveau Haut : personnage, salle, ballon et cage viennent du pack Haut ; les cartes d’éclairage du pack Moyen', ['haut/joueur/joueur.glb', 'haut/cosec/salle.glb', 'haut/cosec/ballon.glb', 'haut/cosec/cage.glb', 'haut/joueur/tete-normale.jpg', 'moyen/cosec/eclairage/ao.jpg', 'moyen/cosec/eclairage/lumiere.jpg', 'moyen/cosec/eclairage/environnement.jpg'].every(f => pack.includes(f))
-    && !dem2.some(u => /cosec\/filet\.glb/.test(u) && /packs/.test(u)), pack.join(' '));
+  verif('niveau Haut : personnage, salle, ballon et cage viennent du pack Haut ; les cartes d’éclairage du pack Moyen', ['haut/cosec/salle.glb', 'haut/cosec/ballon.glb', 'haut/cosec/cage.glb', 'moyen/cosec/eclairage/ao.jpg', 'moyen/cosec/eclairage/lumiere.jpg', 'moyen/cosec/eclairage/environnement.jpg'].every(f => pack.includes(f))
+    && ['joueur', 'joueuse'].some(g => pack.includes(`haut/${g}/${g}.glb`) && pack.includes(`haut/${g}/tete-normale.jpg`)) && !dem2.some(u => /cosec\/filet\.glb/.test(u) && /packs/.test(u)), pack.join(' '));
   await p2.waitForFunction(() => MHC_DEBUG.salle?.gradins && MHC_DEBUG.salle.fx, null, {timeout: 60000}).catch(() => {});
   const lot = await p2.evaluate(() => { const S = MHC_DEBUG.salle; let cartes = 0, jour = 0; S.decor.traverse(o => { if (o.isMesh && o.material.lightMap && o.material.aoMap) { cartes++; if (o.material.onBeforeCompile && /^(terrain__sol|surface_zone__zone|sol__marge)/.test(o.name)) jour++; } });
     const avant = S.fx?.actifs(); S.but({x: 0, y: 1, z: -.3}); S.maj(.016);
