@@ -253,7 +253,8 @@ const CompteServeur = (() => {
     // ── matchs ── (→ {match: {a, b, buts, resultat}, adversaire, gains, progres, finSaison, niveaux})
     // ── match en direct : par blocs de 5 minutes (type 'championnat' | 'defi_ami', cible = pseudo de l'ami(e)) ──
     // → {direct, vue: {bloc, minute, score, tempsMorts, nous, eux, evenements}} ; simuler = tout de suite (→ comme un match fini)
-    matchCommencer: (type, cible, tactique, consigne, simuler) => rpc('match_commencer', {p_type: type, p_cible: cible, p_tactique: tactique, p_consigne: consigne, p_simuler: !!simuler}),
+    matchCommencer: (type, cible, tactique, consigne, simuler, joueur) => rpc('match_commencer', {p_type: type, p_cible: cible, p_tactique: tactique, p_consigne: consigne, p_simuler: !!simuler, p_joueur: !!joueur}),
+    matchJoueurResultat: id => rpc('match_joueur_resultat', {p_match: id}),
     matchBloc: (tactique, consigne, tempsMort) => rpc('match_bloc', {p_tactique: tactique, p_consigne: consigne, p_temps_mort: !!tempsMort}),   // fin : + match, gains…
     matchTempsMort: seconde => rpc('match_temps_mort', {p_seconde: seconde ?? null}),   // temps mort tout de suite, à la seconde du récit : élan + tactique adverse → {vue, adverse, reprise}
     matchChanger: (postes, seconde) => rpc('match_changer', {p_postes: postes, p_seconde: seconde}),
@@ -291,7 +292,7 @@ const CompteServeur = (() => {
       p_postes: postes ?? null, p_pret: pret ?? null, p_pret_pause: !!pretPause, p_depuis: depuis || 0}),
     pvpTempsMort: () => rpc('pvp_temps_mort'),
     pvpAccueil: () => rpc('pvp_accueil'),
-    pvpInviter: pseudo => rpc('pvp_inviter', {p_pseudo: pseudo}),
+    pvpInviter: (pseudo, mode) => rpc('pvp_inviter', {p_pseudo: pseudo, p_mode: mode === 'joueur' ? 'joueur' : 'entraineur'}),
     pvpAttendre: id => rpc('pvp_attendre', {p_invitation: id}),
     pvpRepondre: (id, oui) => rpc('pvp_repondre', {p_invitation: id, p_oui: !!oui}),
     pvpAnnulerInvitation: id => rpc('pvp_annuler_invitation', {p_invitation: id}),

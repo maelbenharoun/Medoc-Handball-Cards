@@ -1019,6 +1019,40 @@
   {
    "lundi": "2026-11-23",
    "equipes": {
+    "-15F": {
+     "carte": "paloma-boudaud",
+     "nom": "Paloma Boudaud",
+     "buts": 6,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-28",
+      "adv": "Merignac Gironde 2",
+      "score": [
+       22,
+       39
+      ],
+      "lieu": "dom"
+     }
+    },
+    "-15G": {
+     "carte": "samuel-mathivat-dulas",
+     "nom": "Samuel Mathivat Dulas",
+     "buts": 3,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-11-28",
+      "adv": "Eysines 1",
+      "score": [
+       40,
+       31
+      ],
+      "lieu": "dom"
+     }
+    },
     "-18F1": {
      "carte": "emma-real",
      "nom": "Emma Real",
@@ -1239,6 +1273,10 @@
    "carte": "pauline-rautureau",
    "buts": 5
   },
+  "2691921": {
+   "carte": "paloma-boudaud",
+   "buts": 6
+  },
   "2692254": {
    "carte": "quentin-chacun",
    "buts": 15
@@ -1262,6 +1300,10 @@
   "2692272": {
    "carte": "quentin-chacun",
    "buts": 10
+  },
+  "2692276": {
+   "carte": "quentin-chacun",
+   "buts": 12
   },
   "2706344": {
    "carte": "emma-guerrier-tournier",

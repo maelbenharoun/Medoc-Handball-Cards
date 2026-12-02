@@ -27,7 +27,10 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
   const enBase = new Set(fn.filter(f => f.joueur).map(f => f.nom));
   verif(`la base accorde exactement ces ${accordees.size} fonctions aux joueurs`, enBase.size === accordees.size && [...accordees].every(f => enBase.has(f)),
     {enTrop: [...enBase].filter(f => !accordees.has(f)), enMoins: [...accordees].filter(f => !enBase.has(f))});
-  verif('aucune fonction pour un visiteur non connecté', !fn.some(f => f.visiteur), fn.filter(f => f.visiteur).map(f => f.nom));
+  // les deux fonctions du relais des matchs au joystick sont appelées sans compte : elles refusent sans la clé secrète (tests/test_joueur.js)
+  const RELAIS = ['relais_config', 'relais_resultat'], visiteur = fn.filter(f => f.visiteur).map(f => f.nom).sort();
+  verif('pour un visiteur non connecté : seulement les deux fonctions du relais (protégées par sa clé)', JSON.stringify(visiteur) === JSON.stringify(RELAIS), visiteur);
+  verif('… qu’un joueur connecté ne peut pas appeler', !fn.some(f => RELAIS.includes(f.nom) && f.joueur));
   verif('toute fonction à droits élevés fixe son search_path', fn.filter(f => f.definer).every(f => f.config.includes('search_path')), fn.filter(f => f.definer && !f.config.includes('search_path')).map(f => f.nom));
   const tables = await q(`select c.relname nom, c.relrowsecurity rls,
       has_table_privilege('authenticated', c.oid, 'insert') or has_table_privilege('authenticated', c.oid, 'update') or has_table_privilege('authenticated', c.oid, 'delete')

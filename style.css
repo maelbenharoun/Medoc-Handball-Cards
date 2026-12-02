@@ -1282,6 +1282,11 @@ button.retour { border: 0; background: none; padding: 0; cursor: pointer; text-a
 
 /* ── match en direct (façon Football Manager) : plein écran, terrain vu de dessus, fil, stats, panneau de choix */
 .jouer-2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+/* les trois façons de jouer un match : Joueur, Entraîneur, Simuler */
+.jouer-t { margin: 10px 0 6px; font-weight: 800; text-align: center; }
+.jouer-3 { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; align-items: stretch; }
+.jouer-3 .btn { flex-direction: column; gap: 0; padding: 9px 4px; line-height: 1.15; font-size: .9rem; min-width: 0; }
+.jouer-3 .btn small { display: block; font-size: .66rem; font-weight: 600; opacity: .8; }
 .jouer-2 .btn.ghost { flex-direction: column; gap: 0; padding: 8px 16px; line-height: 1.1; }
 .jouer-2 .btn small, .md-bas .btn small { display: block; font-size: .68rem; font-weight: 600; color: var(--muted); }
 .md-encours { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, #1d5b8f, #2b3f9c);

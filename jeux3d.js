@@ -1205,6 +1205,11 @@ export async function match7(sc, cfg) {
   const C = {mx: 0, mz: 0, a: false, b: false, tir: null, main: null}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
   const trait = {id: null, pts: [], mode: ''}, poly = q('.t3-trace polyline');   // le tir, ou la parade, dessinés au doigt
   const ZGB = 39.45;   // le plan de mon gardien (mon but est en z = 40)
+  let accPas = 0;   // temps réel pas encore joué (pas fixes de M.TICK)
+  // Match à deux en direct (cfg.net, voir netjeu.js) : la scène est chargée, on attend l'adversaire ; ensuite c'est la partie en ligne qui
+  // fait avancer le match (NET.image) et qui donne l'état à montrer, déjà retourné pour le joueur de la place 1.
+  let NET = null, netDit = '';
+  if (cfg.net) { miniAide('Terrain prêt : en attente de l’adversaire…'); NET = await cfg.net.pret(); if (!A.MJ.el) return; if (!NET) { A.toast('L’adversaire n’est pas venu'); return A.fermerMini(); } }
   let vue = '', vueFin = 0, tReel = 0, tireur = -1, povCam = null;   // vue : '' (normale), 'tir' (vue du tireur), 'gb' (mode gardien)
   const peutTirer = () => e && e.phase === 'jeu' && e.b.porteur === e.ctl[0] && e.J[e.ctl[0]].air && !e.tir;
   const effacerTrait = () => { trait.id = null; trait.pts = []; z.classList.remove('du-trait'); MJ.timers.push(setTimeout(() => { if (trait.id === null) poly.setAttribute('points', ''); }, 350)); };
@@ -1305,7 +1310,7 @@ export async function match7(sc, cfg) {
   const majScore = () => { if (TU) { score.innerHTML = `<span class="du-sc"><b>Tuto</b></span><small>${TU.nom}${TU.fait ? ' · déjà réussi' : ` · +${TU.pieces} pièces`}</small>`; return; }
     score.innerHTML = `<span class="du-sc"><i>${noms[0]}</i><b>${e.score[0]} – ${e.score[1]}</b><i>${noms[1]}</i></span><small>${e.phase === 'fin' ? 'Match terminé' : `${e.per === 1 ? '1re' : '2e'} mi-temps · ${horloge()}`}</small>`; };
   function nouveau() {
-    e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
+    if (NET) e = NET.vue(); else e = M.creer({equipes: cfg.equipes, duree: cfg.duree || 150, graine: Math.floor(Math.random() * 2147483647) + 1, tuto: TU ? {geste: TU.geste, cote: TU.cote, role: TU.role, avec: TU.avec || (typeof Touches !== 'undefined' ? Touches.par(TU.geste)?.avec : null)} : null});
     const cles = e.J.map(j => `m${j.i}`); S.cacherJoueurs(cles);
     // numéros de maillot : ceux des cartes (cfg.equipes[..].joueurs[..].num, gb.num) ; sans numéro, ou déjà porté dans l'équipe : le premier libre
     const nums = []; for (const q of [0, 1]) { const E = cfg.equipes[q], pris = new Set(), veut = M.ROLES.map((role, i) => (E.joueurs.find(x => x.role === role) || E.joueurs[i])?.num).concat([E.gb?.num]);
@@ -1367,8 +1372,8 @@ export async function match7(sc, cfg) {
   function bilan() {
     fini = true; const [a, b] = e.score, g = a > b, nul = a === b, st = e.stats;
     annonce(nul ? 'Match nul' : g ? 'Victoire !' : 'Défaite', `${noms[0]} ${a} – ${b} ${noms[1]}`, nul ? null : g ? 'r-but' : 'r-rate'); son(g ? 'but' : nul ? 'sifflet' : 'encaisse'); majScore();
-    bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets} · match d’essai, sans pièces</p><button class="btn gold large du-rejouer">Rejouer</button><button class="btn ghost large du-fin">Fermer</button>`;
-    bas.querySelector('.du-rejouer').addEventListener('click', ev => { ev.stopPropagation(); box.hidden = true; nouveau(); });
+    bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets} · match d’essai, sans pièces</p>${NET ? '' : '<button class="btn gold large du-rejouer">Rejouer</button>'}<button class="btn ghost large du-fin">Fermer</button>`;
+    bas.querySelector('.du-rejouer')?.addEventListener('click', ev => { ev.stopPropagation(); box.hidden = true; nouveau(); });
     bas.querySelector('.du-fin').addEventListener('click', ev => { ev.stopPropagation(); fermerMini(); });
     z.classList.add('du-fini'); miniAide('');
   }
@@ -1514,9 +1519,17 @@ export async function match7(sc, cfg) {
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
-      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1);   // un peu de ralenti pendant que je dessine une course
-      const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; reste -= h; }
+      const dessin = trait.id !== null && trait.mode === 'course';   // un peu de ralenti pendant que je dessine une course
+      const lent = M.rythme(e, [{sansTir, dessin}]);   // le ralenti est décidé par le moteur (le même pour deux joueurs en ligne)
+      const K = demo ? cmdDemo(dt * lent, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
+      // Pas fixes (socle du mode joueur à deux, 2 déc. 2026) : le match avance toujours de 120 pas par seconde réelle, quel que soit le téléphone ;
+      // au ralenti, chaque pas fait simplement avancer moins de temps de jeu. 12 pas au plus par image (onglet resté caché).
+      if (NET) {   // à deux : mes commandes partent, l'état montré revient (mes commandes tout de suite, les siennes devinées puis corrigées)
+        e = NET.image(dt, {dessin, mx: K.mx || 0, mz: K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, gardien: true, main: vue === 'gb' ? C.main : null}); C.tir = null; C.course = null;
+        const I = NET.info, dit = I.ecart >= 0 ? 'Les deux appareils ne montrent plus le même match (écart au pas ' + I.ecart + ')' : I.parti ? 'Ton adversaire est parti : l’ordinateur le remplace' : I.attente ? 'Connexion avec l’adversaire…' : '';
+        if (dit !== netDit) { netDit = dit; if (dit || !aideVue) miniAide(dit); }
+      } else accPas = Math.min(accPas + dt, M.TICK * 12);
+      while (!NET && accPas >= M.TICK) { accPas -= M.TICK; M.avancer(e, [{sansTir, dessin, mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

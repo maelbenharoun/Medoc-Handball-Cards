@@ -9,15 +9,59 @@
 // Tout vient d'une graine : même graine et mêmes commandes = même match (tests, et plus tard deux joueurs en ligne).
 const Match7 = (() => {
   const D = typeof Duel !== 'undefined' ? Duel : require('./duel.js');
+  const Math = D.Maths;   // les calculs identiques sur tous les appareils (voir duel.js) : jamais le Math du navigateur dans ce fichier
   const G = 9.81, R = .095, CHARGE = .45, PASSIF = 30;
   const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const u = s => cl(((s ?? 60) - 25) / 74);
-  function alea(g) { let a = (g >>> 0) || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // le hasard du match : son état est e.ra (un entier), la fonction e.r() le fait avancer. Pas de fonction cachée : un match se copie.
+  function brancher(e) { Object.defineProperty(e, 'r', {enumerable: false, configurable: true, writable: true, value: () => { e.ra = e.ra + 0x6D2B79F5 | 0; let t = Math.imul(e.ra ^ e.ra >>> 15, 1 | e.ra); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }}); return e; }
+  // Mode joueur à deux en ligne : le match avance par pas fixes (TICK), se copie (copier : pour revenir quelques images en arrière quand la
+  // commande de l'adversaire arrive en retard, puis rejouer) et se résume en une empreinte (deux appareils qui ont la même sont au même match).
+  const TICK = 1 / 120;
+  // Le ralenti est décidé par le moteur, d'après l'état du match et les commandes (pas par l'affichage) : deux joueurs en ligne ont donc
+  // le même. Tir en vol : × 0,3, ou × 0,22 si c'est un joueur qui défend ce but (le temps de dessiner sa parade) ; le porteur d'un joueur est en
+  // l'air avec le ballon : × 0,25 (le temps de dessiner son tir ; pas avant le tuto « tirer » : commande sansTir) ; un joueur dessine la course
+  // d'un partenaire (commande dessin) : × 0,6.
+  function rythme(e, cmds = []) {
+    const T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
+    if (T) return cmds[1 - T.f] ? .22 : .3;
+    if (e.phase === 'jeu') for (const q of [0, 1]) { const c = cmds[q]; if (!c || c.sansTir) continue; const j = e.J[e.ctl[q]]; if (j.air && e.b.porteur === j.i) return .25; }
+    return cmds.some(c => c && c.dessin) ? .6 : 1;
+  }
+  // un pas du match à deux joueurs ou seul : toujours TICK de temps réel, le temps de jeu suit le ralenti (e.rythme : celui de ce pas)
+  // Une commande telle que le match la lit : rien d'autre, tout borné. Le téléphone l'applique à ses propres commandes avant de les jouer
+  // et de les envoyer, le relais à celles qu'il reçoit : les deux jouent donc exactement les mêmes (propre(propre(c)) = propre(c)), et
+  // un joueur qui modifie sa page ne peut pas envoyer un joystick plus grand que 1 ou des valeurs que le match ne prévoit pas.
+  const TIRS_OK = ['appui', 'chabala', 'desaxe', 'hanche', 'lob', 'plongeant', 'roucoulette'];
+  function propre(c) {
+    if (!c || typeof c !== 'object') return {};
+    const nb = (x, a, b) => { x = +x; return x > a ? (x < b ? (x === 0 ? 0 : x) : b) : x <= a ? a : 0; };
+    let mx = nb(c.mx, -1, 1), mz = nb(c.mz, -1, 1); const n = Math.hypot(mx, mz); if (n > 1.001) { mx = mx / n; mz = mz / n; }
+    const r = {mx, mz, a: !!c.a, b: !!c.b, ax: nb(c.ax, -1, 1), ay: nb(c.ay, -1, 1)};
+    if (c.gardien) r.gardien = true; if (c.dessin) r.dessin = true;
+    if (c.main && typeof c.main === 'object') r.main = {x: nb(c.main.x, -12, 12), y: nb(c.main.y, 0, 4)};
+    if (c.tir && typeof c.tir === 'object') { const T = c.tir; r.tir = {ax: nb(T.ax, -2, 2), ay: nb(T.ay, -2, 2)}; if (TIRS_OK.indexOf(T.type) >= 0) r.tir.type = T.type; if (+T.cote) r.tir.cote = +T.cote > 0 ? 1 : -1; if (+T.dx) r.tir.dx = nb(T.dx, -1, 1); }
+    if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = {i: Math.floor(nb(c.course.i, 0, 13)), pts: c.course.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))};
+    return r;
+  }
+  function avancer(e, cmds = []) { e.rythme = rythme(e, cmds); return pas(e, TICK * e.rythme, cmds); }
+  function copier(e) {
+    const vu = new Map(), c = o => { if (o === null || typeof o !== 'object') return o; let n = vu.get(o); if (n) return n;
+      if (Array.isArray(o)) { n = new Array(o.length); vu.set(o, n); for (let i = 0; i < o.length; i++) n[i] = c(o[i]); return n; }
+      n = {}; vu.set(o, n); for (const k in o) { const v = o[k]; if (typeof v !== 'function') n[k] = c(v); } return n; };
+    return brancher(c(e));
+  }
+  function empreinte(e) {
+    let h = 2166136261 >>> 0; const f = x => { const v = Math.floor((+x || 0) * 100000 + .5) | 0; h = Math.imul(h ^ (v & 255), 16777619); h = Math.imul(h ^ (v >>> 8 & 255), 16777619); h = Math.imul(h ^ (v >>> 16 & 255), 16777619); h = Math.imul(h ^ (v >>> 24), 16777619); };
+    f(e.n); f(e.ra); f(e.score[0]); f(e.score[1]); f(e.poss); f(e.b.porteur); f(e.b.x); f(e.b.y); f(e.b.z); f(e.horloge);
+    for (const j of e.J) { f(j.x); f(j.z); f(j.y); f(j.vx); f(j.vz); f(j.air ? 1 : 0); f(j.exclu > e.t ? 1 : 0); }
+    return h >>> 0;
+  }
   const ROLES = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'], CHAINE = ['AG', 'ARG', 'DC', 'ARD', 'AD'];
   // places en attaque (repère d'attaque) et en défense 0-6 (x dans le repère de l'équipe qui attaque : l'ailier droit défend face à l'ailier gauche)
   const ATT = {AG: [-8.7, 2.3], ARG: [-5.2, 10.2], DC: [0, 11.3], ARD: [5.2, 10.2], AD: [8.7, 2.3], PIV: [.9, 6.7]};
   const DEFX = {AD: -7, ARD: -4.2, PIV: -1.4, DC: 1.4, ARG: 4.2, AG: 7};
-  const zoneZ = (x, r) => Math.abs(x) <= 1.5 ? r : Math.sqrt(Math.max(0, r * r - (Math.abs(x) - 1.5) ** 2));
+  const zoneZ = (x, r) => Math.abs(x) <= 1.5 ? r : Math.sqrt(Math.max(0, r * r - (Math.abs(x) - 1.5) * (Math.abs(x) - 1.5)));
   const loc = (f, p) => f === 0 ? {x: p.x, z: p.z} : {x: -p.x, z: 40 - p.z};   // monde → repère d'attaque de l'équipe f (et l'inverse : même calcul)
   const mon = loc;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -29,16 +73,16 @@ const Match7 = (() => {
   }
   // cfg = {equipes: [{joueurs: [{role, nom, s}, × 6], gb: {nom, s}}, × 2], duree (secondes par mi-temps), graine}
   function creer(cfg) {
-    const r = alea(cfg.graine || 1), J = [];
+    const J = [];
     for (const eq of [0, 1]) {
       const E = cfg.equipes[eq];
       ROLES.forEach((role, i) => { const j = E.joueurs.find(x => x.role === role) || E.joueurs[i];
         J.push({i: J.length, eq, role, nom: j.nom, p: D.profilChamp(j.s), x: 0, z: 20, y: 0, vx: 0, vz: 0, vy: 0, ch: 0, btn: false, air: false, tAir: 0, tApex: 0, h: 0, cap: 0, gele: 0, m: {}}); });
       J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, p: D.profilGardien(E.gb.s), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
     }
-    const e = {t: 0, r, J, duree: cfg.duree || 150, per: 1, horloge: cfg.duree || 150, phase: 'pause', tPause: 1.6, apres: null, score: [0, 0], poss: 0, tPoss: 0,
+    const e = {t: 0, ra: (cfg.graine >>> 0) || 1, n: 0, J, duree: cfg.duree || 150, per: 1, horloge: cfg.duree || 150, phase: 'pause', tPause: 1.6, apres: null, score: [0, 0], poss: 0, tPoss: 0,
       b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}]};
-    engagement(e, 0);
+    brancher(e); engagement(e, 0);
     if (e.tuto) scenario(e);
     return e;
   }
@@ -570,7 +614,7 @@ const Match7 = (() => {
   // une image. cmds[eq] = {mx, mz (joystick), a (saut / tir / contre, maintenu), b (passe / changer), ax, ay (visée)} ou rien (ordinateur) ;
   // tir : {ax, ay, type, cote} = le tir dessiné, envoyé une seule fois ; gardien : true = cette équipe arrête elle-même les tirs, main : {x, y} = où vont ses mains
   function pas(e, dt, cmds = []) {
-    e.dt = dt; e.t += dt;
+    e.dt = dt; e.t += dt; e.n++;
     if (e.phase === 'fin') return e;
     e.humain = [0, 1].map(q => !!cmds[q]); e.demoVol = !!(e.tuto && cmds[0]?.demo);   /* démo d'un tuto : le vol de ballon réussit toujours, pour montrer le geste */ e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
     for (const q of [0, 1]) if (cmds[q]?.course) lancerCourse(e, q, cmds[q].course);
@@ -709,6 +753,6 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  return {creer, pas, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  return {creer, pas, avancer, rythme, TICK, copier, empreinte, propre, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;
