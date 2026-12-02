@@ -71,7 +71,7 @@
     <button type="button" class="btn gold large" id="dt-match">Jouer le match</button>
     <div class="dt-deux">
       <h2>Match à deux <small>essai</small></h2>
-      <p>Deux téléphones, la même page : choisissez le même mot, puis « Rejoindre » chacun de votre côté. Ton équipe et ta note sont celles réglées au-dessus ; le match dure 2 × 1 min 30.</p>
+      <p>Deux téléphones, la même page : choisissez le même mot, puis « Rejoindre » chacun de votre côté. Ton équipe et ta note sont celles réglées au-dessus ; le match dure 2 × 4 min.</p>
       <label for="dt-salle">Mot de la salle<input type="text" id="dt-salle" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="par exemple : medoc-rouge"></label>
       <button type="button" class="btn gold large" id="dt-rejoindre">Rejoindre</button>
       <p id="dt-deux-etat" role="status"></p>
@@ -255,11 +255,11 @@ function rejoindreSalle() {
   if (!CARTES.length || MJ.el) return;
   quitterSalle(); garder('mhc-salle-test', mot);
   const eqA = $('#dt-eq').value, n = +$('#dt-m-note').value, moiEq = {e: equipeMatch(eqA, n), g: genreEquipe(eqA), nom: eqA};
-  liaison = NetJeu.liaison({url: RELAIS, salle: 'essai-' + mot.padEnd(4, '0'), places: [0, 1], moi: moiEq, M: Match7, duree: 90, dire: etatDeux,
+  liaison = NetJeu.liaison({url: RELAIS, salle: 'essai-' + mot.padEnd(4, '0'), places: [0, 1], moi: moiEq, M: Match7, duree: 240, dire: etatDeux,
     attente: 'En attente de l’autre joueur : il doit entrer le même mot.',
     abandon: () => { if (MJ.el) fermerMini(); quitterSalle(); },
     // les deux équipes sont connues : on ouvre le terrain (cfg.net.pret() est appelé par la scène une fois chargée)
-    ouvrir: L => { const lui = L.lui, cfg = {equipes: [moiEq.e, lui.e], genres: [moiEq.g, lui.g], noms: [moiEq.nom, moiEq.nom === lui.nom ? lui.nom + ' bis' : lui.nom], duree: 90, net: L.net};
+    ouvrir: L => { const lui = L.lui, cfg = {equipes: [moiEq.e, lui.e], genres: [moiEq.g, lui.g], noms: [moiEq.nom, moiEq.nom === lui.nom ? lui.nom + ' bis' : lui.nom], duree: 240, net: L.net};
       Touches.demanderMain().then(v => { $('#dt-main').value = v;
         ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Bouton B"><span>B</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg)); }); }});
 }

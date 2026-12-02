@@ -86,7 +86,7 @@ insert into parametres values (1, '{
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
   "tuto_pieces": {"base": 20, "combo": 50},
-  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "joueur_duree": 90, "pvp_classe_joueur": true, "joueur_secours_minutes": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
+  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "joueur_duree": 240, "pvp_classe_joueur": true, "joueur_secours_minutes": 30, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
   "ligue_matchs_jour": 5, "ligue_taille": 10, "ligue_divisions": 8, "ligue_montee": 3, "ligue_descente": 3, "ligue_meme_adversaire": 2,
@@ -3516,7 +3516,7 @@ end $$;
 create or replace function match_joueur_garde(e jsonb) returns void language plpgsql stable security definer set search_path = public as $$
 begin
   if e ? 'joueur' and exists (select 1 from matchs_joueur j where j.id::text = e ->> 'joueur' and j.statut = 'attente' and j.lance is not null
-      and j.lance > now() - make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 10))) then
+      and j.lance > now() - make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 30))) then
     raise exception 'Ce match se joue au joystick : termine-le (s’il s’est interrompu, tu pourras le simuler dans quelques minutes)';
   end if;
 end $$;
@@ -3580,7 +3580,7 @@ begin
   if coalesce(p_joueur, false) then
     -- mode joueur : le match au joystick. Mes 7 alignés contre l'équipe de l'ordinateur, la graine et la durée : figés ici, donnés au
     -- téléphone et au relais, qui rejoue le match et donne le score (relais_resultat). Ni blessure ni remplaçant dans ce match.
-    eqj := equipe_match7(p.user_id); eqo := equipe_ordi_match7(fb, eqj ->> 'g'); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 90);
+    eqj := equipe_match7(p.user_id); eqo := equipe_ordi_match7(fb, eqj ->> 'g'); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 240);
     insert into matchs_joueur (genre, user_id, equipes, graine, duree) values ('solo', p.user_id, jsonb_build_array(eqj, eqo), 1 + floor(random() * 2147483646)::int, v_d)
       returning id into v_j;
     insert into matchs_direct (user_id, etat) values (p.user_id, e || jsonb_build_object('joueur', v_j));
@@ -3852,7 +3852,7 @@ begin
 end $$;
 drop function if exists pvp_nouveau(uuid, uuid, boolean, int);
 -- p_joueur : le match se joue au joystick (Classé : toujours, pvp_classe_joueur ; défi : au choix). Le match « Entraîneur » est préparé quand
--- même (c'est lui qui est conclu, avec le score du relais ; sans score au bout de 10 minutes, pvp_cron le finit avec les adjoints) ; les deux
+-- même (c'est lui qui est conclu, avec le score du relais ; sans score au bout de joueur_secours_minutes, pvp_cron le finit avec les adjoints) ; les deux
 -- équipes sont figées ici pour les deux téléphones et le relais.
 create or replace function pvp_nouveau(p_a uuid, p_b uuid, p_classe boolean, p_attente int, p_joueur boolean default false) returns uuid language plpgsql security definer set search_path = public as $$
 declare pa profils; pb profils; fa jsonb; fb jsonb; e jsonb; v_id uuid; t numeric := pvp_maintenant(); v_j uuid;
@@ -3874,7 +3874,7 @@ begin
     returning pvp_matchs.id into v_id;
   if coalesce(p_joueur, false) then
     insert into matchs_joueur (genre, pvp, equipes, graine, duree) values ('pvp', v_id, jsonb_build_array(equipe_match7(p_a), equipe_match7(p_b)),
-      1 + floor(random() * 2147483646)::int, coalesce((param('joueur_duree') #>> '{}')::int, 90)) returning id into v_j;
+      1 + floor(random() * 2147483646)::int, coalesce((param('joueur_duree') #>> '{}')::int, 240)) returning id into v_j;
     update pvp_matchs set joueur = v_j where id = v_id;
   end if;
   return v_id;
@@ -4184,7 +4184,7 @@ begin
   e := e || jsonb_build_object('ia', match_ia(st), 'sept_jeu', true);
   e := match_absents(e, p.user_id);
   if jst then   -- le Classé se joue au joystick : mon équipe contre celle du fantôme, jouée par l'ordinateur ; le relais donne le score
-    eqj := equipe_match7(p.user_id); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 90);
+    eqj := equipe_match7(p.user_id); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 240);
     insert into matchs_joueur (genre, user_id, equipes, graine, duree) values ('solo', p.user_id, jsonb_build_array(eqj, eqf), 1 + floor(random() * 2147483646)::int, v_d)
       returning id into v_j;
     insert into matchs_direct (user_id, etat) values (p.user_id, (e - 'sept_jeu') || jsonb_build_object('joueur', v_j));
@@ -4567,7 +4567,8 @@ create or replace function pvp_invitations_de(p_uid uuid) returns jsonb language
 $$;
 
 -- ── tâche de fond (pg_cron, chaque minute) : file et invitations périmées ; un match à deux dont les joueurs sont partis avance
--- seul (avec leurs adjoints) ; un match oublié depuis plus de 10 minutes est joué jusqu'au bout
+-- seul (avec leurs adjoints) ; un match oublié depuis plus de 10 minutes est joué jusqu'au bout (un match au joystick : depuis plus de
+-- joueur_secours_minutes, il dure plus longtemps et le relais ne touche pas à la ligne pendant qu'il se joue)
 create or replace function pvp_cron() returns int language plpgsql security definer set search_path = public as $$
 declare m pvp_matchs; n int := 0; e jsonb; meta jsonb;
 begin
@@ -4575,7 +4576,7 @@ begin
   update pvp_invitations set statut = 'expiree' where statut = 'attente' and cree_le < now() - make_interval(secs => parami('pvp_invitation_secondes'));
   for m in select * from pvp_matchs where statut in ('propose', 'prepa') for update skip locked loop perform pvp_phase_maj(m.id); end loop;
   for m in select * from pvp_matchs where statut = 'direct' and maj < now() - interval '30 seconds' for update skip locked loop
-    if m.maj < now() - interval '10 minutes' then
+    if m.maj < now() - case when m.joueur is null then interval '10 minutes' else make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 30)) end then
       e := m.etat - 'sept_jeu'; meta := m.meta || jsonb_build_object('pause', null, 'vu', jsonb_build_object('a', 0, 'b', 0));
       if e ? 'sept' then e := match_7m_resoudre(e, null, null); end if;
       if (e ->> 't')::int > (e ->> 'bloc')::int * 300 then e := match_reprendre_tranche(e); end if;
@@ -5872,6 +5873,9 @@ update parametres set valeurs = valeurs || '{"match_pause_max_secondes": 0}' whe
 update parametres set valeurs = valeurs || '{"vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200}}'
   where valeurs -> 'vente' = '{"bronze": 10, "argent": 40, "or": 150, "ultime": 600}'::jsonb;
 update parametres set valeurs = valeurs || '{"club_demande_heures": 4}' where (valeurs ->> 'club_demande_heures')::int = 8;
+-- mode joueur : 2 × 4 min au lieu de 2 × 1 min 30 (demande de Maël, 2 déc. 2026 : « le temps des matchs n'est pas assez long ») ; le secours suit
+update parametres set valeurs = valeurs || '{"joueur_duree": 240}' where (valeurs ->> 'joueur_duree')::int = 90;
+update parametres set valeurs = valeurs || '{"joueur_secours_minutes": 30}' where (valeurs ->> 'joueur_secours_minutes')::int = 10;
 -- 20 nov. 2026 (fatigue de chaque joueur) : au plus 1 blessure par match (Maël : « 2 blessures par match c'est trop ») ; seulement si
 -- la valeur est encore l'ancienne
 update parametres set valeurs = valeurs || '{"blessures_max": 1}' where (valeurs ->> 'blessures_max')::int = 2;

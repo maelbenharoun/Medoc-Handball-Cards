@@ -1424,7 +1424,7 @@ function defiJoueur(d) { return matchJoueur(d); }
 // finit à ma place), le jeu demande le résultat au serveur (attendreResultatJoueur). Le jeu n'envoie jamais de score.
 function matchJoueur(d) {
   if (!defiJoueurPret()) return;
-  const pur = t => String(t || '').replace(/[<>&"'`]/g, '').slice(0, 24), lui = pur(d.adversaire) || 'Adversaire', duree = d.duree || 90;
+  const pur = t => String(t || '').replace(/[<>&"'`]/g, '').slice(0, 24), lui = pur(d.adversaire) || 'Adversaire', duree = d.duree || 240;
   if (!d.moi?.e || !d.lui?.e) return toast('Match impossible : équipes non reçues');
   const moi = {e: NetJeu.equipeSure(d.moi.e, Match7.ROLES), g: d.moi.g === 'F' ? 'F' : 'M', nom: pur(S().pseudo)}, adv = {e: NetJeu.equipeSure(d.lui.e, Match7.ROLES), g: d.lui.g === 'F' ? 'F' : 'M', nom: lui};
   let el = null;
@@ -3581,7 +3581,7 @@ function fenetreDefi(pseudo) {
     <button class="lien voir-eq" data-voir-equipe="${esc(pseudo)}">Voir son équipe ›</button>
     <p class="sub petit">${esc(pseudo)} reçoit ton invitation (2 minutes pour accepter), puis vous jouez le match ensemble, en direct.</p>
     <button class="btn gold large" data-act="defi-joueur" style="width:100%">🎮 Défi</button>
-    <p class="sub petit"><b>Défi</b> : le match 7 contre 7 au joystick, chacun dirige ses joueurs (2 × 1 min 30). ${A.defiPieces ?? 30} pièces au gagnant.</p>
+    <p class="sub petit"><b>Défi</b> : le match 7 contre 7 au joystick, chacun dirige ses joueurs (2 × 4 min). ${A.defiPieces ?? 30} pièces au gagnant.</p>
     <button class="btn large" data-act="defi-live" style="width:100%">📋 Défi entraîneur</button>
     <p class="sub petit"><b>Défi entraîneur</b> : chacun sa tactique, ses changements et 3 temps morts de 20 s. ${A.defiPieces ?? 30} pièces au gagnant.</p></div>`);
 }
@@ -4958,7 +4958,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=162').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=163').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
