@@ -104,7 +104,7 @@ let relaisPid = 0;
   if (SP) await A.screenshot({path: SP + '/defi-choix.png'});
   await A.click('[data-act="defi-joueur"]'); await A.waitForSelector('#pvp-file:not([hidden])');
   await B.evaluate(() => Compte.rafraichir().then(() => majEntete())); await B.waitForSelector('#pvp-invit:not([hidden])', {timeout: 8000});
-  verif('Bob voit « Alice te défie : match au joystick ! »', /Alice te défie : match au joystick/.test(await B.$eval('#pvp-invit', x => x.textContent)));
+  verif('Bob voit « Alice te défie en mode joueur ! »', /Alice te défie en mode joueur/.test(await B.$eval('#pvp-invit', x => x.textContent)));
   await B.click('[data-pvp-inv$=":1"]');
   await Promise.all([A.waitForSelector('#pvp-pres', {timeout: 10000}), B.waitForSelector('#pvp-pres', {timeout: 10000})]);
   verif('accepté : la présentation des équipes des deux côtés', true);
@@ -129,7 +129,7 @@ let relaisPid = 0;
   // ── Classé : file, « Match trouvé », présentation, match au joystick ; un joueur part, l'autre finit contre l'ordinateur ; trophées
   const tr0 = await q('select pseudo, trophees from profils where user_id in ($1, $2) order by pseudo', [U.Alice, U.Bob]);
   for (const p of [A, B]) { await p.evaluate(() => { location.hash = '#classe'; }); await p.waitForSelector('[data-act="pvp-chercher"]:not([disabled])'); }
-  verif('Classé : le texte annonce le match au joystick', /au joystick/.test(await A.$eval('main', x => x.textContent)));
+  verif('Classé : le texte annonce le match au joystick', /en mode joueur/.test(await A.$eval('main', x => x.textContent)));
   await A.click('[data-act="pvp-chercher"]'); await attendre(800); await B.click('[data-act="pvp-chercher"]');
   await Promise.all([A, B].map(p => p.waitForSelector('#pvp-pret', {timeout: 15000})));
   for (const p of [A, B]) await p.click('#pvp-pret .btn.gold');

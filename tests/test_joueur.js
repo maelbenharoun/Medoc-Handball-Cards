@@ -36,7 +36,7 @@ let relaisPid = 0;
   verif('un score sans la clé : refusé', /Relais refusé/.test((await base('relais_resultat', null, ['', J.salle, 30, 0])).erreur || ''));
   verif('avant que le relais ait le match : pas de résultat', (await base('match_joueur_resultat', U.Alice, [J.salle])).attente === true);
   verif('le résultat d’un autre joueur : refusé', !!(await base('match_joueur_resultat', U.Bob, [J.salle])).erreur);
-  verif('la suite d’un match au joystick ne se joue pas en mode entraîneur', /joystick/.test((await base('match_bloc', U.Alice, [null, null, false])).erreur || ''));
+  verif('la suite d’un match au joystick ne se joue pas en mode entraîneur', /mode joueur/.test((await base('match_bloc', U.Alice, [null, null, false])).erreur || ''));
 
   // ── 2. le vrai relais, en local
   const relais = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT_RELAIS), '--var', `SUPABASE_URL:http://127.0.0.1:${PORT_JEU}`, '--var', `CLE_JEU:${CLE}`],
@@ -70,7 +70,7 @@ let relaisPid = 0;
   const J2 = r.joueur; verif('un amical en mode joueur', !!J2?.salle && J2.type === 'amical', r.erreur || J2);
   const p = jouer(J2, 3000); await attendre(300);
   x = await p;
-  verif('pendant que le relais a le match, « Simuler » est refusé', /joystick/.test((await base('match_simuler_fin', U.Alice, [])).erreur || '') || !(await q('select 1 from matchs_direct where user_id = $1', [U.Alice])).length);
+  verif('pendant que le relais a le match, « Simuler » est refusé', /mode joueur/.test((await base('match_simuler_fin', U.Alice, [])).erreur || '') || !(await q('select 1 from matchs_direct where user_id = $1', [U.Alice])).length);
   for (let k = 0; k < 40; k++) { r = await base('match_joueur_resultat', U.Alice, [J2.salle]); if (!r.attente) break; await attendre(250); }
   verif(`je quitte au pas 3 000 : l’ordinateur finit le match, il est conclu (${r.match?.a} – ${r.match?.b})`, x.coupe && r.match && r.match.a + r.match.b >= 0 && !r.etat?.matchDirect, r.erreur || r);
 

@@ -1119,7 +1119,7 @@ export async function duel(sc, cfg) {
   }
   function evenements() {
     for (const ev of e.ev.splice(0)) {
-      if (ev === 'saut') { vibrer(12); if (att) miniAide('Vise au joystick · A au sommet pour tirer !'); }
+      if (ev === 'saut') { vibrer(12); if (att) miniAide('Vise au stick · A au sommet pour tirer !'); }
       else if (ev === 'tir') { son('tap'); miniAide(''); }
       else if (ev === 'parfait' && att) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
       else if (ev === 'but') S.buts[0].bosse(e.b.x, Math.min(1.9, e.b.y));

@@ -3517,7 +3517,7 @@ create or replace function match_joueur_garde(e jsonb) returns void language plp
 begin
   if e ? 'joueur' and exists (select 1 from matchs_joueur j where j.id::text = e ->> 'joueur' and j.statut = 'attente' and j.lance is not null
       and j.lance > now() - make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 10))) then
-    raise exception 'Ce match se joue au joystick : termine-le (s’il s’est interrompu, tu pourras le simuler dans quelques minutes)';
+    raise exception 'Ce match se joue en mode joueur : termine-le (s’il s’est interrompu, tu pourras le simuler dans quelques minutes)';
   end if;
 end $$;
 
@@ -3630,7 +3630,7 @@ begin
   select * into cur from matchs_direct where user_id = p.user_id for update;
   if not found then raise exception 'Pas de match en cours'; end if;
   e := cur.etat; n := jsonb_array_length(e -> 'ev');
-  if e ? 'joueur' then raise exception 'Ce match se joue au joystick'; end if;
+  if e ? 'joueur' then raise exception 'Ce match se joue en mode joueur'; end if;
   if e ? 'sept' then raise exception 'Jet de 7 m en cours'; end if;
   -- la dernière tranche jouée, le jeu la raconte (on peut encore faire des changements) ; le résultat vient à l'appel suivant
   if (e ->> 'bloc')::int >= 12 then return match_conclure(p.user_id, e, 1) || jsonb_build_object('vue', match_vue(e, n)); end if;
