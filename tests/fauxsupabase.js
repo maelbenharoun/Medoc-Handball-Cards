@@ -113,6 +113,8 @@ async function demarrer(options = {}) {
     return json(404, {message: 'route inconnue ' + url.pathname});
   }
   async function brancher(ctx) {
+    // MHC_GFX=moyen ou haut : les tests des scènes 3D rejoués à ce niveau de graphismes (sinon Auto : Faible sans carte graphique)
+    if (process.env.MHC_GFX) await ctx.addInitScript(n => { try { localStorage.setItem('mhc-gfx', n); } catch (e) {} }, process.env.MHC_GFX);
     // l'intro du jour est déjà vue (sauf si le test la demande avec ?intro, ou options.intro)
     if (!options.intro) await ctx.addInitScript(() => { try { localStorage.setItem('mhc-intro', new Date().toLocaleDateString('sv')); } catch (e) {} });
     await ctx.route(URL_SB + '/**', gerer);

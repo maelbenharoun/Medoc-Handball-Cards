@@ -1,0 +1,9 @@
+{
+  "profil": "faible",
+  "activerModule": false,
+  "familles": [],
+  "rotationVol": false,
+  "rebondVisuelOptionnel": false,
+  "finitions": false,
+  "sourceUnique": "positions, événements et résultats du moteur existant"
+}

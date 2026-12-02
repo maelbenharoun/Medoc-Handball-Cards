@@ -1,0 +1,14 @@
+{
+  "profil": "moyen",
+  "activerModule": true,
+  "familles": [
+    "jet",
+    "suspension",
+    "parade",
+    "passe"
+  ],
+  "rotationVol": true,
+  "rebondVisuelOptionnel": true,
+  "finitions": true,
+  "sourceUnique": "positions, événements et résultats du moteur existant"
+}

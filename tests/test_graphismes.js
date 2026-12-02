@@ -64,6 +64,17 @@ const G = require('../graphismes.js');
   const taille = await p.$eval('.t3-gl', c => [c.width, c.clientWidth]);
   verif('au niveau Moyen, l’image est dessinée en × 1,5 (× 1 avant)', Math.abs(taille[0] / taille[1] - 1.5) < .02, taille);
   verif('aucune erreur dans la page', !err.length, err.join(' | '));
+  // ── niveau Haut : les gestes du pack (rythme, rotation du ballon en vol, finitions) pendant un match, sans erreur ──
+  const ctx2 = await b.newContext({viewport: {width: 390, height: 844}});
+  await ctx2.route(/cdn\.jsdelivr\.net/, r => { const m = r.request().url().match(/three@[\d.]+\/(.*)$/); r.fulfill({contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, 'node_modules/three', m[1]))}); });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('mhc-gfx', 'haut'); localStorage.setItem('mhc-main', 'D'); } catch (e) {} });
+  const p2 = await ctx2.newPage(), err2 = [], dem2 = []; p2.on('pageerror', e => err2.push(e.message)); p2.on('request', r => dem2.push(r.url()));
+  await p2.goto(web.url + 'duel-test.html'); await p2.waitForSelector('#dt-eq option', {state: 'attached'});
+  await p2.click('#dt-match'); await p2.waitForSelector('.t3-gl', {timeout: 60000});
+  await p2.waitForFunction(() => !/00:00/.test(document.querySelector('.j7-score')?.textContent || '00:00'), null, {timeout: 60000}).catch(() => {});
+  for (let i = 0; i < 6; i++) { await p2.keyboard.down('Shift'); await p2.waitForTimeout(350); await p2.keyboard.up('Shift'); await p2.waitForTimeout(1500); }   // des passes : geste, ballon en vol
+  verif('niveau Haut : le module des gestes du pack est chargé', dem2.some(u => /qualite\/gestes\/gestes-cosec\.js/.test(u)));
+  verif('niveau Haut : le match tourne (passes, ballon en vol) sans erreur', !err2.length && !!(await p2.$('.t3-gl')), err2.join(' | '));
   await b.close(); await web.fermer();
   process.exit(bilan() ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

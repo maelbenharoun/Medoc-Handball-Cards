@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {courbeGeste, rotationVol, finitions} from './modeles/cosec/qualite/gestes/gestes-cosec.js';
 import {makeShot as filetTir, tick as filetPas, deform as filetDeforme, backDepth as filetFond, ballRadius as RAYON} from './modeles/cosec/physique-filet.js';
 
 const V = '33';
@@ -115,7 +116,7 @@ function chargerGenre(g) {
     for (const [nom, src] of Object.entries(MIROIRS)) clips[nom] = miroirClip(clips[src], nom);
     preparerClips(clips, index.characters[g]);
     const fin = orm ? {roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1} : null;
-    const matTete = new THREE.MeshStandardMaterial({map: tete, normalMap: normale, roughness: .62, ...fin});
+    const matTete = new THREE.MeshStandardMaterial({name: 'tete', map: tete, normalMap: normale, roughness: .62, ...fin});
     const mat = Object.fromEntries(KITS.map((k, i) => [k, new THREE.MeshStandardMaterial({map: kits[i], normalMap: normale, roughness: .86, ...fin})]));
     return {g: mod, clips, rep: reperesClips(index.characters[g], clips), matTete, mat, genre: g, index: index.characters[g]};
   })().catch(e => { delete ressources[g]; throw e; });
@@ -273,6 +274,22 @@ class Joueur {
 }
 // avancement d'un geste (0 à 1) à l'instant t, pour que ses repères tombent aux instants du jeu : points = [[instant, avancement], …]
 // dans l'ordre ; avant le premier et après le dernier, l'avancement reste à leur valeur
+// Gestes aux niveaux Moyen et Haut (module du pack de Maël, 2 déc. 2026 : modeles/cosec/qualite/gestes/, voir sa notice) : les mêmes
+// repères aux mêmes instants (le lâcher, le contact… ne bougent pas, le jeu ne change pas), mais entre deux repères le geste n'avance
+// plus à vitesse constante : préparation plus longue, accélération vers le lâcher, poussée de la parade plus tardive et plus vive.
+// famille : jet, suspension, parade ou passe ; noms : le nom de chaque point (debut, arme, appel, lacher, contact, retour, reception,
+// fin). Au niveau Faible, ou si les points ne conviennent pas à la courbe (instants égaux, avancement qui recule) : suivre(), comme avant.
+const COURBES = new Map();
+function rythme(famille, noms, t, ...points) {
+  const n = GFX.niveau;
+  if (!n || n === 'faible') return suivre(t, ...points);
+  const cle = famille + n + noms + '|' + points;
+  let f = COURBES.get(cle);
+  if (f === undefined) { if (COURBES.size > 400) COURBES.clear();
+    try { f = courbeGeste(n, famille, points.map(([pt, u], i) => ({nom: noms[i], t: pt, u}))); } catch (e) { f = null; }
+    COURBES.set(cle, f); }
+  return f ? f(t) : suivre(t, ...points);
+}
 function suivre(t, ...points) {
   if (t <= points[0][0]) return points[0][1];
   for (let i = 1; i < points.length; i++) if (t <= points[i][0]) { const [t0, u0] = points[i - 1], [t1, u1] = points[i]; return u0 + (u1 - u0) * (t - t0) / Math.max(1e-6, t1 - t0); }
@@ -391,10 +408,17 @@ class Salle {
   }
   joueur(role, kit, R = this.R, gaucher = false) {   // R : les ressources d'un genre (match 7 contre 7 : une équipe de joueuses contre des joueurs)
     if (this.joueurs[role] && this.joueurs[role].R !== R) { this.sc.remove(this.joueurs[role].g); delete this.joueurs[role]; }
-    const j = this.joueurs[role] ||= (() => { const j = new Joueur(R, kit); this.sc.add(j.g); return j; })();
+    const j = this.joueurs[role] ||= (() => { const j = new Joueur(R, kit); this.sc.add(j.g); this.aFinir = true; return j; })();
     j.gauche(gaucher); j.g.visible = true; j.sansGestes(); j.numero(null); j.ancre = false; j.enlair = j.sorti = false; j.sauteT = 0; j.g.position.set(0, 0, 0); j.g.rotation.set(0, 0, 0); j.aller('repos', 0);
     j.capCible = null; j.pp = null; j.vit.set(0, 0, 0);   // nouvel essai : rien d'hérité
     return j;
+  }
+  // Finitions des niveaux Moyen et Haut (module du pack) : ballon plus contrasté, tissu des tenues un peu moins mat, relief plus marqué ;
+  // sur des copies des matériaux (textures, tenues, numéros et squelette inchangés) ; refaites quand un joueur arrive dans la scène
+  finir() {
+    this.aFinir = false; this.fin?.dispose(); this.fin = null;
+    if (this.niveau === 'faible' || this.leger) return;
+    try { this.fin = finitions(this.niveau, {ballon: this.ballon, joueurs: Object.values(this.joueurs).map(j => j.o)}); } catch (e) { this.fin = null; }
   }
   // compile les matériaux et fait un premier rendu avant de lancer l'horloge du jeu (sinon le premier affichage saute)
   prechauffer() { this.r.compile(this.sc, this.cam); this.maj(0); this.horloge = performance.now(); }
@@ -423,11 +447,20 @@ class Salle {
     this.w = 0; this.taille();
   }
   maj(dt, cible) {
+    if (this.aFinir) this.finir();
     for (const j of Object.values(this.joueurs)) if (j.g.visible) j.maj(dt);
     for (const b of this.buts) b.maj(dt);
     // le ballon roule dans le sens où il avance (ses panneaux se voient tourner)
     const p = this.ballon.position, dx = p.x - this.pb.x, dy = p.y - this.pb.y, dz = p.z - this.pb.z, d = Math.hypot(dx, dy, dz);
-    if (d > 1e-4 && d < 3) { this.axe.set(dz, 0, -dx); if (this.axe.lengthSq() < 1e-8) this.axe.set(1, 0, 0); this.ballon.rotateOnWorldAxis(this.axe.normalize(), d / RAYON * .6); }
+    // En vol aux niveaux Moyen et Haut (la scène l'annonce à chaque image par enVol = 'jet', 'suspension' ou 'passe') : la rotation du
+    // lancer donnée par le module du pack (un axe d'après la vitesse de départ, à vitesse constante), reprise depuis l'orientation du
+    // moment ; elle ne touche jamais à la position. Sinon, comme avant : il roule dans le sens où il avance.
+    const vol = this.enVol; this.enVol = null;
+    if (vol && this.niveau !== 'faible' && !this.leger && dt > 0 && d > 1e-4 && d < 3) {
+      if (!this.rot || this.rot.g !== vol) { const r = rotationVol(THREE, this.niveau, this.ballon.quaternion, this.axe.set(dx, dy, dz).divideScalar(dt), {geste: vol}); this.rot = r && {r, g: vol, ms: 0}; }
+    } else this.rot = null;
+    if (this.rot) { this.rot.ms += dt * 1000; this.rot.r.sample(this.rot.ms, this.ballon.quaternion); }
+    else if (d > 1e-4 && d < 3) { this.axe.set(dz, 0, -dx); if (this.axe.lengthSq() < 1e-8) this.axe.set(1, 0, 0); this.ballon.rotateOnWorldAxis(this.axe.normalize(), d / RAYON * .6); }
     this.pb.copy(p);
     if (cible) { this.soleil.target.position.copy(cible); this.soleil.position.copy(cible).add(new THREE.Vector3(5, 15, 7)); }
     this.r.render(this.sc, this.cam);
@@ -453,7 +486,7 @@ class Salle {
     // caméra derrière un mur du fond (les buts sont en z = 0 et 40, les murs 3 m derrière) ou au-dessus de la charpente : on coupe ce qui la gêne
     this.coupes[0].constant = pz < -1.9 ? 1.9 : 1e3; this.coupes[1].constant = pz > 41.9 ? 41.9 : 1e3; this.coupes[2].constant = py > 5.8 ? Math.max(4.2, Math.min(5.8, py - 1.5)) : 1e3;
   }
-  detruire() { this.detruite = true; this.ro?.disconnect(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
+  detruire() { this.detruite = true; this.fin?.dispose(); this.ro?.disconnect(); this.r.dispose(); this.r.forceContextLoss?.(); this.r.domElement.remove(); }
 }
 
 // une seule salle par mini-jeu ouvert (le contexte WebGL est gardé d'un essai à l'autre)
@@ -481,7 +514,7 @@ function parade(gb, droite, centre, hauteur) {
   return {nom, contact: gb.R.rep[nom].contact};
 }
 // la parade à l'instant t (ms) depuis le choix : le contact du clip (bras ou jambe sur le ballon) tombe à « en » ms, tenu, puis retour
-const jouerParade = (gb, P, t, en = 170) => gb.geste(P.nom, suivre(t, [0, 0], [en, P.contact], [en + 420, P.contact + .04], [en + 950, 1]), .06);
+const jouerParade = (gb, P, t, en = 170) => gb.geste(P.nom, rythme('parade', ['debut', 'contact', 'retour', 'fin'], t, [0, 0], [en, P.contact], [en + 420, P.contact + .04], [en + 950, 1]), .06);
 
 // ── 1. L'arrêt réflexe : caméra haute derrière ton but (but dans la moitié basse, poteaux aux bords de l'écran),
 // le tireur arrive en face, au-dessus de la barre. Dès que le ballon part, sa trajectoire s'affiche en points
@@ -545,7 +578,7 @@ export async function gardien(sc, n) {
     // tireur : le geste du pack, calé sur le jeu (le lâcher du clip tombe à l'instant où le ballon part)
     if (fixe) {   // debout sur le point de 7 m : il arme (le geste tenu un peu avant le lâcher), puis tire, sans sauter
       tireur.mettre(0, 0, Z7);
-      tireur.geste(TIR, suivre(t, [0, 0], [350, rt.lacher * .8], [saut - 140, rt.lacher * .8], [saut, rt.lacher], [saut + 450, 1]));
+      tireur.geste(TIR, rythme('jet', ['debut', 'arme', 'arme', 'lacher', 'fin'], t, [0, 0], [350, rt.lacher * .8], [saut - 140, rt.lacher * .8], [saut, rt.lacher], [saut + 450, 1]));
     } else {   // course d'élan, appel au bout de la course, lâcher en l'air, réception
       if (t < course) { const u = t / course; tireur.mettre(lerp(dep.x, appui.x, u), 0, lerp(dep.z, appui.z, u)); }
       else {
@@ -553,7 +586,7 @@ export async function gardien(sc, n) {
         tireur.mettre(appui.x, Math.sin(Math.PI * u) * .55, appui.z - u * .9);
         if (!tireur.enlair) { tireur.enlair = true; tireur.aller('repos', .15); miniAide('Regarde le ballon…'); }
       }
-      if (t > course - 180) tireur.geste(TIR, suivre(t, [course - 180, 0], [course, rt.appel], [course + saut, rt.lacher], [course + saut + 520, rt.reception], [course + saut + 820, 1]));
+      if (t > course - 180) tireur.geste(TIR, rythme('suspension', ['debut', 'appel', 'lacher', 'reception', 'fin'], t, [course - 180, 0], [course, rt.appel], [course + saut, rt.lacher], [course + saut + 520, rt.reception], [course + saut + 820, 1]));
     }
     // gardien : en attente, puis la parade du pack vers la zone touchée
     if (par) { const v = doux(cl((now - tChoix) / 170)); jouerParade(moi, par, now - tChoix);
@@ -569,7 +602,7 @@ export async function gardien(sc, n) {
       // arrêt : le ballon finit dans les mains du gardien (un peu devant la ligne), et c'est sur lui qu'il rebondit
       const arret = r?.resultat === 'arret', uStop = 1 - .75 / depart.z;
       if (arret) p.lerp(moi.mainProche(p), doux(cl((u - uStop + .3) / .3)));
-      S.ballon.position.copy(p);
+      S.enVol = 'jet'; S.ballon.position.copy(p);
       if (r && (u >= 1 || (arret && u >= uStop))) { fini = true; S.cacherTrajectoire(); impact().then(() => miniFin(r)); }
     }
     S.maj(dt, v3(0, 0, 4));
@@ -675,11 +708,11 @@ export async function contre(sc, n) {
     let t2 = 0, etape = 0, tE = 0, tireur = null, depT = null, ciblT = null, depP = null, filet = false;
     const tir = (j, t) => {   // tir en course du pack : appel à t = 0, lâcher à 300 ms, réception à 520 ms ; vers l'angle opposé
       if (!tireur) { tireur = j; j.aller('repos', .15); depT = null; }
-      j.geste(TC, suivre(t, [-150, 0], [0, rep[TC].appel], [300, rep[TC].lacher], [520, rep[TC].reception], [820, 1]));
+      j.geste(TC, rythme('suspension', ['debut', 'appel', 'lacher', 'reception', 'fin'], t, [-150, 0], [0, rep[TC].appel], [300, rep[TC].lacher], [520, rep[TC].reception], [820, 1]));
       if (t < 300) { S.ballon.position.copy(j.main()); return false; }
       if (!depT) { depT = j.main(); ciblT = v3((j.g.position.x < 0 ? -1 : 1) * 1.1, 1.3, 39.95); }
       const v = cl((t - 300) / 380);
-      if (filet) S.ballon.position.copy(S.buts[1].balle); else S.ballon.position.set(lerp(depT.x, ciblT.x, v), lerp(depT.y, ciblT.y, v), lerp(depT.z, ciblT.z, v));
+      if (filet) S.ballon.position.copy(S.buts[1].balle); else { S.enVol = 'suspension'; S.ballon.position.set(lerp(depT.x, ciblT.x, v), lerp(depT.y, ciblT.y, v), lerp(depT.z, ciblT.z, v)); }
       if (v >= 1 && !etape) { etape = 1; tE = t2; if (r.resultat === 'but') { filet = true; S.buts[1].entrer(ciblT, ciblT.clone().sub(depT).multiplyScalar(1000 / 380)); } }
       return etape && t2 - tE > 900;
     };
@@ -690,10 +723,11 @@ export async function contre(sc, n) {
         // passe à l'épaule du pack : le ballon quitte la main au lâcher du clip (140 ms), le receveur (ou le défenseur) le prend au contact du clip de réception
         const arrivee = 520, tL = 140, inter = r.resultat === 'interception', PA = 'passe_epaule_droite', RE = 'reception_droite';
         const c = inter ? {x: lerp((a.x + sol.x) / 2, d.x, .6), z: (a.z + sol.z) / 2} : sol;
-        if (t < arrivee + 250) ja.geste(PA, suivre(t, [0, 0], [tL, rep[PA].lacher], [tL + 320, 1]));
+        if (t < arrivee + 250) ja.geste(PA, rythme('passe', ['debut', 'lacher', 'fin'], t, [0, 0], [tL, rep[PA].lacher], [tL + 320, 1]));
         if (t < arrivee) {
           const u = t / arrivee, w = cl((t - tL) / (arrivee - tL));
           if (t >= tL && !depP) depP = ja.main();
+          if (depP) S.enVol = 'passe';
           if (depP) S.ballon.position.set(lerp(depP.x, c.x, w), lerp(depP.y, 1.2, w) + Math.sin(Math.PI * w) * 2 * (inter ? .6 : 1), lerp(depP.z, c.z, w)); else S.ballon.position.copy(ja.main());
           jb.mettre(lerp(b.x, sol.x, u), 0, lerp(b.z, sol.z, u));
           if (inter) { jd.mettre(lerp(d.x, c.x, u), 0, lerp(d.z, c.z, u)); jd.regarder(a.x, a.z); jd.geste(RE, suivre(t, [arrivee - 300, 0], [arrivee, rep[RE].contact])); }
@@ -808,7 +842,7 @@ export async function suspension(sc, n) {
       if (phase === 'vol' && u >= 1) tirer(now, true);   // retombé sans tirer
     }
     // le tir : le lâcher du clip 110 ms après le toucher (le ballon part à ce moment-là), puis la réception
-    if (tir) moi.geste(TS, suivre(now - tir.t0, [0, tir.u0], [110, rs.lacher], [460, rs.reception], [800, 1]));
+    if (tir) moi.geste(TS, rythme('suspension', ['appel', 'lacher', 'reception', 'fin'], now - tir.t0, [0, tir.u0], [110, rs.lacher], [460, rs.reception], [800, 1]));
     moi.mettre(jo.x, jo.y, jo.z, 0);
     // contreur : il saute avec toi, bras levés (plus haut que toi si tu tires bas)
     const ds = def.sauteT && now > def.sauteT ? cl((now - def.sauteT) / (Tvol * .8)) : 0;
@@ -825,6 +859,7 @@ export async function suspension(sc, n) {
       const p = v3(lerp(a.x, b.x, u), lerp(a.y, b.y, u) + Math.sin(Math.PI * u) * .2, lerp(a.z, b.z, u));
       if (!tir.rebond && tir.r.resultat === 'arret') p.lerp(gb.mainProche(p), doux(cl((u - .7) / .3)));
       if (!tir.rebond && tir.r.resultat === 'contre') p.lerp(def.mainProche(p), doux(cl((u - .5) / .5)));
+      if (!tir.filet) S.enVol = 'suspension';
       S.ballon.position.copy(tir.filet ? S.buts[1].balle : p);
       if (u >= 1 && !tir.arrive) {
         tir.arrive = true; const res = tir.r.resultat;
@@ -909,7 +944,7 @@ export async function jet7m(J7, z) {
         let dep = null, rebond = null, tR = 0, fini = false;
         etat = now => {
           const t = now - t0;
-          tireur.geste(J7C, suivre(t, [0, ARME], [110, r7.lacher], [560, 1]));   // le lâcher du clip à 110 ms : le ballon part
+          tireur.geste(J7C, rythme('jet', ['debut', 'lacher', 'fin'], t, [0, ARME], [110, r7.lacher], [560, 1]));   // le lâcher du clip à 110 ms : le ballon part
           const v = doux(cl((t - 150) / Math.max(180, duree * .7)));
           if (t > 150) jouerParade(gb, P, t - 150, Math.max(180, duree * .7));
           gb.mettre(lerp(0, dx, v), saut * Math.sin(Math.PI * cl((t - 150) / 420)), .5);
@@ -918,7 +953,7 @@ export async function jet7m(J7, z) {
           if (!rebond) {
             const u = cl((t - 110) / duree), p = v3(lerp(dep.x, cible.x, u), lerp(dep.y, cible.y, u) + Math.sin(Math.PI * u) * .12, lerp(dep.z, cible.z, u));
             if (arret) p.lerp(gb.mainProche(p), doux(cl((u - .7) / .3)));   // dans les mains du gardien
-            S.ballon.position.copy(p);
+            S.enVol = 'jet'; S.ballon.position.copy(p);
             if (u >= 1) {
               tR = now; const a = p.clone();
               if (r.resultat === 'but') { S.buts[0].entrer(a, cible.clone().sub(dep).multiplyScalar(1000 / duree)); rebond = {a, b: a, d: 750, filet: true}; }   // le filet du COSEC prend le ballon
@@ -993,7 +1028,7 @@ function gesteSaut(o, p) {
   else if (p.btn) o.geste(TS9, rs.appel * cl(p.ch || 0));
 }
 // après le tir (t secondes depuis qu'il est parti) : du lâcher du clip à la réception
-const gesteTir = (o, t, type) => { const clip = o.R.rep[TIRS[type]] ? TIRS[type] : TS9, rs = o.R.rep[clip]; o.geste(clip, suivre(t, [0, rs.lacher], [.35, rs.reception ?? .8], [.9, 1])); };
+const gesteTir = (o, t, type) => { const clip = o.R.rep[TIRS[type]] ? TIRS[type] : TS9, rs = o.R.rep[clip]; o.geste(clip, rythme('suspension', ['lacher', 'reception', 'fin'], t, [0, rs.lacher], [.35, rs.reception ?? .8], [.9, 1])); };
 // le contre du pack : flexion quand il s'y prépare, puis appel, bras au plus haut au sommet du saut, réception
 function gesteContre(o, p, pret, unBras) {
   const clip = unBras && o.R.rep.contre_un_bras_droite ? 'contre_un_bras_droite' : 'contre', rc = o.R.rep[clip];
@@ -1001,7 +1036,7 @@ function gesteContre(o, p, pret, unBras) {
   else if (p.btn || pret) o.geste(clip, rc.appel * (p.btn ? cl(p.ch || 0) : .7));
 }
 // la parade d'un gardien qui plonge (p = {t0, t1, x, x0, y} du moteur, t = l'heure du moteur) : le contact du clip tombe à t1
-const gesteParade = (o, P, p, t) => o.geste(P.nom, suivre(t, [p.t0, 0], [Math.max(p.t0 + .08, p.t1), P.contact], [p.t1 + .45, P.contact + .04], [p.t1 + 1, 1]), .06);
+const gesteParade = (o, P, p, t) => o.geste(P.nom, rythme('parade', ['debut', 'contact', 'retour', 'fin'], t, [p.t0, 0], [Math.max(p.t0 + .08, p.t1), P.contact], [p.t1 + .45, P.contact + .04], [p.t1 + 1, 1]), .06);
 
 // ── 5. Le duel 1 contre 1 (demande de Maël, 30 nov. 2026) : un vrai petit match attaque / défense, chacun son tour.
 // Les règles et la physique sont dans duel.js (Duel) : ici, on lit le joystick et le bouton, on fait avancer la manche
@@ -1124,7 +1159,7 @@ export async function duel(sc, cfg) {
     jK.mettre(k.x, ky, .6, 0);
     // ballon : au dribble ou dans la main du porteur (ballon()), ou en vol
     if (b.tenu) S.ballon.position.copy(jA.ballon());
-    else S.ballon.position.set(b.x, b.y, b.z);
+    else { if (e.phase === 'tir') S.enVol = 'suspension'; S.ballon.position.set(b.x, b.y, b.z); }
     // caméra : derrière l'attaquant (un peu plus haut et plus loin quand je défends, pour voir les deux)
     const f = att ? a : {x: (a.x + d.x) / 2, z: Math.max(a.z, d.z)}, c = 1 - Math.exp(-dt / .16), large = S.w > S.h;
     cam.x += (f.x * .8 - cam.x) * c; cam.z += (f.z + (large ? 5.5 : att ? 7 : 8) - cam.z) * c; cam.cx += (f.x * .45 - cam.cx) * c; cam.cz += (f.z - 7 - cam.cz) * c;
@@ -1418,13 +1453,13 @@ export async function match7(sc, cfg) {
         if (j.m.dissu || j.m.gene != null) o.aller('dissuasion', .2); else fondChamp(o, j, {defend: pres});
         if (tire && !['appui', 'hanche'].includes(e.tir.type)) gesteTir(o, e.t - e.tir.t0, e.tir.type);   // le tir, ou sa variante de combo
         else if (o.gs && gesteCombo(o, o.gs, e.t)) {}
-        else if (e.t - o.passeT < .35) o.geste('passe_epaule_droite', suivre(e.t - o.passeT, [0, rep.passe_epaule_droite.lacher], [.35, 1]));
+        else if (e.t - o.passeT < .35) o.geste('passe_epaule_droite', rythme('passe', ['lacher', 'fin'], e.t - o.passeT, [0, rep.passe_epaule_droite.lacher], [.35, 1]));
         else if (def) gesteContre(o, j, pret, j.m.unBras && e.t < j.m.unBras.t);
         if (e.t - o.joieT < 1.6 && e.t >= o.joieT) o.geste('joie_but_un_bras', (e.t - o.joieT) / 1.6, .15);   // le buteur fête son but
       }
     });
     if (por) S.ballon.position.copy(J3[por.i].ballon());
-    else S.ballon.position.set(b.x, b.y, b.z);
+    else { if (e.b.vol) S.enVol = e.b.vol.type === 'passe' ? 'passe' : 'suspension'; S.ballon.position.set(b.x, b.y, b.z); }
     // anneaux : mon joueur ; le receveur de la passe quand j'ai le ballon
     anMoi.visible = !fini && !vue && !moi.absent; anMoi.position.set(moi.x, .03, moi.z);
     const cible = jeu && !vue && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
