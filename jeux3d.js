@@ -1301,6 +1301,8 @@ export async function match7(sc, cfg) {
     effacerTrait(); };
   const envoyerTir = () => { if (peutTirer() && trait.pts.length) C.tir = lireTir(trait.pts, e.J[e.ctl[0]].role); effacerTrait(); };
   const local = e => { const r = z.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+  const centrerStick = p => { joy.x0 = joy.px = p.x; joy.y0 = joy.py = p.y; C.mx = C.mz = 0; joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.firstElementChild.style.transform = ''; };
+  const poserStick = (e, p) => { joy.id = e.pointerId; try { z.setPointerCapture(e.pointerId); } catch (er) {} centrerStick(p); joyEl.classList.add('on'); };
   z.addEventListener('pointerdown', e => {
     if (e.target.closest('.tu-revoir')) { mode = 'demo'; nouveau(); return; }
     if (demo) { mode = 'jeu'; nouveau(); return; }   // pendant la démo : un toucher, et c'est à moi
@@ -1308,21 +1310,22 @@ export async function match7(sc, cfg) {
     if (bt) { C[bt === bA ? 'a' : 'b'] = true; bt.classList.add('on'); try { bt.setPointerCapture(e.pointerId); } catch (er) {} return; }
     const p = local(e);
     // mon joueur est en l'air avec le ballon : je dessine le tir ; l'adversaire a tiré : je dessine la parade ; sinon : le joystick
+    // mode gardien : un pouce posé en bas, du côté du stick, pose le stick (il déplace la parade) ; ailleurs, on dessine la parade
+    if (vue === 'gb' && joy.id === null && p.y > z.clientHeight * .6 && (document.body.classList.contains('main-g') ? p.x > z.clientWidth / 2 : p.x < z.clientWidth / 2)) { poserStick(e, p); return; }
     if (trait.id === null && (vue === 'gb' || peutTirer())) { trait.id = e.pointerId; trait.mode = vue === 'gb' ? 'gb' : 'tir'; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait');
       if (trait.mode === 'gb') C.main = S.surZ(p.x, p.y, ZGB); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; }
     if (vue) return;
     { const qi = trait.id === null ? partenairePres(p) : -1;   // le doigt est posé sur un partenaire sans ballon : je dessine sa course
       if (qi >= 0) { trait.id = e.pointerId; trait.mode = 'course'; trait.qui = qi; trait.pts = [p]; poly.setAttribute('points', `${p.x},${p.y}`); z.classList.add('du-trait'); try { z.setPointerCapture(e.pointerId); } catch (er) {} return; } }
     if (joy.id !== null) return;
-    joy.id = e.pointerId; joy.x0 = p.x; joy.y0 = p.y; try { z.setPointerCapture(e.pointerId); } catch (er) {}
-    joyEl.style.transform = `translate(${p.x}px, ${p.y}px)`; joyEl.classList.add('on'); joyEl.firstElementChild.style.transform = '';
+    poserStick(e, p);
   });
   z.addEventListener('pointermove', e => {
     if (e.pointerId === trait.id) { const p = local(e), d = trait.pts[trait.pts.length - 1]; if (Math.hypot(p.x - d.x, p.y - d.y) > 6) { trait.pts.push(p); poly.setAttribute('points', trait.pts.map(q => `${q.x},${q.y}`).join(' ')); }
       if (trait.mode === 'gb' && vue === 'gb') C.main = S.surZ(p.x, p.y, ZGB) || C.main; return; }
     if (e.pointerId !== joy.id) return;
     const p = local(e); let dx = (p.x - joy.x0) / RJ, dy = (p.y - joy.y0) / RJ; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; }
-    C.mx = dx; C.mz = dy; joyEl.firstElementChild.style.transform = `translate(${dx * RJ}px, ${dy * RJ}px)`;
+    joy.px = p.x; joy.py = p.y; C.mx = dx; C.mz = dy; joyEl.firstElementChild.style.transform = `translate(${dx * RJ}px, ${dy * RJ}px)`;
   });
   const lache = e => {
     for (const [bt, k] of [[bA, 'a'], [bB, 'b']]) if (e.target === bt || bt.contains(e.target) || bt.hasPointerCapture?.(e.pointerId)) { C[k] = false; bt.classList.remove('on'); }
@@ -1399,7 +1402,7 @@ export async function match7(sc, cfg) {
       else if (n === 'passif') annonce('Jeu passif', moi ? 'Ballon rendu' : 'Ballon pour toi', moi ? 'r-rate' : 'r-but', 900);
       else if (n === 'coup-franc') { son('sifflet'); miniAide(moi ? 'Coup franc : repars de plus loin' : 'Bien défendu : coup franc'); aideVue = e.t; }
       else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
-      else if (n === 'tir') { son('tap'); if (e.tir?.f === 0 && e.tir.elan < .4 && !demo) { miniAide('Tir sans élan : cours avant de sauter, le ballon part bien plus fort'); aideVue = e.t; } if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ton gardien jusqu’au ballon'); aideVue = e.t; } }
+      else if (n === 'tir') { son('tap'); if (e.tir?.f === 0 && e.tir.elan < .4 && !demo) { miniAide('Tir sans élan : cours avant de sauter, le ballon part bien plus fort'); aideVue = e.t; } if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : déplace ta parade au stick, ou dessine-la jusqu’au ballon'); aideVue = e.t; } }
       else if (n === 'saut' && e.poss === 0 && !sansTir) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
       else if (n === 'engagement') son('sifflet');
       else if (n === 'manche') { const att = e.duel.n % 2 === 0; son('sifflet'); majScore(); annonce(att ? 'Attaque' : 'Défense', att ? 'À toi de marquer' : `${noms[1]} attaque`, null, 1200); miniAide(att ? 'A : saute, puis dessine ton tir jusqu’au but' : 'A : neutralise ou contre · B : vole le ballon · dessine la parade de ton gardien'); aideVue = e.t; }
@@ -1493,7 +1496,7 @@ export async function match7(sc, cfg) {
     else { povCam = null; S.regarder(cam.x, cam.y, cam.z, cam.cx, .5, cam.cz); }
     // en mode gardien, un repère sur les mains de mon gardien ; trait vert quand mon tir serait parfait (au sommet du saut)
     const pl = vue === 'gb' ? e.J[6].plonge : null;
-    z.classList.toggle('du-vise', !!pl); z.classList.toggle('du-air', jeu && por === moi && moi.air); z.classList.toggle('du-pov', !!vue);
+    z.classList.toggle('du-vise', !!pl); z.classList.toggle('du-air', jeu && por === moi && moi.air); z.classList.toggle('du-pov', !!vue); z.classList.toggle('du-gb', vue === 'gb');
     if (pl) { const p2 = S.ecran(-pl.x, pl.y, ZGB); vis.style.transform = `translate(${p2.x}px, ${p2.y}px)`; vis.firstElementChild.style.transform = ''; vis.classList.remove('rebond'); vis.classList.add('or'); }
     z.classList.toggle('passe-top', vue === 'tir' && por === moi && moi.air && M.qualite(moi) >= 1);
     bA.firstElementChild.style.transform = `scaleY(${moi.air ? 0 : moi.ch})`;
@@ -1563,22 +1566,26 @@ export async function match7(sc, cfg) {
       // la vue : celle du tireur dès que mon porteur saute, le mode gardien dès que l'adversaire tire ; elle reste un instant après le résultat
       tReel += dt;
       const nv = suspendu ? 'tir' : T ? (T.f === 0 ? 'tir' : 'gb') : '';
-      if (nv) { if (nv !== vue) { if (trait.id !== null) effacerTrait(); C.main = null; } vue = nv; tireur = T ? T.de : moi.i; vueFin = tReel + (T ? 1 : .12); }
+      if (nv) { if (nv !== vue) { if (trait.id !== null) effacerTrait(); C.main = null; if (nv === 'gb' && joy.id !== null) centrerStick({x: joy.px, y: joy.py}); /* le pouce qui courait repart du centre : il ne lance pas la parade tout seul */ } vue = nv; tireur = T ? T.de : moi.i; vueFin = tReel + (T ? 1 : .12); }
       else if (vue && tReel > vueFin) { vue = ''; C.main = null; if (trait.id !== null) effacerTrait(); }
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
       const dessin = trait.id !== null && trait.mode === 'course';   // un peu de ralenti pendant que je dessine une course
       const lent = M.rythme(e, [{sansTir, dessin}]);   // le ralenti est décidé par le moteur (le même pour deux joueurs en ligne)
-      const K = demo ? cmdDemo(dt * lent, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
+      // mode gardien au stick (demande de Maël, 2 déc. 2026) : le stick déplace la parade autour du gardien (à fond = 2,3 m de côté, 1,5 m de haut) ;
+      // stick relâché, elle reste où elle est ; un trait dessiné garde la main
+      { const pg = e.J[6].plonge; if (!demo && vue === 'gb' && pg && trait.id === null && (joy.id !== null || touches.size) && Math.hypot(C.mx, C.mz) > .15) C.main = {x: -pg.x0 + C.mx * 2.3, y: Math.max(.1, Math.min(2.7, 1.15 - C.mz * 1.5))}; }
+      const K = demo ? cmdDemo(dt * lent, dt) : C;
+      const sg = !demo && vue === 'gb';   // en mode gardien, le stick est à la parade : mon défenseur ne bouge plus avec lui   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
       // Pas fixes (socle du mode joueur à deux, 2 déc. 2026) : le match avance toujours de 120 pas par seconde réelle, quel que soit le téléphone ;
       // au ralenti, chaque pas fait simplement avancer moins de temps de jeu. 12 pas au plus par image (onglet resté caché).
       if (NET) {   // à deux : mes commandes partent, l'état montré revient (mes commandes tout de suite, les siennes devinées puis corrigées)
-        e = NET.image(dt, {dessin, mx: K.mx || 0, mz: K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, gardien: true, main: vue === 'gb' ? C.main : null}); C.tir = null; C.course = null;
+        e = NET.image(dt, {dessin, mx: sg ? 0 : K.mx || 0, mz: sg ? 0 : K.mz || 0, a: !!K.a, b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, gardien: true, main: vue === 'gb' ? C.main : null}); C.tir = null; C.course = null;
         const I = NET.info, dit = I.ecart >= 0 ? 'Les deux appareils ne montrent plus le même match (écart au pas ' + I.ecart + ')' : I.parti ? 'Ton adversaire est parti : l’ordinateur le remplace' : I.attente ? 'Connexion avec l’adversaire…' : '';
         if (dit !== netDit) { netDit = dit; if (dit || !aideVue) miniAide(dit); }
       } else accPas = Math.min(accPas + dt, M.TICK * 12);
-      while (!NET && accPas >= M.TICK) { accPas -= M.TICK; M.avancer(e, [{sansTir, dessin, mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
+      while (!NET && accPas >= M.TICK) { accPas -= M.TICK; M.avancer(e, [{sansTir, dessin, mx: sg ? 0 : K.mx || 0, mz: sg ? 0 : K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

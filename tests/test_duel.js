@@ -95,14 +95,23 @@ const serie = (a, d, g, N = 600) => { const r = {}; for (let i = 0; i < N; i++) 
   verif('A touché au doigt : mon joueur saute, vue du tireur', pov1);
   await p.waitForFunction(() => /tu défends/.test(document.querySelector('.j7-score').textContent), null, {timeout: 20000});
   verif('après le tir dessiné, l’attaque se conclut et les rôles s’échangent', true);
-  let n = 0;
+  let n = 0, gbVu = false, stick = false, bouge = null;
+  const visX = () => p.$eval('.du-vis', v => new DOMMatrix(getComputedStyle(v).transform).m41);
   for (let i = 0; i < 200 && !(await p.$('.du-rejouer')); i++) {
     const att = /tu attaques/.test(await p.textContent('.j7-score'));
     if (att) await attaque(false);
+    else if (!gbVu) {   // mode gardien au stick (2 déc. 2026) : pouce posé en bas à gauche, la parade suit le stick
+      const gb = await p.waitForFunction(() => document.querySelector('.du').classList.contains('du-gb'), null, {timeout: 16000, polling: 'raf'}).then(() => true).catch(() => false);
+      if (gb) { gbVu = true; const x0 = await visX();
+        await p.mouse.move(90, 770); await p.mouse.down(); await p.mouse.move(40, 770, {steps: 4}); await p.waitForTimeout(500);
+        stick = await p.evaluate(() => { const j = document.querySelector('.du-joy'); return j.classList.contains('on') && +getComputedStyle(j).opacity > .9 && !document.querySelector('.du').classList.contains('du-trait'); });
+        const x1 = await visX(); if (SP) await p.screenshot({path: SP + '/duel-4-gardien-stick.png'}); await p.mouse.up(); bouge = [x0, x1]; } }
     else { await p.waitForTimeout(900); if (SP && n === 1) await p.screenshot({path: SP + '/duel-4-defense.png'}); await p.keyboard.down(' '); await p.waitForTimeout(200); await p.keyboard.up(' '); }
     n++; await p.waitForTimeout(1500);
   }
   const ann = await p.evaluate(() => [...new Set(window.__ann)]);
+  verif('mode gardien : le stick se pose en bas à gauche et se voit, sans trait dessiné', gbVu && stick, [gbVu, stick]);
+  verif('mode gardien : stick à gauche, la parade part à gauche', !!bouge && bouge[1] < bouge[0] - 25, JSON.stringify(bouge));
   verif('mes tirs partent : but, arrêt, contre ou poteau annoncé', ann.some(t => /BUT !|Arrêté !|Contré !|Poteau/.test(t)), ann.join(' | '));
   verif('le duel va au bout : bilan et « Rejouer »', !!(await p.$('.du-rejouer')) && /Victoire|Défaite/.test(await p.textContent('.j7-resultat')));
   if (SP) await p.screenshot({path: SP + '/duel-5-bilan.png'});

@@ -46,7 +46,7 @@ const Touches = (() => {
       {id: 'pieger', avec: {n: ['ARG'], a: ['DC']}, nom: 'Piéger', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'R'], effet: 'Côté + B : ton coéquipier le plus proche vient prendre le porteur à deux. S’il arrive pendant que tu le tiens, le ballon est à toi ; sinon son attaquant est libre.', stat: 'MEN'},
       {id: 'interception', avec: {a: ['DC', 'ARG']}, nom: 'Interception', tuto: 'def', role: 'DC', pieces: 50, seq: ['pdt', 'R'], effet: 'Pendant leur passe, pousse le stick vers le ballon et appuie sur B : bras tendu dans la ligne de passe. Il faut récupérer le ballon ; ratée, tu sors de ta position.', stat: 'DÉF'},
       {id: 'contre-un-bras', avec: {a: ['DC']}, nom: 'Contre à un bras', tuto: 'def', role: 'DC', pieces: 50, seq: ['cote', 'V'], effet: 'Côté tenu + A : contre décalé de ce côté, la réponse au tir désaxé.', stat: 'DÉF'},
-      {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : dessine ta parade, de ton gardien jusqu’au ballon. Sa parade (main, bras ou jambe) suit ton doigt à la vitesse de ses stats.', stat: 'RÉF'},
+      {id: 'arreter', avec: {n: ['GB'], a: ['DC'], seul: true}, nom: 'Arrêter (gardien)', tuto: 'def', role: 'DC', pieces: 50, seq: ['parade'], effet: 'Quand ils tirent, tu passes derrière ton but, au ralenti : déplace sa parade au stick (pouce en bas de l’écran), ou dessine-la, de ton gardien jusqu’au ballon. Sa parade (main, bras ou jambe) suit à la vitesse de ses stats.', stat: 'RÉF'},
     ]},
   ];
   const TOUS = LISTE.flatMap(g => g.mouvements), par = id => TOUS.find(m => m.id === id);

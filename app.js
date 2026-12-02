@@ -1350,7 +1350,7 @@ function vueDuel() {
       <li><b>En attaque</b> : prends de l’élan, <b>A</b> pour sauter, puis <b>dessine ton tir</b> du joueur jusqu’au but (lob, roucoulette, chabala, tir désaxé… comme en match). Un tir sans élan part mou.</li>
       <li>La zone est interdite au sol : saute par-dessus et tire avant de retomber. Dribble arrêté : 3 secondes pour tirer. 14 secondes par attaque.</li>
       <li><b>En défense</b> : <b>A</b> près de lui pour le neutraliser, <b>A</b> quand il saute pour contrer, <b>B</b> pour voler le ballon.</li>
-      <li>Quand il tire, <b>dessine la parade</b> de ton gardien jusqu’au ballon.</li></ol>
+      <li>Quand il tire, <b>déplace la parade</b> de ton gardien au stick, ou dessine-la jusqu’au ballon.</li></ol>
     `;
 }
 function ouvrirDuel() {   // le duel se joue avec les règles et les commandes du match 7 contre 7 (Match7, cfg.duel), dans une situation à 1 contre 1
@@ -4975,7 +4975,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=167').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=168').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
