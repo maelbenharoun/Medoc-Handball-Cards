@@ -1330,7 +1330,7 @@ function vueDuel() {
     <button class="btn gold large" data-act="duel">Jouer le duel</button>` : '<p class="sub">Il te faut au moins une carte de joueur de champ.</p>'}
     <h2>Comment jouer</h2>
     <ol class="du-aide"><li><b>Joystick</b> (pouce gauche, où tu veux) : tu cours. Change d’appui pour prendre le défenseur à contre-pied.</li>
-      <li><b>Maintiens SAUT</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
+      <li><b>Maintiens A</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
       <li><b>En l’air</b>, le joystick vise (tout en bas : tir à rebond) et <b>TIR</b> déclenche. Au sommet du saut, l’anneau devient doré : tir parfait, plus fort et plus précis.</li>
       <li>La zone est interdite au sol : saute par-dessus et tire avant de retomber. Collé trop longtemps au défenseur, tu es neutralisé. 14 secondes par attaque.</li>
       <li><b>En défense</b> : reste entre lui et le but pour l’accrocher, et saute bras levés pour contrer. Ton gardien fait le reste.</li></ol>
@@ -1343,7 +1343,7 @@ function ouvrirDuel() {
   el.className = 'j7 mj mj-duel';
   el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
     <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
-      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>SAUT</span></button></div></div>
+      <b class="du-accro"><small>Accroché !</small><i></i></b><button class="du-btn" aria-label="Sauter ou tirer"><i></i><span>A</span></button></div></div>
     <p class="j7-aide"></p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
   document.body.appendChild(el);
   document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
@@ -1382,7 +1382,7 @@ function ouvrirTuto(id) {
   el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
     <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
       <b class="du-accro"><small>Accroché !</small><i></i></b><svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg>
-      <button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button><button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>SAUT</span></button></div></div>
+      <button class="du-btn2" aria-label="Passer ou changer de joueur"><span>B</span></button><button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>A</span></button></div></div>
     <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
   document.body.appendChild(el);
   document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
@@ -4840,7 +4840,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=151').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=152').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

@@ -69,8 +69,8 @@
     <button type="button" class="btn gold large" id="dt-match">Jouer le match</button>
     <ol>
       <li><b>Joystick</b> : le joueur à l’anneau doré. En attaque c’est le porteur du ballon, en défense le défenseur le plus proche.</li>
-      <li><b>PASSE</b> : vers le coéquipier dans la direction du joystick (anneau blanc). En défense, ce bouton <b>change de joueur</b>.</li>
-      <li><b>SAUT</b> (bouton vert) : un appui suffit, maintenu il saute plus haut. Dès le saut, tu vois par les yeux du tireur, au ralenti : <b>dessine ton tir au doigt</b>, jusqu’au but. Le ballon va où finit le trait (trait vert au sommet du saut : tir parfait).</li>
+      <li><b>B</b> (bouton rouge) : en attaque, passe vers le coéquipier dans la direction du joystick (anneau blanc). En défense, il sert à <b>récupérer le ballon</b> (harceler, gêner, piéger, intercepter).</li>
+      <li><b>A</b> (bouton vert) : en défense il <b>protège le but</b> (neutraliser, contrer). En attaque : un appui suffit, maintenu il saute plus haut. Dès le saut, tu vois par les yeux du tireur, au ralenti : <b>dessine ton tir au doigt</b>, jusqu’au but. Le ballon va où finit le trait (trait vert au sommet du saut : tir parfait).</li>
       <li><b>Tirs dessinés</b> : une courbe par-dessus la barre = lob ; un angle droit au sol dans la zone = roucoulette ; un départ de côté puis le but = tir désaxé. Quand l’adversaire tire, tu passes en <b>mode gardien</b> : dessine ta parade, des mains de ton gardien jusqu’au ballon.</li>
       <li>En défense : reste devant le porteur pour l’accrocher (coup franc), saute avec <b>CONTRE</b> quand il tire.</li>
       <li>30 secondes par attaque, zone interdite au sol. Sur PC : flèches, espace (saut, tir), Maj (passe).</li>
@@ -101,7 +101,7 @@
     <h2>Comment jouer</h2>
     <ol>
       <li><b>Joystick</b> (pouce gauche, où tu veux sur l’écran) : tu cours. Change d’appui pour prendre le défenseur à contre-pied.</li>
-      <li><b>Maintiens SAUT</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
+      <li><b>Maintiens A</b> pour charger, <b>relâche</b> pour sauter : plus tu charges, plus tu sautes haut, et ton élan part avec toi.</li>
       <li><b>En l’air</b>, le joystick vise (tout en bas : tir à rebond) et <b>TIR</b> déclenche. Anneau doré au sommet du saut : tir parfait.</li>
       <li>Zone interdite au sol : saute par-dessus et tire avant de retomber. Collé trop longtemps au défenseur : neutralisé. 14 secondes par attaque.</li>
       <li><b>En défense</b> : reste entre lui et le but, saute bras levés pour contrer.</li>
@@ -215,7 +215,7 @@ function ouvrirJeu(html, classe, lancer) {
   el.className = 'j7 mj ' + classe;
   el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
     <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
-      <b class="du-accro"><small>Accroché !</small><i></i></b>${html}<button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>SAUT</span></button></div></div>
+      <b class="du-accro"><small>Accroché !</small><i></i></b>${html}<button class="du-btn" aria-label="Sauter, tirer ou contrer"><i></i><span>A</span></button></div></div>
     <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
   document.body.appendChild(el); document.body.classList.add('avec-intro');
   try { Son.discret(true); Son.theme('minijeux'); } catch (e) {}
@@ -230,7 +230,7 @@ $('#dt-match').addEventListener('click', async () => {
   $('#dt-main').value = await Touches.demanderMain();   // droitier ou gaucher : demandé une fois
   const n = +$('#dt-m-note').value, na = Math.max(50, Math.min(99, n + +$('#dt-m-adv').value)), a = $('#dt-eq').value, b = $('#dt-eq-adv').value;
   const cfg = {equipes: [equipeMatch(a, n), equipeMatch(b, na)], genres: [genreEquipe(a), genreEquipe(b)], noms: [a, a === b ? b + ' bis' : b], duree: +$('#dt-m-duree').value};
-  ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
+  ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>B</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg));
 });
 // un tuto : le match 7 contre 7 dans la situation du geste, avec mon équipe du réglage « Match » ; réussi = pièces (une fois)
 function lancerTuto(id) {
@@ -242,7 +242,7 @@ function lancerTuto(id) {
     tuto: {geste: m.id, cote: m.tuto, role: m.role, nom: m.nom, sequence: Touches.sequence(m), pieces: m.pieces, fait: TUTOS.faits.includes(m.id),
       reussi() { if (TUTOS.faits.includes(m.id)) return 'Tuto déjà validé'; TUTOS.faits.push(m.id); TUTOS.pieces += m.pieces; garder('mhc-tutos-test', JSON.stringify(TUTOS)); majTutos(); return `+${m.pieces} pièces · ${TUTOS.pieces} en tout`; },
       suivant() { fermerMini(); setTimeout(() => lancerTuto(suite.id), 50); }}};
-  ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>PASSE</span></button>', 'mj-duel mj-match mj-tuto', (mod, sc) => mod.match7(sc, cfg));
+  ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Passer ou changer de joueur"><span>B</span></button>', 'mj-duel mj-match mj-tuto', (mod, sc) => mod.match7(sc, cfg));
 }
 function config() {
   const moi = carte(), n = note(), nAdv = Math.max(50, Math.min(99, n + +$('#dt-adv').value));

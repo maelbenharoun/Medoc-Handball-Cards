@@ -1032,15 +1032,15 @@ export async function duel(sc, cfg) {
     jA = S.joueur(r[0], att ? 'medoc' : 'adv'); jD = S.joueur(r[1], att ? 'adv' : 'medoc'); jK = S.joueur(r[2], att ? 'gb-adv' : 'gb-medoc');
     jA.mettre(e.A.x, 0, e.A.z, Math.PI); jA.aller('ballon', 0); jD.mettre(e.D.x, 0, e.D.z, 0); jD.aller('defense', 0); jK.mettre(0, 0, .6, 0); jK.ancre = true; jK.aller('gardien', 0);
     S.ballon.visible = true; z.classList.toggle('du-att', att); z.classList.remove('du-air');
-    bout.querySelector('span').textContent = att ? 'SAUT' : 'CONTRE';
+    bout.querySelector('span').textContent = 'A';
     majScore(); bas.innerHTML = '';
     annonce(att ? 'Attaque' : 'Défense', att ? `${cfg.moi.nom} contre ${cfg.adv.nom}` : `${cfg.adv.nom} attaque`);
-    miniAide(att ? 'Déborde-le · maintiens SAUT, relâche pour sauter' : 'Reste entre lui et le but · saute pour contrer');
+    miniAide(att ? 'Déborde-le · maintiens A, relâche pour sauter' : 'Reste entre lui et le but · A pour contrer');
     attente = 1.25; if (M.n) son('sifflet');
   }
   function evenements() {
     for (const ev of e.ev.splice(0)) {
-      if (ev === 'saut') { vibrer(12); if (att) miniAide('Vise au joystick · TIR au sommet !'); }
+      if (ev === 'saut') { vibrer(12); if (att) miniAide('Vise au joystick · A au sommet pour tirer !'); }
       else if (ev === 'tir') { son('tap'); miniAide(''); }
       else if (ev === 'parfait' && att) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
       else if (ev === 'but') S.buts[0].bosse(e.b.x, Math.min(1.9, e.b.y));
@@ -1106,7 +1106,7 @@ export async function duel(sc, cfg) {
       vis.classList.toggle('or', a.air && D.qualite(e) >= 1); vis.classList.toggle('rebond', c2.y < .12);
     }
     bout.firstElementChild.style.transform = `scaleY(${moi.air ? 0 : moi.ch})`;
-    if (att) bout.querySelector('span').textContent = a.air && jeu ? 'TIR' : 'SAUT';
+
     temps.style.transform = `scaleX(${cl(1 - e.t / D.DUREE)})`;
     accro.style.transform = `scaleX(${cl(e.accro / e.seuil)})`; z.classList.toggle('du-contact', e.accro > .05 && jeu);
     S.maj(dt, v3(a.x, 0, Math.max(3, a.z - 2)));
@@ -1287,7 +1287,7 @@ export async function match7(sc, cfg) {
     C.mx = C.mz = 0; C.a = C.b = false; bA.classList.remove('on'); bB.classList.remove('on'); joyEl.classList.remove('on'); joy.id = null;
     if (demo) { annonce('Démo', 'Regarde le geste, à sa vraie vitesse', null, 1500); miniAide(''); }
     else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
-    else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('Vert : saute, puis dessine ton tir · Rouge : passe'); }
+    else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('A : saute, puis dessine ton tir · B : passe'); }
     vue = ''; vueFin = 0; C.tir = C.main = C.course = null; effacerTrait();
   }
   function evenements() {
@@ -1410,7 +1410,7 @@ export async function match7(sc, cfg) {
     if (pl) { const p2 = S.ecran(-pl.x, pl.y, ZGB); vis.style.transform = `translate(${p2.x}px, ${p2.y}px)`; vis.firstElementChild.style.transform = ''; vis.classList.remove('rebond'); vis.classList.add('or'); }
     z.classList.toggle('passe-top', vue === 'tir' && por === moi && moi.air && M.qualite(moi) >= 1);
     bA.firstElementChild.style.transform = `scaleY(${moi.air ? 0 : moi.ch})`;
-    const la = att ? (por === moi && moi.air ? 'TIR' : 'SAUT') : 'BUT', lb = att ? 'PASSE' : 'BALLON';   // en défense : vert = protéger le but, rouge = récupérer le ballon
+    const la = 'A', lb = 'B';   // les deux boutons s'appellent A (vert) et B (rouge), en attaque comme en défense (demande de Maël, 2 déc. 2026)
     if (bA.lastElementChild.textContent !== la) bA.lastElementChild.textContent = la;
     if (bB.lastElementChild.textContent !== lb) bB.lastElementChild.textContent = lb;
     z.classList.toggle('du-def', !att);
