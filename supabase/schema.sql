@@ -4129,21 +4129,21 @@ end $$;
 -- Tutos du match (demande de Maël, 30 nov. 2026 : « un tuto pour chaque geste (à la Street Fighter), chaque tuto rempli donnant des
 -- pièces ») : 27 gestes, ceux de touches.js (identifiant → 'base' ou 'combo' : garder les deux listes identiques, tests/test_tutos.js les
 -- compare). Le tuto se joue dans la page (match 7 contre 7 d'entraînement, sans serveur) : le serveur ne peut pas vérifier le geste, il ne
--- donne donc qu'une petite récompense, une seule fois par geste (tuto_pieces : 20 pour une base, 50 pour un combo ; 28 gestes, 1 220 pièces en tout, avec « arreter », le tuto du gardien, et « course », la course dessinée d'un partenaire ; le tir en plongeant n'est plus un tuto : c'est le tir dessiné d'un ailier ou d'un pivot).
+-- donne donc qu'une petite récompense, une seule fois par geste (tuto_pieces : 20 pour une base, 50 pour un combo ; 28 gestes, 1 250 pièces en tout (5 bases, 23 combos ; défense du 2 déc. 2026 : « changer » et « dissuasion » retirés, « gener » et « pieger » ajoutés), avec « arreter », le tuto du gardien, et « course », la course dessinée d'un partenaire ; le tir en plongeant n'est plus un tuto : c'est le tir dessiné d'un ailier ou d'un pivot).
 create or replace function tuto_gestes() returns jsonb language sql immutable as $$
-  select '{"courir": "base", "sauter": "base", "tirer": "base", "passer": "base", "contrer": "base", "changer": "base",
+  select '{"courir": "base", "sauter": "base", "tirer": "base", "passer": "base", "contrer": "base",
     "debordement": "combo", "demi-tour-contact": "combo", "feinte-tir": "combo", "feinte-passe": "combo", "tir-appui": "combo", "tir-hanche": "combo",
     "passe-dos": "combo", "passe-pivot": "combo", "croise": "combo", "passe-longue": "combo", "course": "combo",
     "roucoulette": "combo", "lob": "combo", "tir-desaxe": "combo", "chabala": "combo", "kung-fu": "combo",
-    "stopper": "combo", "interception": "combo", "vol-ballon": "combo", "contre-un-bras": "combo", "dissuasion": "combo", "arreter": "combo"}'::jsonb
+    "stopper": "combo", "vol-ballon": "combo", "gener": "combo", "pieger": "combo", "interception": "combo", "contre-un-bras": "combo", "arreter": "combo"}'::jsonb
 $$;
 -- Les tutos se débloquent l'un après l'autre (demande de Maël, 1er déc. 2026) : l'ordre est celui de touches.js (tests/test_tutos.js les compare) ;
 -- un tuto ne se valide que si le précédent l'est déjà.
 create or replace function tuto_ordre() returns jsonb language sql immutable as $$
-  select '["courir", "sauter", "tirer", "passer", "contrer", "changer",
+  select '["courir", "sauter", "tirer", "passer", "contrer",
     "debordement", "demi-tour-contact", "feinte-tir", "feinte-passe", "tir-appui", "tir-hanche", "passe-dos", "passe-pivot", "croise", "passe-longue", "course",
     "roucoulette", "lob", "tir-desaxe", "chabala", "kung-fu",
-    "stopper", "interception", "vol-ballon", "contre-un-bras", "dissuasion", "arreter"]'::jsonb
+    "stopper", "vol-ballon", "gener", "pieger", "interception", "contre-un-bras", "arreter"]'::jsonb
 $$;
 create or replace function tuto_valider(p_geste text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi(); sorte text := tuto_gestes() ->> p_geste; gain int; rang int;

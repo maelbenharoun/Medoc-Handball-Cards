@@ -198,7 +198,7 @@ const Match7 = (() => {
         : v.y0 + (c.y + 1.5 - v.y0) * k + Math.sin(Math.PI * k) * Math.max(v.haut || 0, Math.min(1.2, v.T * 1.1));
       // interception : un adversaire sur la trajectoire, bras tendus
       // (un défenseur qui tente l'interception ou fait de la dissuasion couvre plus large ; une passe dans le dos ne s'intercepte pas)
-      if (k > .15 && k < .92 && !v.sansInter) for (const i of champ(1 - c.eq)) { const o = e.J[i], large = e.t < (o.m.inter || 0) ? 1.9 : o.m.dissu?.ok && o.m.dissu.a === v.a ? 1.6 : 1; if (o.exclu > e.t || v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > (.5 + .35 * o.p.prise) * large) continue;
+      if (k > .15 && k < .92 && !v.sansInter) for (const i of champ(1 - c.eq)) { const o = e.J[i], large = e.t < (o.m.inter || 0) ? 1.9 : o.m.gene === v.de ? 1.7 : (o.m.dissu?.ok && o.m.dissu.a === v.a) || o.m.guet === v.a ? 1.6 : 1; if (o.exclu > e.t || v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > (.5 + .35 * o.p.prise) * large) continue;
         v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); if (large > 1.6) e.ev.push(`geste:interception:${i}`); return; } }
       if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7;
         if (c.m.kungfu) { c.m.kungfu = 0; if (c.air) { c.m.volee = true; /* il a le ballon en l'air : son tir fera le kung-fu */ e.ev.push(`geste:reprise-volee:${v.a}`); } } if (v.rebond && e.ia[c.eq]) Object.assign(e.ia[c.eq], {drive: true, t0: null, td: e.t, hold: .2, aim: null, err: null, w: 0, tw: 0}); }
@@ -333,6 +333,13 @@ const Match7 = (() => {
     if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
     else { coupFranc(e, por); j.gele = e.t + .6; }
   }
+  // Piéger (côté + rouge) : mon coéquipier le plus proche quitte sa place et fonce sur le porteur pendant 2,5 s ; s'il arrive à 1,5 m de lui alors
+  // que je suis encore à moins de 2 m, le porteur est pris à deux : le ballon est à moi. Sinon son joueur est laissé libre pour rien.
+  function pieger(e, j, por) {
+    geste(e, j, 'pieger-essai', .5);
+    const l = champ(j.eq).filter(i => i !== j.i && !(e.J[i].exclu > e.t)).sort((x, y) => dist(e.J[x], por) - dist(e.J[y], por));
+    if (l.length) e.J[l[0]].m.piege = {t: e.t + 2.5, a: por.i, de: j.i};
+  }
   // ce que font le joystick et les deux boutons du joueur h pour son joueur j : renvoie ses commandes de déplacement, et lance les gestes
   function combos(e, j, h) {
     const eq = j.eq, I = e.lu[eq], b = e.b, sg = eq === 0 ? 1 : -1, lx = (h.mx || 0) * sg, lz = (h.mz || 0) * sg, n = Math.hypot(lx, lz), t = e.t;
@@ -396,32 +403,27 @@ const Match7 = (() => {
       else if (aBas) c.tirer = true;   // sans dessin (clavier) : un tir droit, visé au joystick ; les variantes ne se font plus qu'au trait
       else if (bBas) { const a = cibleePasse(e, j, h.mx || 0, h.mz || 0); if (a >= 0) { passer(e, j.i, a, null, {kungfu: true}); geste(e, j, 'kung-fu-passe', .6); } }
     } else if (e.poss !== eq && !j.air) {   // ── en défense ──
+      // Défense (demande de Maël, 2 déc. 2026 : « on contre rarement, on perd trop souvent ») : je suis toujours le défenseur du porteur.
+      // VERT = protéger le but : près du porteur au sol, neutraliser (il arrête son dribble, 3 secondes pour passer ou tirer) ; s'il arme ou saute,
+      // ou de loin : contre ; côté + vert : contre à un bras. ROUGE = récupérer le ballon : bref = harceler (main sur le ballon : volé s'il dribble
+      // à portée) ; tenu = gêner (bras écartés devant lui : ses passes s'interceptent mieux) ; côté + rouge = piéger (mon coéquipier le plus proche
+      // vient le prendre à deux) ; pendant leur passe = interception. Mes coéquipiers suivent (e.defMode, 3 s) : après un vert ils restent bas,
+      // prêts à m'aider ; après un rouge ils passent en homme à homme (dissuasion du non-porteur proche, interception sur le non-porteur éloigné).
       const P = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null, dP = P ? dist(P, j) : 99;
-      j.m.dissu = null; I.pend = null; I.lob = 0;
-      const vP = P ? {x: loc(eq, P).x - loc(eq, j).x, z: loc(eq, P).z - loc(eq, j).z} : null, versLui = vP && (Math.abs(vP.z) >= Math.abs(vP.x) ? (vP.z < 0 ? 'h' : 'b') : vP.x < 0 ? 'g' : 'd');
-      if (aBas) {
-        if (b.vol?.type === 'passe' || (n > .8 && P && dir === versLui && dP > 2.4 && !P.air && !P.btn)) {   // interception : il se jette dans la ligne de passe
-          j.m.inter = t + .55; geste(e, j, 'interception-essai', .55); j.vx += (h.mx || 0) * 4; j.vz += (h.mz || 0) * 4; I.aT = t + 9; c.btn = false; }
-        else if (Math.abs(lx) > .8 && Math.abs(lz) < .5) { j.m.unBras = {w: Math.sign(h.mx || 0), t: t + 1.6}; e.ev.push(`geste:contre-un-bras:${j.i}`); }
+      j.m.dissu = null; j.m.gene = null; I.pend = null; I.lob = 0;
+      const mode = m => { (e.defMode ||= [null, null])[eq] = {m, t: t + 3}; }, cote = Math.abs(lx) > .8 && Math.abs(lz) < .5;
+      if (aBas) { mode('v');
+        if (cote) { j.m.unBras = {w: Math.sign(h.mx || 0), t: t + 1.6}; e.ev.push(`geste:contre-un-bras:${j.i}`); }
+        else if (P && !P.air && !P.btn && !P.stoppe && dP < 1.9 && t >= (j.m.stopT || 0)) { j.m.stopT = t + 1; stopper(e, j, P); I.aT = t + 9; c.btn = false; }   // neutraliser : pas de saut
       }
-      if (bBas) {
-        if (P && dir === 'b') voler(e, j, P);   // à n'importe quelle distance : trop loin, il reste sur place un instant
-        else I.pendD = t;
+      if (bBas) { mode('r');
+        if (b.vol?.type === 'passe') { j.m.inter = t + .55; geste(e, j, 'interception-essai', .55); j.vx += (h.mx || 0) * 4; j.vz += (h.mz || 0) * 4; }   // interception : il se jette dans la ligne de passe
+        else { I.pendD = t; I.rCote = cote; }
       }
-      // rouge bref = changer de joueur ; maintenu = dissuasion. Comme en vrai (demande de Maël, 1er déc. 2026, après la comparaison avec le vrai
-      // geste) : mon défenseur monte sur l'attaquant sans ballon le plus proche et se place entre lui et le porteur, bras écartés : tant qu'il
-      // est à moins de 1,7 m de lui, l'ordinateur ne lui passe plus le ballon (ligneLibre) et une passe vers lui s'intercepte plus facilement.
-      // Le geste (et le tuto) n'est fait qu'une fois l'attaquant vraiment pris. Le joystick reprend la main dès qu'on le pousse.
       if (I.pendD) {
-        if (!h.b) { if (t - I.pendD < .3) I.changer = true; I.pendD = 0; I.dissu = null; }
-        else if (t - I.pendD >= .3) {
-          if (I.dissu && (b.porteur === I.dissu.a || b.vol?.a === I.dissu.a)) I.dissu = null;   // il a reçu le ballon : un autre attaquant sans ballon
-          if (!I.dissu) { const l = champ(1 - eq).filter(i => i !== b.porteur && i !== b.vol?.a && !e.J[i].absent && !(e.J[i].exclu > t)).sort((x, y) => dist(e.J[x], j) - dist(e.J[y], j)); I.dissu = l.length ? {a: l[0], ok: false} : {a: -1, ok: false}; }
-          const A = e.J[I.dissu.a];
-          if (A && b.porteur !== A.i) { j.m.dissu = I.dissu; const o = P || b, dx = o.x - A.x, dz = o.z - A.z, m = Math.hypot(dx, dz) || 1, pt = {x: A.x + dx / m, z: A.z + dz / m};
-            if (n < .3) Object.assign(c, vers(j, pt, .3));
-            if (!I.dissu.ok && dist(j, A) < 1.7) { I.dissu.ok = true; e.ev.push(`geste:dissuasion:${j.i}`); } }
-        }
+        if (!h.b) { if (t - I.pendD < .3 && P) { if (I.rCote && t >= (I.piegeT || 0)) { I.piegeT = t + 3; pieger(e, j, P); } else voler(e, j, P); } I.pendD = 0; I.gene = false; }
+        else if (t - I.pendD >= .3 && P) { mode('r'); j.m.gene = P.i;
+          if (!I.gene && dP < 2.2 && loc(P.eq, j).z < loc(P.eq, P).z + .35) { I.gene = true; e.ev.push(`geste:gener:${j.i}`); } }
       }
     } else { I.pend = null; I.pendD = 0; }
     return c;
@@ -481,8 +483,23 @@ const Match7 = (() => {
     // en défense : sa place devant la zone, décalée vers le ballon ; celui qui fait face au porteur sort sur lui, et saute au contre
     const P = loc(f, b), sx = DEFX[j.role] + (cl(P.x, -9, 9) - DEFX[j.role]) * .22, m = j.m, c = {x: sx, z: zoneZ(sx, 6.45)};
     const por = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null, cmd = {};
-    if (por && e.sortant === j.i) { const C = loc(f, por), gx = cl(C.x, -1.5, 1.5) * .6, dx = gx - C.x, dz = -C.z, n = Math.hypot(dx, dz) || 1;
-      c.x = C.x + dx / n * .55; c.z = C.z + dz / n * .55; if (D.dZone(c.x, c.z) < 6.15) { const k = 6.15 / Math.max(.1, D.dZone(c.x, c.z)), cx = cl(c.x, -1.5, 1.5); c.x = cx + (c.x - cx) * k; c.z *= k; } }
+    m.dissu = null; m.guet = null;
+    const hors = c => { if (D.dZone(c.x, c.z) < 6.15) { const k = 6.15 / Math.max(.1, D.dZone(c.x, c.z)), cx = cl(c.x, -1.5, 1.5); c.x = cx + (c.x - cx) * k; c.z *= k; } };   // jamais dans sa propre zone
+    // pris à deux (piéger) : il fonce sur le porteur ; à 1,5 m de lui, avec le joueur qui l'a appelé encore à 2 m : ballon volé
+    if (m.piege) { const q = e.J[m.piege.de];
+      if (e.t > m.piege.t || !por || por.i !== m.piege.a) m.piege = null;
+      else if (!por.air && dist(por, j) < 1.5 && dist(por, q) < 2) { m.piege = null; b.porteur = q.i; e.poss = q.eq; e.tPoss = 0; recu(e, q.i); e.ev.push('interception:' + q.eq); e.ev.push(`geste:pieger:${q.i}`); return {}; }
+      else return vers(j, por, .3); }
+    if (e.humain?.[j.eq]) c.x = sx + (cl(P.x, -9, 9) - sx) * .25;   // coéquipiers d'un joueur : bas, resserrés vers le ballon
+    // homme à homme : entre son attaquant et le porteur. Attaquant proche du porteur : dissuasion (collé à lui, on ne lui passe plus le ballon) ;
+    // attaquant éloigné : il guette la passe, à 2,6 m de lui dans la ligne, et se jette dessus quand elle part
+    const homme = por && e.marq?.[j.i] !== undefined ? e.J[e.marq[j.i]] : null;
+    if (homme) { const pres = dist(homme, por) < 7.5, A = loc(f, homme), C = loc(f, por), dx = C.x - A.x, dz = C.z - A.z, n = Math.hypot(dx, dz) || 1, d = Math.min(pres ? 1 : 2.6, n * .5);
+      c.x = A.x + dx / n * d; c.z = A.z + dz / n * d; hors(c);
+      if (pres) m.dissu = {a: homme.i, ok: dist(j, homme) < 1.7}; else m.guet = homme.i; }
+    if (b.vol?.type === 'passe' && m.guetV !== b.vol && e.marq?.[j.i] === b.vol.a && !m.dissu) { m.guetV = b.vol; m.inter = e.t + .55; geste(e, j, 'interception-essai', .55); const L = loc(f, b); c.x = L.x; c.z = L.z; hors(c); }
+    if (por && (e.sortant === j.i || e.aide?.[j.eq] === j.i)) { const C = loc(f, por), gx = cl(C.x, -1.5, 1.5) * .6, dx = gx - C.x, dz = -C.z, n = Math.hypot(dx, dz) || 1;
+      c.x = C.x + dx / n * .55; c.z = C.z + dz / n * .55; hors(c); }
     // il voit le jeu avec son temps de réaction : sa cible suit en retard (une feinte le prend à contre-pied)
     const w = mon(f, c), k = 1 - Math.exp(-e.dt / Math.max(.05, j.p.reac));
     m.tx = m.tx === undefined ? w.x : m.tx + (w.x - m.tx) * k; m.tz = m.tz === undefined ? w.z : m.tz + (w.z - m.tz) * k;
@@ -519,14 +536,14 @@ const Match7 = (() => {
     const b = e.b;
     for (const eq of [0, 1]) {
       const c = cmds[eq]; if (!c) continue;
-      const cible = b.porteur >= 0 ? b.porteur : b.vol?.type === 'passe' ? b.vol.a : -1, B = !!e.lu[eq].changer; e.lu[eq].changer = false;
+      const cible = b.porteur >= 0 ? b.porteur : b.vol?.type === 'passe' ? b.vol.a : -1;
       if (cible >= 0 && e.J[cible].eq === eq) { if (!e.J[cible].gb) e.ctl[eq] = cible; }
-      else if (e.poss !== eq) {
-        const ordre = champ(eq).filter(i => !(e.J[i].exclu > e.t)).sort((x, y) => dist(e.J[x], b) - dist(e.J[y], b)), cur = e.ctl[eq];
+      else if (e.poss !== eq) {   // en défense : toujours le défenseur du porteur (du receveur pendant une passe), sans bouton pour changer
+        const but = b.porteur >= 0 ? e.J[b.porteur] : b.vol?.type === 'passe' ? e.J[b.vol.a] : b;
+        const ordre = champ(eq).filter(i => !(e.J[i].exclu > e.t)).sort((x, y) => dist(e.J[x], but) - dist(e.J[y], but)), cur = e.ctl[eq];
         if (!ordre.length) {}   // situation d'entraînement : mon seul joueur est exclu
-        else if (B) { e.ctl[eq] = ordre[(ordre.indexOf(cur) + 1) % Math.min(3, ordre.length)]; e.ev.push(`geste:changer:${e.ctl[eq]}`); }   // rouge en défense : changer de joueur (les 3 plus proches)
-        else if (e.J[cur].exclu > e.t) e.ctl[eq] = ordre[0];
-        else if (e.ctlSerie !== e.serie && dist(e.J[cur], b) > dist(e.J[ordre[0]], b) + 2.5) e.ctl[eq] = ordre[0];   // le ballon a changé de mains : le mieux placé
+        else if (!ordre.includes(cur)) e.ctl[eq] = ordre[0];
+        else if (!e.J[cur].air && dist(e.J[cur], but) > dist(e.J[ordre[0]], but) + .8) e.ctl[eq] = ordre[0];   // un autre est nettement mieux placé
       }
     }
     e.ctlSerie = e.serie;
@@ -544,7 +561,7 @@ const Match7 = (() => {
   function pas(e, dt, cmds = []) {
     e.dt = dt; e.t += dt;
     if (e.phase === 'fin') return e;
-    e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
+    e.humain = [0, 1].map(q => !!cmds[q]); e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
     for (const q of [0, 1]) if (cmds[q]?.course) lancerCourse(e, q, cmds[q].course);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {
@@ -561,6 +578,14 @@ const Match7 = (() => {
     // qui sort sur le porteur : le défenseur dont la place est la plus proche de lui
     e.sortant = -1;
     if (b.porteur >= 0 && !e.J[b.porteur].gb) { const C = loc(e.poss, e.J[b.porteur]); if (C.z < 12.5) e.sortant = champ(1 - e.poss).filter(i => !(e.J[i].exclu > e.t)).sort((x, y) => Math.abs(DEFX[e.J[x].role] - C.x) - Math.abs(DEFX[e.J[y].role] - C.x))[0]; }
+    // équipe dirigée par un joueur : c'est lui qui sort sur le porteur. Ses coéquipiers : bas, et le plus proche du porteur vient l'aider s'il est
+    // passé (e.aide) ; après une action rouge (e.defMode 'r'), homme à homme (e.marq : à chaque défenseur l'attaquant sans ballon le plus en face)
+    e.aide = [-1, -1]; e.marq = {};
+    { const dq = 1 - e.poss; if (e.humain[dq] && e.phase === 'jeu') { e.sortant = -1; const f = e.poss, M = e.J[e.ctl[dq]], por2 = b.porteur >= 0 && !e.J[b.porteur].gb ? e.J[b.porteur] : null;
+      const autres = champ(dq).filter(i => i !== e.ctl[dq] && !(e.J[i].exclu > e.t)), dm = e.defMode?.[dq];
+      if (por2 && loc(f, por2).z < 12.5 && (!M || M.exclu > e.t || e.t < (M.gele || 0) || loc(f, M).z > loc(f, por2).z + .3) && autres.length) e.aide[dq] = autres.slice().sort((x, y) => dist(e.J[x], por2) - dist(e.J[y], por2))[0];
+      if (dm && dm.m === 'r' && e.t < dm.t) { const A = champ(f).filter(i => i !== b.porteur && !(e.J[i].exclu > e.t));
+        for (const i of autres.slice().sort((x, y) => DEFX[e.J[x].role] - DEFX[e.J[y].role])) { if (!A.length) break; A.sort((x, y) => Math.abs(loc(f, e.J[x]).x - DEFX[e.J[i].role]) - Math.abs(loc(f, e.J[y]).x - DEFX[e.J[i].role])); e.marq[i] = A.shift(); } } } }
     let atterri = -1; e.contact = false;
     for (const j of e.J) {
       if (j.gb) continue;
@@ -577,7 +602,7 @@ const Match7 = (() => {
       if (actif && j.m.kungfu && b.vol?.a === j.i && !j.air) { const L = loc(j.eq, j), k = 6.25 / Math.max(.1, D.dZone(L.x, L.z)), cx = cl(L.x, -1.5, 1.5);
         if (j.m.kungfu - e.t < .15) { sauter(j, .9); /* il saute tard : il lui reste du temps en l'air pour tirer */ const w = mon(j.eq, {x: 0, z: 0}), dn = Math.hypot(w.x - j.x, w.z - j.z) || 1; j.vx = (w.x - j.x) / dn * 3.5; j.vz = (w.z - j.z) / dn * 3.5; }
         else if (!h || Math.hypot(h.mx || 0, h.mz || 0) < .2) Object.assign(c, vers(j, mon(j.eq, {x: cx + (L.x - cx) * k, z: L.z * k}), .3)); }
-      if (j.m.dissu?.ok) frein *= .8;   // bras écartés devant son attaquant
+      if (j.m.dissu?.ok || j.m.gene != null) frein *= .8;   // bras écartés devant son attaquant
       if (j.m.interFin === undefined && j.m.inter) j.m.interFin = j.m.inter;
       if (j.m.interFin && e.t >= j.m.interFin) { if (b.porteur !== j.i) j.gele = e.t + .35; j.m.interFin = j.m.inter = 0; }
       // le receveur d'un croisé court seul vers sa place tant que le joueur ne touche pas au joystick
@@ -640,7 +665,6 @@ const Match7 = (() => {
       tirer: () => tir('tir'),
       passer: () => [{c: N, t: .5}, {c: G, t: .25}, {c: {mx: -1, b: true}, t: .2}, {c: G, t: .3}],
       contrer: () => [{c: N, t: 14, j: e => { const q = porteur(e); return !!q && (q.air || q.btn); }}, {c: {a: true}, t: .2}, {c: N, t: .5}],
-      changer: () => [{c: N, t: .8}, {c: {b: true}, t: .12}, {c: N, t: .4}],
       debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: N, t: .1}, {c: G, t: .12}, {c: Dr, t: .14}, {c: N, t: .8}],   // il avance, s'arrête, gauche puis droite
       'demi-tour-contact': () => [{c: H, t: 2.6, j: (e, j) => adv(e, j) < 1.5}, tourne(0, Math.PI, .35), {c: N, t: .8}],
       'feinte-tir': () => [{c: N, t: .5}, {c: {a: true}, t: .22}, {c: {a: true, b: true}, t: .1}, {c: N, t: .8}],
@@ -657,16 +681,18 @@ const Match7 = (() => {
       chabala: () => tir('chabala'),
       'kung-fu': () => [...saut(), {c: {mx: .6, mz: -.6, b: true}, t: .1}, {c: N, t: .1}, {trait: 'tir'}],   // la passe en l'air, puis le tir du partenaire
       // stopper : il se place face au porteur, entre lui et mon but (« vers lui » = vers le haut), puis deux coups vers lui et rouge
-    stopper: () => [{c: versP, t: 8, j: e => { const q = porteur(e); return !!q && !!q.stoppe; }}, {c: N, t: .8}],   // il fonce sur le porteur
+    stopper: () => [{c: versP, t: 8, j: (e, j) => dP(e, j) < 1.7}, {c: {a: true}, t: .12}, {c: N, t: .9}],   // il s'approche du porteur, puis vert : neutralisé
     // interception : il se place à 1,4 m de la ligne de passe entre les deux attaquants (sur la ligne, ils ne se passeraient pas le ballon), attend
     // la passe, puis se jette vers le ballon ; il recommence tant qu'il n'a pas récupéré le ballon
     interception: () => { const A = e => e.J[9], Bq = e => e.J[8], pt = e => ({x: (A(e).x + Bq(e).x) / 2, z: (A(e).z + Bq(e).z) / 2 + 1.4});
       const va = (e, j, c) => { const dx = c.x - j.x, dz = c.z - j.z, n = Math.hypot(dx, dz); return n < .25 ? {} : {mx: dx / Math.max(n, .6), mz: dz / Math.max(n, .6)}; };
       return Object.assign([{c: (e, j) => va(e, j, pt(e)), t: 20, j: (e, j) => e.b.vol?.type === 'passe' && Math.hypot(e.b.x - j.x, e.b.z - j.z) < 2.6},
-        {c: (e, j) => { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n, a: true}; }, t: .12}, {c: N, t: .7}], {boucle: true}); },
-      'vol-ballon': () => Object.assign([{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.25}, {c: B, t: .08}, {c: {mz: 1, b: true}, t: .1}, {c: N, t: .7}], {boucle: true}),   // il s'approche du dribbleur, puis bas + rouge ; il recommence tant qu'il n'a pas le ballon
+        {c: (e, j) => { const dx = e.b.x - j.x, dz = e.b.z - j.z, n = Math.hypot(dx, dz) || 1; return {mx: dx / n, mz: dz / n, b: true}; }, t: .12}, {c: N, t: .7}], {boucle: true}); },
+      'vol-ballon': () => Object.assign([{c: versP, t: 5, j: (e, j) => dP(e, j) < 1.6}, {c: N, t: .06}, {c: {b: true}, t: .1}, {c: N, t: .7}], {boucle: true}),   // il s'approche du dribbleur, puis rouge bref ; il recommence tant qu'il n'a pas le ballon
+      gener: () => [{c: versP, t: 6, j: (e, j) => dP(e, j) < 1.9}, {c: {b: true}, t: 1.4}, {c: N, t: .4}],   // devant le porteur, rouge tenu : bras écartés
+      pieger: () => Object.assign([{c: versP, t: 6, j: (e, j) => dP(e, j) < 1.9}, {c: N, t: .06}, {c: {mx: 1, b: true}, t: .1}, {c: N, t: 3, j: e => e.poss === 0}], {boucle: true}),   // côté + rouge : le coéquipier vient, pris à deux
       'contre-un-bras': () => [{c: N, t: .5}, {c: Dr, t: .1}, {c: {mx: 1, a: true}, t: .25}, {c: N, t: .6}],
-      dissuasion: () => [{c: N, t: .5}, {c: {b: true}, t: 5, j: (e, j) => !!j.m.dissu?.ok}, {c: {b: true}, t: .8}, {c: N, t: .3}],   // rouge tenu : il monte sur l'arrière sans ballon
+
       // arrêter : il attend le tir, puis ses mains vont au ballon (étape « gardien », jouée par l'affichage) ; recommence tant que l'arrêt n'est pas fait
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
