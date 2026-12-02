@@ -369,6 +369,7 @@ create table if not exists pvp_invitations (id uuid primary key default gen_rand
   match uuid, cree_le timestamptz not null default now());
 create index if not exists pvp_invitations_pour on pvp_invitations (pour, statut);
 alter table pvp_invitations add column if not exists mode text not null default 'entraineur';
+alter table pvp_invitations add column if not exists equipes jsonb;   -- défi en mode joueur : les deux équipes, figées par le serveur à l'acceptation
 create table if not exists pvp_arenes_faites (user_id uuid not null references profils on delete cascade, arene int not null,
   le timestamptz not null default now(), primary key (user_id, arene));
 alter table profils add column if not exists trophees_max int not null default 0;
@@ -4328,6 +4329,29 @@ end $$;
 -- « joueur » = le match 7 contre 7 au joystick : les deux téléphones le calculent et s'échangent leurs commandes par le relais (salle =
 -- l'identifiant de l'invitation, celui qui invite a la place 0). Le serveur ne voit pas ce match : ni pièces, ni XP, ni match gardé.
 drop function if exists pvp_inviter(text);
+-- L'équipe d'un joueur pour le match au joystick (match7.js) : ses 7 alignés, chacun avec ses stats à sa note au poste (celle de force_equipe :
+-- hors poste, capitaine, staff, joueur de la semaine). C'est le serveur qui la donne aux deux téléphones (demande de Maël, 2 déc. 2026 :
+-- avant, chaque téléphone envoyait sa propre équipe à l'autre, un joueur pouvait donc s'inventer des stats). Fonction interne.
+create or replace function equipe_match7(p_uid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p profils; nts jsonb; l record; js jsonb := '[]'; gb jsonb; ne int; un jsonb; nf int := 0; nm int := 0; g text;
+begin
+  select * into p from profils where user_id = p_uid;
+  perform verifier_equipe(p_uid, p.equipe);
+  nts := force_equipe(p.equipe, p.tactique) -> 'notes';
+  for l in select j.key slot, e.note, c.nom, c.equipe, c.equipes, c.legende, c.talent, c.ecarts, c.site, c.reglages
+      from jsonb_each_text(p.equipe) j join exemplaires e on e.id::text = j.value and e.proprietaire = p_uid join cartes c on c.id = e.carte_id
+      order by array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], j.key) loop
+    ne := least(100, greatest(50, round(coalesce((nts ->> l.slot)::numeric, l.note))))::int;
+    un := jsonb_build_object('nom', left(split_part(l.nom, ' ', 1), 24), 'num', coalesce((l.reglages ->> 'numero')::int, (l.site ->> 'numero')::int),
+      'gaucher', coalesce(l.reglages ->> 'main', '') = 'G',
+      's', stats_carte(ne, l.ecarts, case when l.slot = 'GB' then stats_gb() else stats_champ() end, l.equipe, l.equipes, l.legende, l.talent));
+    if l.slot = 'GB' then gb := un; else js := js || (jsonb_build_object('role', l.slot) || un); end if;
+    g := case when l.legende then l.site ->> 'genre' when l.equipe like '%G%' then 'M' when l.equipe like '%F%' then 'F' end;
+    if g = 'F' then nf := nf + 1; elsif g = 'M' then nm := nm + 1; end if;
+  end loop;
+  if jsonb_array_length(js) <> 6 or gb is null then raise exception 'Équipe incomplète'; end if;
+  return jsonb_build_object('e', jsonb_build_object('joueurs', js, 'gb', gb), 'g', case when nf > nm then 'F' else 'M' end);
+end $$;
 create or replace function pvp_inviter(p_pseudo text, p_mode text default 'entraineur') returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi(); a profils := ami_de(p_pseudo); v_id uuid; v_mode text := case when p_mode = 'joueur' then 'joueur' else 'entraineur' end;
 begin
@@ -4352,7 +4376,8 @@ begin
     update pvp_invitations set statut = 'expiree' where id = i.id; i.statut := 'expiree';
   end if;
   if i.statut = 'acceptee' and i.mode = 'joueur' then
-    return jsonb_build_object('statut', 'acceptee', 'joueur', jsonb_build_object('salle', i.id, 'place', 0, 'adversaire', (select pseudo from profils where user_id = i.pour)));
+    return jsonb_build_object('statut', 'acceptee', 'joueur', jsonb_build_object('salle', i.id, 'place', 0, 'adversaire', (select pseudo from profils where user_id = i.pour),
+      'moi', i.equipes -> 'a', 'lui', i.equipes -> 'b'));
   end if;
   if i.statut = 'acceptee' then
     m := pvp_phase_maj(i.match);
@@ -4373,8 +4398,10 @@ begin
     return jsonb_build_object('ok', true);
   end if;
   if i.mode = 'joueur' then   -- le match au joystick se joue entre les deux téléphones : rien à créer ici
-    update pvp_invitations set statut = 'acceptee' where id = i.id;
-    return jsonb_build_object('joueur', jsonb_build_object('salle', i.id, 'place', 1, 'adversaire', (select pseudo from profils where user_id = i.de)));
+    i.equipes := jsonb_build_object('a', equipe_match7(i.de), 'b', equipe_match7(p.user_id));   -- les deux équipes, les mêmes pour les deux téléphones
+    update pvp_invitations set statut = 'acceptee', equipes = i.equipes where id = i.id;
+    return jsonb_build_object('joueur', jsonb_build_object('salle', i.id, 'place', 1, 'adversaire', (select pseudo from profils where user_id = i.de),
+      'moi', i.equipes -> 'b', 'lui', i.equipes -> 'a'));
   end if;
   perform 1 from profils where user_id in (p.user_id, i.de) order by user_id for update;
   if (pvp_mon_match(p.user_id)).statut in ('propose', 'prepa', 'direct') or (pvp_mon_match(i.de)).statut in ('propose', 'prepa', 'direct') then raise exception 'Un de vous deux a déjà un match en cours'; end if;

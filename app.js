@@ -1402,12 +1402,15 @@ function defiJoueurPret() {
 }
 function defiJoueur(d) {
   if (!defiJoueurPret()) return;
-  const pur = t => String(t || '').replace(/[<>&"'`]/g, '').slice(0, 24), E = equipeTuto(), lui = pur(d.adversaire) || 'Adversaire';
-  const moi = {e: {joueurs: E.equipes[0].joueurs.map(({c, ...j}) => j), gb: E.equipes[0].gb}, g: genre3d(), nom: pur(S().pseudo)};
+  const pur = t => String(t || '').replace(/[<>&"'`]/g, '').slice(0, 24), lui = pur(d.adversaire) || 'Adversaire';
+  // les deux équipes viennent du serveur (figées à l'acceptation, les mêmes pour les deux téléphones) : aucun téléphone n'envoie la sienne.
+  // Qui changerait la sienne dans sa page ne jouerait plus le même match que l'autre (écart signalé par les empreintes).
+  if (!d.moi?.e || !d.lui?.e) return toast('Défi impossible : équipes non reçues');
+  const moi = {e: NetJeu.equipeSure(d.moi.e, Match7.ROLES), g: d.moi.g === 'F' ? 'F' : 'M', nom: pur(S().pseudo)}, adv = {e: NetJeu.equipeSure(d.lui.e, Match7.ROLES), g: d.lui.g === 'F' ? 'F' : 'M', nom: lui};
   let el = null;
   const fin = t => { if (DJ.L) { DJ.L.fermer(); DJ.L = null; } if (el && MJ.el === el) fermerMini(); toast(t); };
   toast(`Défi contre ${lui} : connexion…`);
-  DJ.L = NetJeu.liaison({url: RELAIS, salle: 'defi-' + d.salle, places: [d.place ? 1 : 0], moi, M: Match7, duree: 90,
+  DJ.L = NetJeu.liaison({url: RELAIS, salle: 'defi-' + d.salle, places: [d.place ? 1 : 0], moi, lui: adv, M: Match7, duree: 90,
     dire: t => { if (t === 'Match en cours.') DJ.parti = true; else if (!DJ.parti && el && MJ.el === el) el.querySelector('.j7-aide').textContent = t; },
     abandon: t => fin(t === 'L’autre joueur est parti.' ? `${lui} est parti(e)` : `Défi annulé : ${t}`),
     ouvrir: L => (Touches.main() ? Promise.resolve() : Touches.demanderMain()).then(() => { if (!DJ.L) return;
@@ -4882,7 +4885,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=158').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=159').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
