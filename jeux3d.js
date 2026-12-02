@@ -1135,7 +1135,7 @@ export async function duel(sc, cfg) {
 // le nom de chaque geste de combo, annoncé à l'écran quand mon joueur le fait
 const NOMS_GESTES = {debordement: 'Débordement !', 'demi-tour-contact': 'Demi-tour contact !', 'feinte-tir': 'Feinte de tir', 'feinte-passe': 'Feinte de passe', 'tir-appui': 'Tir en appui', 'tir-hanche': 'Tir à la hanche',
   'passe-dos': 'Passe dans le dos', 'passe-pivot': 'Passe au pivot', croise: 'Croisé', 'passe-longue': 'Passe longue', roucoulette: 'Roucoulette !', lob: 'Lob !', 'tir-desaxe': 'Tir désaxé', chabala: 'Chabala !', 'kung-fu': 'Kung-fu !',
-  'tir-plongeant': 'Tir en plongeant', stopper: 'Stoppé ! 3 secondes', 'interception-essai': 'Interception…', 'vol-ballon-essai': 'Main sur le ballon', 'contre-un-bras': 'Contre à un bras', gener: 'Gêné !', 'pieger-essai': 'À deux sur lui !', pieger: 'Piégé !'};
+  'tir-plongeant': 'Tir en plongeant', stopper: 'Stoppé ! 3 secondes', 'interception-essai': 'Interception…', 'vol-ballon-essai': 'Main sur le ballon', 'vol-ballon': 'Ballon volé !', 'contre-un-bras': 'Contre à un bras', gener: 'Gêné !', 'pieger-essai': 'À deux sur lui !', pieger: 'Piégé !'};
 // ── 6. Le match 7 contre 7 (demande de Maël, 30 nov. 2026 : « un vrai match, comme un FIFA du handball »). Règles et physique :
 // match7.js (Match7) ; ici, les commandes et l'affichage. Mon équipe (0, en blanc) attaque vers le haut de l'écran (but z = 0),
 // caméra haute derrière le ballon. Joystick : le joueur que je dirige (anneau doré : le porteur en attaque, le défenseur le plus
@@ -1314,7 +1314,7 @@ export async function match7(sc, cfg) {
       else if (n === 'passif') annonce('Jeu passif', moi ? 'Ballon rendu' : 'Ballon pour toi', moi ? 'r-rate' : 'r-but', 900);
       else if (n === 'coup-franc') { son('sifflet'); miniAide(moi ? 'Coup franc : repars de plus loin' : 'Bien défendu : coup franc'); aideVue = e.t; }
       else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
-      else if (n === 'tir') { son('tap'); if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ton gardien jusqu’au ballon'); aideVue = e.t; } }
+      else if (n === 'tir') { son('tap'); if (e.tir?.f === 0 && e.tir.elan < .4 && !demo) { miniAide('Tir sans élan : cours avant de sauter, le ballon part bien plus fort'); aideVue = e.t; } if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : dessine ta parade, de ton gardien jusqu’au ballon'); aideVue = e.t; } }
       else if (n === 'saut' && e.poss === 0 && !sansTir) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
       else if (n === 'engagement') son('sifflet');
       else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
@@ -1483,7 +1483,7 @@ export async function match7(sc, cfg) {
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
       let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1);   // un peu de ralenti pendant que je dessine une course
       const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; reste -= h; }
+      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; reste -= h; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

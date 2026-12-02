@@ -137,7 +137,10 @@ const Match7 = (() => {
     const tx = c.x + Math.cos(ang) * ray, ty = c.y + Math.sin(ang) * ray * .7;
     const lb = {x: L.x + (type === 'desaxe' ? cote * cl(dx, .3, .85) : 0), y: j.y + (type === 'hanche' ? 1 : sol ? 1.9 : 2.1), z: L.z - .25, vx: 0, vy: 0, vz: 0};
     if (type === 'plongeant') { lb.x *= .62; lb.z = Math.max(1.6, lb.z - 1.1); }
-    const v = j.p.tir * (.72 + .28 * q) * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
+    // élan (demande de Maël, 2 déc. 2026 : « un malus à la vitesse de tir assez conséquent si je prends le shoot sans courir, sauf tir en
+    // appui ») : la vitesse du tireur au moment du tir, 0 à l'arrêt, 1 à 3,2 m/s ou plus ; sans élan le ballon part à 68 % de sa vitesse
+    const elan = type === 'appui' ? 1 : cl(Math.hypot(j.vx, j.vz) / 3.2), kElan = .68 + .32 * elan;
+    const v = j.p.tir * (.72 + .28 * q) * kElan * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
     // Chabala (Maël, 1er déc. 2026 : « il doit passer juste au-dessus de la tête ») : feinte d'un tir fort vers le bas, le gardien se baisse, le
     // poignet casse et le ballon flotte juste au-dessus de sa tête (1,95 m à sa hauteur), puis retombe sous la barre, dans l'axe du gardien.
     // Ce n'est pas une grande cloche : on prend le vol le plus court qui passe au-dessus de lui.
@@ -169,7 +172,7 @@ const Match7 = (() => {
     const man = !!e.gardienH?.[1 - f] && !K.absent, lobe2 = lobe && sorti > .5;
     if (man) K.plonge = {x0: kx, x: kx, y: 1.15, t0: e.t, t1: e.t + tf, f, manuel: true, z0: zG};
     if (K.absent) K.plonge = null;
-    e.tir = {f, de: i, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, zG, rayon: pg.env * (lobe2 ? .5 : 1),
+    e.tir = {f, de: i, elan, lb, sauve, q, parfait, rebond: reb, t0: e.t, type, cote, manuel: man, tf, arr: {x: s.x, y: s.y}, zG, rayon: pg.env * (lobe2 ? .5 : 1),
       // retour de Maël (1er déc. 2026 : « le gardien ne répond pas assez vite, impossible à arrêter pour un humain ») : ses mains vont bien plus vite
       // (4 à 10 m/s selon VIT et RÉF, au lieu de 1 à 4) : un bon gardien touche la lucarne s'il part dans la première moitié du vol
       vitG: pg.vit * cl(2.2 - 4 * (tf - dispo), .5, 1.7) * (lobe2 ? .3 : 1)};
@@ -330,7 +333,12 @@ const Match7 = (() => {
     geste(e, j, 'vol-ballon-essai', .5);
     const d = Math.hypot(por.x - j.x, por.z - j.z), portee = 1.3 + .5 * j.p.prise;
     if (d > portee) { j.gele = e.t + .6; j.vx = j.vz = 0; e.ev.push('vol-rate:' + j.eq); return; }
-    if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
+    if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) {
+      // une part de chance (demande de Maël, 2 déc. 2026 : à coup sûr, le vol était trop fort) : 50 % à niveau égal, de 20 à 80 % selon ma DÉF
+      // contre sa PAS ; raté, la main touche quand même le ballon : il arrête son dribble, comme si je lui avais foncé dessus (3 secondes)
+      if (e.demoVol || e.r() < cl(.5 + .6 * (j.p.prise - p01.pas(por)), .2, .8)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
+      else { por.stoppe = e.t + 3; por.vx = por.vz = 0; por.btn = false; por.ch = 0; e.ev.push('vol-manque:' + j.eq); e.ev.push('dribble-stoppe:' + por.eq); if (e.ia[por.eq]) Object.assign(e.ia[por.eq], {drive: false, tDec: e.t + .35}); }
+    }
     else { coupFranc(e, por); j.gele = e.t + .6; }
   }
   // Piéger (côté + rouge) : mon coéquipier le plus proche quitte sa place et fonce sur le porteur pendant 2,5 s ; s'il arrive à 1,5 m de lui alors
@@ -561,7 +569,7 @@ const Match7 = (() => {
   function pas(e, dt, cmds = []) {
     e.dt = dt; e.t += dt;
     if (e.phase === 'fin') return e;
-    e.humain = [0, 1].map(q => !!cmds[q]); e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
+    e.humain = [0, 1].map(q => !!cmds[q]); e.demoVol = !!(e.tuto && cmds[0]?.demo);   /* démo d'un tuto : le vol de ballon réussit toujours, pour montrer le geste */ e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
     for (const q of [0, 1]) if (cmds[q]?.course) lancerCourse(e, q, cmds[q].course);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {

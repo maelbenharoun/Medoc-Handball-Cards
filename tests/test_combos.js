@@ -231,8 +231,14 @@ for (const m of tous) {
 }
 { // voler le ballon (Maël, 1er déc. 2026) : récupéré si l'adversaire dribble ; trop loin, mon joueur reste sur place un instant
   const dribble = e => { let n = 0; while (n++ < 1200 && !(e.b.porteur === 9 && !e.J[9].air && !e.J[9].stoppe && Math.hypot(e.J[9].vx, e.J[9].vz) > 1)) jouer(e, [N, 1]); return e.J[9]; };
-  { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [{b: true}, 3], [N, 4]);
-    verif('à portée d’un joueur qui dribble : ballon récupéré, tuto validé', e.b.porteur === j.i && fait(e, 'vol-ballon') && ok(e) && !vus(e).some(x => x.startsWith('coup-franc')), vus(e).slice(-5)); }
+  { let vol = 0, stop = 0, n = 0, faute = 0;   // une part de chance : volé une fois sur deux à niveau égal ; raté, il arrête quand même son dribble
+    for (let g = 1; g <= 60; g++) { const e = M.creer({equipes: [eq(80), eq(80)], duree: 90, graine: g, tuto: {geste: 'vol-ballon', cote: 'def', role: 'DC', avec: T.par('vol-ballon').avec}}), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [{b: true}, 3], [N, 4]);
+      n++; if (e.b.porteur === j.i && fait(e, 'vol-ballon') && ok(e)) vol++; else if (p.stoppe && vus(e).includes('vol-manque:0') && !ok(e)) stop++; if (vus(e).some(x => x.startsWith('coup-franc'))) faute++; }
+    verif('à portée d’un joueur qui dribble, à niveau égal : volé environ une fois sur deux ; sinon son dribble est arrêté, sans faute', vol >= 18 && vol <= 42 && vol + stop === n && faute === 0, {n, vol, stop, faute});
+    let fort = 0, faible = 0; for (let g = 1; g <= 60; g++) for (const [a2, b2] of [[95, 60], [60, 95]]) { const e = M.creer({equipes: [eq(a2), eq(b2)], duree: 90, graine: g, tuto: {geste: 'vol-ballon', cote: 'def', role: 'DC', avec: T.par('vol-ballon').avec}}), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; jouer(e, [{b: true}, 3], [N, 4]); if (e.b.porteur === j.i) { if (a2 > b2) fort++; else faible++; } }
+    verif('un bon défenseur vole bien plus souvent qu’un faible (DÉF contre PAS)', fort > faible + 12, {fort, faible});
+    const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 1.1; j.vx = j.vz = 0; for (let k = 0; k < 3; k++) M.pas(e, H, [{b: true, demo: true}]); for (let k = 0; k < 4; k++) M.pas(e, H, [{demo: true}]);
+    verif('dans la démo d’un tuto, le vol réussit toujours', e.b.porteur === j.i); }
   { const e = tuto('vol-ballon', 'def'), p = dribble(e), j = moi(e); j.x = p.x; j.z = p.z + 5; j.vx = j.vz = 0; jouer(e, [{b: true}, 3]);
     const x0 = j.x, z0 = j.z; let max = 0; for (let k = 0; k < 50; k++) { jouer(e, [{mz: -1}, 1]); max = Math.max(max, Math.hypot(j.x - x0, j.z - z0)); }
     verif('trop loin : tentative, pas de ballon, pas de faute, tuto non validé', fait(e, 'vol-ballon-essai') && !fait(e, 'vol-ballon') && !ok(e) && e.b.porteur !== j.i && vus(e).includes('vol-rate:0'), vus(e).slice(-5));
@@ -286,6 +292,16 @@ for (const m of tous) {
     for (let g = 1; g <= 6; g++) { const a = mesure({a: true}, g), b2 = mesure({mz: -1, b: true}, g); for (const k in v) { v[k] += a[k] / 6; r2[k] += b2[k] / 6; } }
     verif('après un vert, mes coéquipiers restent bas (bien plus souvent devant la zone qu’après un rouge), sans marquage', v.zone > r2.zone + .2 && v.dis === 0 && v.guet === 0, {v, r2});
     verif('après un rouge, ils passent en homme à homme : plus hauts, dissuasion près du porteur et guet au loin', r2.zone < v.zone - .2 && r2.dis > 50 && r2.guet > 50, {v, r2}); }
+}
+{ // élan (Maël, 2 déc. 2026) : un tir pris sans courir part nettement moins fort, sauf le tir en appui
+  const vit = T2 => Math.hypot(T2.lb.vx, T2.lb.vy, T2.lb.vz);
+  const tirA = (cours, type) => { const e = tuto('tirer'); if (cours) jouer(e, [HAUT, 70]); else jouer(e, [N, 30]); const j = moi(e), z = j.z; sauter2(e, cours); jouer(e, [{tir: {ax: .3, ay: .3, type: type || ''}, ...(cours ? HAUT : {})}, 1]); return {v: e.tir ? vit(e.tir) : 0, elan: e.tir?.elan, z}; };
+  const sauter2 = (e, cours) => jouer(e, [{a: true, ...(cours ? HAUT : {})}, 40], [cours ? HAUT : N, 2]);
+  const a1 = tirA(true), a0 = tirA(false);
+  verif('tir en courant : plein élan ; tir à l’arrêt : aucun élan', a1.elan > .9 && a0.elan < .1, [a1.elan, a0.elan]);
+  verif('à l’arrêt, le ballon part au moins 20 % moins vite', a0.v > 0 && a0.v < a1.v * .8, [a0.v, a1.v]);
+  { const e = tuto('tir-appui', 'att', 'ARG'); jouer(e, [N, 20], [BAS, 5], [N, 4], [BAS, 5], [{mz: 1, a: true}, 4]); let k = 0; while (!e.tir && k++ < 120) jouer(e, [N, 1]);
+    verif('tir en appui, à l’arrêt : pas de malus d’élan', !!e.tir && e.tir.elan === 1, e.tir?.elan); }
 }
 { // un match entier joué par l'ordinateur reste le même qu'avant les combos pour une équipe sans commandes
   const e = M.creer({equipes: [eq(75), eq(75)], duree: 60, graine: 11}); let k = 0; while (e.phase !== 'fin' && k++ < 60000) M.pas(e, H, []);
