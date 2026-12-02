@@ -30,6 +30,17 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), m = u.pathname.match(/^\/salle\/([A-Za-z0-9-]{8,64})$/);
     if (u.pathname === '/') return new Response('Relais des matchs de Médoc Hand Cards.', {headers: {'content-type': 'text/plain; charset=utf-8'}});
+    // /etat : le relais joint-il le serveur du jeu, et sa clé est-elle la bonne ? (il demande un match qui n'existe pas : « Match inconnu »
+    // = la clé est acceptée ; « Relais refusé » = mauvaise clé ou clé absente). Ne montre aucune valeur.
+    if (u.pathname === '/etat') {
+      if (!env.SUPABASE_URL || !env.CLE_JEU) return Response.json({jeu: false, cle: false, detail: 'secret CLE_JEU absent'});
+      try {
+        const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/relais_config`, {method: 'POST', headers: {'content-type': 'application/json', apikey: env.SUPABASE_CLE || '', authorization: 'Bearer ' + (env.SUPABASE_CLE || '')},
+          body: JSON.stringify({p_cle: env.CLE_JEU, p_salle: '00000000-0000-4000-8000-000000000000'})});
+        const j = await r.json().catch(() => null), t = String(j && j.message || '');
+        return Response.json({jeu: /Relais refusé|Match inconnu/.test(t), cle: /Match inconnu/.test(t), detail: t.slice(0, 80) || 'réponse ' + r.status});
+      } catch (e) { return Response.json({jeu: false, cle: false, detail: 'serveur du jeu injoignable'}); }
+    }
     if (!m) return new Response('Adresse inconnue', {status: 404});
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Connexion WebSocket attendue', {status: 426});
     if (!/^[01]$/.test(u.searchParams.get('place') || '')) return new Response('Place 0 ou 1 attendue', {status: 400});
