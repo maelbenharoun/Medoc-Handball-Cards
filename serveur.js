@@ -291,7 +291,7 @@ const CompteServeur = (() => {
       p_postes: postes ?? null, p_pret: pret ?? null, p_pret_pause: !!pretPause, p_depuis: depuis || 0}),
     pvpTempsMort: () => rpc('pvp_temps_mort'),
     pvpAccueil: () => rpc('pvp_accueil'),
-    pvpInviter: pseudo => rpc('pvp_inviter', {p_pseudo: pseudo}),
+    pvpInviter: (pseudo, mode) => rpc('pvp_inviter', {p_pseudo: pseudo, p_mode: mode === 'joueur' ? 'joueur' : 'entraineur'}),
     pvpAttendre: id => rpc('pvp_attendre', {p_invitation: id}),
     pvpRepondre: (id, oui) => rpc('pvp_repondre', {p_invitation: id, p_oui: !!oui}),
     pvpAnnulerInvitation: id => rpc('pvp_annuler_invitation', {p_invitation: id}),

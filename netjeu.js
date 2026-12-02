@@ -99,6 +99,50 @@ const NetJeu = (() => {
     s.vue = () => { const v = vue(M, s.pred || s.conf, place); v.ev = s.ev.splice(0); return v; };
     return s;
   }
-  return {creer, vue, evVue, versMatch, RETARD, GROUPE, ATTENTE, CONTROLE};
+  // L'équipe reçue de l'adversaire est une donnée venue d'un autre appareil : on n'en garde que ce que le match attend (6 joueurs de champ
+  // et un gardien : rôle, prénom sans balise, numéro, main, stats bornées de 25 à 99).
+  const CHAMP = ['tir', 'pas', 'vit', 'def', 'phy', 'men'], GB = ['ref', 'pla', 'rel', 'men', 'phy', 'vit'];
+  function equipeSure(E, roles) {
+    const texte = (x, d) => (typeof x === 'string' ? x.replace(/[<>&"'`]/g, '').trim().slice(0, 24) : '') || d;
+    const stats = (s, cles) => { const r = {}; for (const k of cles) { const v = Math.round(+(s && s[k])); r[k] = v >= 25 && v <= 99 ? v : 60; } return r; };
+    const un = (j, cles, d) => { const n = Math.round(+(j && j.num)); return {nom: texte(j && j.nom, d), num: n >= 1 && n <= 99 ? n : undefined, gaucher: !!(j && j.gaucher), s: stats(j && j.s, cles)}; };
+    const l = E && Array.isArray(E.joueurs) ? E.joueurs : [];
+    return {joueurs: roles.map((role, i) => ({role, ...un(l.find(x => x && x.role === role) || l[i], CHAMP, 'Joueur')})), gb: un(E && E.gb, GB, 'Gardien')};
+  }
+  // La liaison d'un match à deux : j'entre dans la salle du relais (relais/relais.js), nous échangeons nos équipes (o.moi = {e, g, nom}),
+  // o.ouvrir(L) ouvre le terrain (L.lui = l'équipe adverse, L.net = à donner à match7 : cfg.net), et la partie commence quand les deux
+  // terrains sont chargés (la place 0 donne le départ). o.places : les places à essayer ([0, 1] : la première libre). o.dire(texte) : où
+  // en est la liaison ; o.abandon() : l'adversaire n'est pas venu, ou la liaison est perdue avant le match. L.fermer() quitte la salle.
+  function liaison(o) {
+    const dire = o.dire || (() => {}), WS = o.WS || WebSocket; let cours = null, ferme = false;
+    const essayer = k => { const place = o.places[k]; dire('Connexion au relais…');
+      const ws = new WS(`${o.url}/salle/${o.salle}?place=${place}`), envoyer = m => { try { ws.send(JSON.stringify(m)); } catch (e) {} };
+      const L = cours = {ws, place, ouvert: false, graine: 0, lui: null, pretMoi: false, pretLui: false, go: false, session: null, attente: [], lance: null, essai: null,
+        fermer: () => { ferme = true; try { ws.close(); } catch (e) {} }};
+      const rate = t => { dire(t); if (L.lance) L.lance(null); if (o.abandon) o.abandon(t); };
+      L.net = {pret: () => new Promise(ok => { L.lance = ok; envoyer({t: 'pret'}); L.pretMoi = true;
+        const partir = () => { if (L.session || ferme) return;
+          L.session = creer({M: o.M, cfg: {equipes: place === 0 ? [o.moi.e, L.lui.e] : [L.lui.e, o.moi.e], duree: o.duree, graine: L.graine}, place, envoyer});   // le vrai match : la place 0 est l'équipe 0
+          for (const m of L.attente.splice(0)) L.session.recevoir(m); dire('Match en cours.'); ok(L.session); };
+        L.essai = () => { if (L.session || !L.pretMoi || !L.pretLui) return; if (place === 0) { if (!L.go) { L.go = true; envoyer({t: 'go'}); setTimeout(partir, 60); } } else if (L.go) partir(); };
+        L.essai(); })};
+      ws.onopen = () => { L.ouvert = true; };
+      ws.onerror = () => {};
+      ws.onclose = () => { if (ferme || cours !== L) return;
+        if (!L.ouvert && k + 1 < o.places.length) return essayer(k + 1);   // la place est prise : la suivante
+        if (L.session) L.session.recevoir({t: 'parti', place: 1 - place}); else rate(L.ouvert ? 'Connexion perdue.' : 'Salle pleine ou relais injoignable.'); };
+      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (ferme || !m) return;
+        if (m.t === 'salle') dire(m.present && m.present[1 - place] ? 'Adversaire trouvé…' : (o.attente || 'En attente de l’autre joueur…'));
+        else if (m.t === 'depart') { L.graine = m.graine; envoyer({t: 'eq', ...o.moi}); }
+        else if (m.t === 'eq') { if (!L.lui) { L.lui = {e: equipeSure(m.e, o.M.ROLES), g: m.g === 'F' ? 'F' : 'M', nom: typeof m.nom === 'string' ? m.nom.replace(/[<>&"'`]/g, '').slice(0, 24) : ''}; dire('Adversaire trouvé : chargement du terrain…'); o.ouvrir(L); } }
+        else if (m.t === 'pret') { L.pretLui = true; if (L.essai) L.essai(); }
+        else if (m.t === 'go') { L.go = true; if (L.essai) L.essai(); }
+        else if (m.t === 'parti' && !L.session) rate('L’autre joueur est parti.');
+        else if (L.session) L.session.recevoir(m); else L.attente.push(m); };
+      return L; };
+    essayer(0);
+    return {fermer: () => { if (cours) cours.fermer(); }, get place() { return cours.place; }, get session() { return cours.session; }};
+  }
+  return {creer, vue, evVue, versMatch, equipeSure, liaison, RETARD, GROUPE, ATTENTE, CONTROLE};
 })();
 if (typeof module !== 'undefined') module.exports = NetJeu;

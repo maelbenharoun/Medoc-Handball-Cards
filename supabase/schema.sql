@@ -368,6 +368,7 @@ create table if not exists pvp_invitations (id uuid primary key default gen_rand
   statut text not null default 'attente' check (statut in ('attente', 'acceptee', 'refusee', 'annulee', 'expiree')),
   match uuid, cree_le timestamptz not null default now());
 create index if not exists pvp_invitations_pour on pvp_invitations (pour, statut);
+alter table pvp_invitations add column if not exists mode text not null default 'entraineur';
 create table if not exists pvp_arenes_faites (user_id uuid not null references profils on delete cascade, arene int not null,
   le timestamptz not null default now(), primary key (user_id, arene));
 alter table profils add column if not exists trophees_max int not null default 0;
@@ -1205,7 +1206,7 @@ create or replace function etat_de(p_uid uuid) returns jsonb language sql stable
     'pvp', jsonb_build_object('trophees', p.trophees,
       'match', (select m.id from pvp_matchs m where m.statut in ('propose', 'prepa', 'direct') and p.user_id in (m.a, m.b) order by m.cree_le desc limit 1),
       'file', (select extract(epoch from f.entree) from pvp_file f where f.user_id = p.user_id),
-      'invitations', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'de', pr.pseudo,
+      'invitations', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'de', pr.pseudo, 'mode', i.mode,
           'reste', greatest(0, parami('pvp_invitation_secondes') - floor(extract(epoch from now() - i.cree_le))::int)) order by i.cree_le)
         from pvp_invitations i join profils pr on pr.user_id = i.de where i.pour = p.user_id and i.statut = 'attente'
           and i.cree_le > now() - make_interval(secs => parami('pvp_invitation_secondes'))), '[]')),
@@ -4323,8 +4324,12 @@ begin
 end $$;
 
 -- ── défi en direct entre ami(e)s : une invitation de 2 minutes ; acceptée, un match à deux non classé (30 pièces au gagnant)
-create or replace function pvp_inviter(p_pseudo text) returns jsonb language plpgsql security definer set search_path = public as $$
-declare p profils := moi(); a profils := ami_de(p_pseudo); v_id uuid;
+-- Deux défis entre ami(e)s (demande de Maël, 2 déc. 2026) : « entraineur » = le match en direct par tranches, joué sur le serveur (comme avant) ;
+-- « joueur » = le match 7 contre 7 au joystick : les deux téléphones le calculent et s'échangent leurs commandes par le relais (salle =
+-- l'identifiant de l'invitation, celui qui invite a la place 0). Le serveur ne voit pas ce match : ni pièces, ni XP, ni match gardé.
+drop function if exists pvp_inviter(text);
+create or replace function pvp_inviter(p_pseudo text, p_mode text default 'entraineur') returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); a profils := ami_de(p_pseudo); v_id uuid; v_mode text := case when p_mode = 'joueur' then 'joueur' else 'entraineur' end;
 begin
   if not sont_amis(p.user_id, a.user_id) then raise exception 'Vous n’êtes pas ami(e)s'; end if;
   if (pvp_mon_match(p.user_id)).statut = 'direct' then raise exception 'Tu as déjà un match en cours'; end if;
@@ -4332,9 +4337,9 @@ begin
   perform verifier_equipe(p.user_id, p.equipe);
   if (select count(*) from jsonb_object_keys(a.equipe)) < 7 then raise exception '% n’a pas encore d’équipe complète', a.pseudo; end if;
   update pvp_invitations set statut = 'annulee' where de = p.user_id and statut = 'attente';
-  insert into pvp_invitations (de, pour) values (p.user_id, a.user_id) returning pvp_invitations.id into v_id;
-  perform noter(p.user_id, 'pvp-invite', jsonb_build_object('pour', a.pseudo));
-  return jsonb_build_object('invitation', v_id, 'pour', a.pseudo, 'secondes', parami('pvp_invitation_secondes'));
+  insert into pvp_invitations (de, pour, mode) values (p.user_id, a.user_id, v_mode) returning pvp_invitations.id into v_id;
+  perform noter(p.user_id, 'pvp-invite', jsonb_build_object('pour', a.pseudo, 'mode', v_mode));
+  return jsonb_build_object('invitation', v_id, 'pour', a.pseudo, 'mode', v_mode, 'secondes', parami('pvp_invitation_secondes'));
 end $$;
 -- celui qui invite attend la réponse
 create or replace function pvp_attendre(p_invitation uuid) returns jsonb language plpgsql security definer set search_path = public as $$
@@ -4345,6 +4350,9 @@ begin
   ecoule := floor(extract(epoch from now() - i.cree_le))::int;
   if i.statut = 'attente' and ecoule >= parami('pvp_invitation_secondes') then
     update pvp_invitations set statut = 'expiree' where id = i.id; i.statut := 'expiree';
+  end if;
+  if i.statut = 'acceptee' and i.mode = 'joueur' then
+    return jsonb_build_object('statut', 'acceptee', 'joueur', jsonb_build_object('salle', i.id, 'place', 0, 'adversaire', (select pseudo from profils where user_id = i.pour)));
   end if;
   if i.statut = 'acceptee' then
     m := pvp_phase_maj(i.match);
@@ -4363,6 +4371,10 @@ begin
   if not coalesce(p_oui, false) then
     update pvp_invitations set statut = 'refusee' where id = i.id;
     return jsonb_build_object('ok', true);
+  end if;
+  if i.mode = 'joueur' then   -- le match au joystick se joue entre les deux téléphones : rien à créer ici
+    update pvp_invitations set statut = 'acceptee' where id = i.id;
+    return jsonb_build_object('joueur', jsonb_build_object('salle', i.id, 'place', 1, 'adversaire', (select pseudo from profils where user_id = i.de)));
   end if;
   perform 1 from profils where user_id in (p.user_id, i.de) order by user_id for update;
   if (pvp_mon_match(p.user_id)).statut in ('propose', 'prepa', 'direct') or (pvp_mon_match(i.de)).statut in ('propose', 'prepa', 'direct') then raise exception 'Un de vous deux a déjà un match en cours'; end if;
@@ -4384,7 +4396,7 @@ begin
 end $$;
 -- invitations reçues (bulle des ami(e)s)
 create or replace function pvp_invitations_de(p_uid uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'de', pr.pseudo,
+  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'de', pr.pseudo, 'mode', i.mode,
       'reste', greatest(0, parami('pvp_invitation_secondes') - floor(extract(epoch from now() - i.cree_le))::int)) order by i.cree_le), '[]')
   from pvp_invitations i join profils pr on pr.user_id = i.de
   where i.pour = p_uid and i.statut = 'attente' and i.cree_le > now() - make_interval(secs => parami('pvp_invitation_secondes'))
@@ -6576,7 +6588,7 @@ grant execute on function
   matchs_paris(), parier(text, text, int), tirer_7m(numeric, numeric, numeric), mini_preparer(text), mini_jouer(text, jsonb),
   salon_lire(bigint), salon_ecrire(text, bigint), salon_supprimer(bigint), salon_muet(text, int), regler_presence(boolean), regler_son(boolean, boolean), tuto_valider(text),
   pvp_chercher(), pvp_annuler(), pvp_accepter(boolean), pvp_vue(int), pvp_choix(text, text, jsonb, int, boolean, int), pvp_temps_mort(), pvp_accueil(),
-  pvp_inviter(text), pvp_attendre(uuid), pvp_repondre(uuid, boolean), pvp_annuler_invitation(uuid),
+  pvp_inviter(text, text), pvp_attendre(uuid), pvp_repondre(uuid, boolean), pvp_annuler_invitation(uuid),
   mes_echanges(), marche_vendre(uuid, int), marche_retirer(uuid), marche_acheter(uuid), boite_echanger(text, text), club_demander(text, text), club_donner(uuid),
   choisir_tactique(text), classement_poules(), ajouter_ami(text), repondre_ami(text, boolean), retirer_ami(text), mes_amis(), club_ami(text),
   proposer_echange(text, uuid, uuid), repondre_echange(uuid, boolean), annuler_echange(uuid), conversation(text), envoyer_message(text, text),

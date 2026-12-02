@@ -248,45 +248,20 @@ $('#dt-match').addEventListener('click', async () => {
 const RELAIS = new URLSearchParams(location.search).get('relais') || 'wss://mhc-relais.mhc-relais.workers.dev';
 let liaison = null;
 const etatDeux = t => { $('#dt-deux-etat').textContent = t; };
-function quitterSalle() { if (liaison) { try { liaison.ws.close(); } catch (e) {} liaison = null; } }
+function quitterSalle() { if (liaison) { liaison.fermer(); liaison = null; } }
 function rejoindreSalle() {
   const mot = $('#dt-salle').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
   if (mot.length < 3) return etatDeux('Choisis un mot d’au moins 3 lettres ou chiffres.');
   if (!CARTES.length || MJ.el) return;
   quitterSalle(); garder('mhc-salle-test', mot);
-  const salle = 'essai-' + mot.padEnd(4, '0'), eqA = $('#dt-eq').value, n = +$('#dt-m-note').value;
-  const moiEq = {e: equipeMatch(eqA, n), g: genreEquipe(eqA), nom: eqA};
-  const essayer = place => { etatDeux('Connexion au relais…');
-    const ws = new WebSocket(`${RELAIS}/salle/${salle}?place=${place}`), L = liaison = {ws, place, ouvert: false, graine: 0, lui: null, pretLui: false, session: null, attente: [], lance: null};
-    ws.onopen = () => { L.ouvert = true; };
-    ws.onerror = () => {};
-    ws.onclose = () => { if (liaison !== L) return;
-      if (!L.ouvert && place === 0) return essayer(1);          // la place 0 est prise : je prends la 1
-      if (L.session) L.session.recevoir({t: 'parti', place: 1 - place}); else { etatDeux(L.ouvert ? 'Connexion perdue.' : 'Salle pleine ou relais injoignable.'); if (L.lance) L.lance(null); } };
-    ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'salle') etatDeux(m.present[1 - place] ? 'Adversaire trouvé…' : 'En attente de l’autre joueur : il doit entrer le même mot.');
-      else if (m.t === 'depart') { L.graine = m.graine; ws.send(JSON.stringify({t: 'eq', ...moiEq})); }
-      else if (m.t === 'eq' && !L.lui) { L.lui = m; ouvrirDeux(L, moiEq); }
-      else if (m.t === 'pret') { L.pretLui = true; L.essai && L.essai(); }
-      else if (m.t === 'go') { L.go = true; L.essai && L.essai(); }
-      else if (m.t === 'parti' && !L.session) { etatDeux('L’autre joueur est parti.'); if (L.lance) L.lance(null); if (MJ.el) fermerMini(); quitterSalle(); }
-      else if (L.session) L.session.recevoir(m); else L.attente.push(m); };
-  };
-  essayer(0);
-}
-// les deux équipes sont connues : on ouvre le terrain. cfg.net.pret() est appelé par la scène une fois chargée : elle prévient l'autre, et la
-// partie commence quand les deux scènes sont prêtes (la place 0 donne le départ).
-function ouvrirDeux(L, moiEq) {
-  const lui = L.lui, envoyer = m => { try { L.ws.send(JSON.stringify(m)); } catch (e) {} };
-  const vrai = {equipes: L.place === 0 ? [moiEq.e, lui.e] : [lui.e, moiEq.e], duree: 90, graine: L.graine};   // le vrai match : la place 0 est l'équipe 0
-  const cfg = {equipes: [moiEq.e, lui.e], genres: [moiEq.g, lui.g], noms: [moiEq.nom, moiEq.nom === lui.nom ? lui.nom + ' bis' : lui.nom], duree: 90,
-    net: {pret: () => new Promise(ok => { L.lance = ok; envoyer({t: 'pret'}); L.pretMoi = true;
-      const partir = () => { if (L.session) return; L.session = NetJeu.creer({M: Match7, cfg: vrai, place: L.place, envoyer}); for (const m of L.attente.splice(0)) L.session.recevoir(m); etatDeux('Match en cours.'); ok(L.session); };
-      L.essai = () => { if (L.session || !L.pretMoi || !L.pretLui) return; if (L.place === 0) { if (!L.go) { L.go = true; envoyer({t: 'go'}); setTimeout(partir, 60); } } else if (L.go) partir(); };
-      L.essai(); })}};
-  etatDeux('Adversaire trouvé : chargement du terrain…');
-  Touches.demanderMain().then(v => { $('#dt-main').value = v;
-    ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Bouton B"><span>B</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg)); });
+  const eqA = $('#dt-eq').value, n = +$('#dt-m-note').value, moiEq = {e: equipeMatch(eqA, n), g: genreEquipe(eqA), nom: eqA};
+  liaison = NetJeu.liaison({url: RELAIS, salle: 'essai-' + mot.padEnd(4, '0'), places: [0, 1], moi: moiEq, M: Match7, duree: 90, dire: etatDeux,
+    attente: 'En attente de l’autre joueur : il doit entrer le même mot.',
+    abandon: () => { if (MJ.el) fermerMini(); quitterSalle(); },
+    // les deux équipes sont connues : on ouvre le terrain (cfg.net.pret() est appelé par la scène une fois chargée)
+    ouvrir: L => { const lui = L.lui, cfg = {equipes: [moiEq.e, lui.e], genres: [moiEq.g, lui.g], noms: [moiEq.nom, moiEq.nom === lui.nom ? lui.nom + ' bis' : lui.nom], duree: 90, net: L.net};
+      Touches.demanderMain().then(v => { $('#dt-main').value = v;
+        ouvrirJeu('<svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg><button class="du-btn2" aria-label="Bouton B"><span>B</span></button>', 'mj-duel mj-match', (m, sc) => m.match7(sc, cfg)); }); }});
 }
 $('#dt-salle').value = lire('mhc-salle-test', '');
 $('#dt-rejoindre').addEventListener('click', rejoindreSalle);

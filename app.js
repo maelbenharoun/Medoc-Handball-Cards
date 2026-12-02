@@ -1390,6 +1390,42 @@ function ouvrirTuto(id) {
   el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
   jeux3d().then(mod => { if (MJ.el === el) mod.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le tuto : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
 }
+// Défi d'un(e) ami(e) en mode joueur (demande de Maël, 2 déc. 2026) : le match 7 contre 7 au joystick, à deux en direct. L'invitation passe par le
+// serveur (pvp_inviter, mode « joueur ») ; le match, lui, se joue entre les deux téléphones : chacun le calcule (match7.js) et envoie ses
+// commandes à l'autre par le relais (netjeu.js, relais/relais.js ; salle = l'identifiant de l'invitation). Rien n'est envoyé au serveur du jeu.
+const RELAIS = new URLSearchParams(location.search).get('relais') || 'wss://mhc-relais.mhc-relais.workers.dev';
+const DJ = {L: null};
+function defiJoueurPret() {
+  if (typeof Match7 === 'undefined' || typeof NetJeu === 'undefined' || typeof Touches === 'undefined') return toast('Impossible de charger le match : recharge la page'), false;
+  if (MJ.el) return toast('Termine d’abord ta partie en cours'), false;
+  return true;
+}
+function defiJoueur(d) {
+  if (!defiJoueurPret()) return;
+  const pur = t => String(t || '').replace(/[<>&"'`]/g, '').slice(0, 24), E = equipeTuto(), lui = pur(d.adversaire) || 'Adversaire';
+  const moi = {e: {joueurs: E.equipes[0].joueurs.map(({c, ...j}) => j), gb: E.equipes[0].gb}, g: genre3d(), nom: pur(S().pseudo)};
+  let el = null;
+  const fin = t => { if (DJ.L) { DJ.L.fermer(); DJ.L = null; } if (el && MJ.el === el) fermerMini(); toast(t); };
+  toast(`Défi contre ${lui} : connexion…`);
+  DJ.L = NetJeu.liaison({url: RELAIS, salle: 'defi-' + d.salle, places: [d.place ? 1 : 0], moi, M: Match7, duree: 90,
+    dire: t => { if (t === 'Match en cours.') DJ.parti = true; else if (!DJ.parti && el && MJ.el === el) el.querySelector('.j7-aide').textContent = t; },
+    abandon: t => fin(t === 'L’autre joueur est parti.' ? `${lui} est parti(e)` : `Défi annulé : ${t}`),
+    ouvrir: L => (Touches.main() ? Promise.resolve() : Touches.demanderMain()).then(() => { if (!DJ.L) return;
+      const cfg = {equipes: [moi.e, L.lui.e], genres: [moi.g, L.lui.g], noms: ['Toi', lui], duree: 90, net: L.net};
+      el = document.createElement('div');
+      el.className = 'j7 mj mj-duel mj-match';
+      el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+        <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+          <b class="du-accro"><small>Accroché !</small><i></i></b><svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg>
+          <button class="du-btn2" aria-label="Bouton B"><span>B</span></button><button class="du-btn" aria-label="Bouton A"><i></i><span>A</span></button></div></div>
+        <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+      document.body.appendChild(el);
+      document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
+      Object.assign(MJ, {el, jeu: 'defi', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
+      DJ.parti = false;
+      el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
+      jeux3d().then(mod => { if (MJ.el === el) mod.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => fin('Impossible de charger le match : vérifie ta connexion')); })});
+}
 // Gagner des pièces : 4 grandes tuiles animées (une scène par jeu) ; « ? » pour revoir le tuto
 const NOMS_TUILE = {'7m': 'Jet de 7 mètres', gardien: 'Arrêt réflexe', contre: 'Passe en contre', suspension: 'Tir en suspension'};
 const seriesRestantes = (faits, lim) => Math.max(0, Math.ceil(lim / SERIE) - Math.ceil(faits / SERIE));   // une série commencée compte
@@ -2862,10 +2898,11 @@ function vueClasse() {
 
 // ── défi en direct entre ami(e)s : une invitation de 2 minutes ; l'invité(e) la voit dans un bandeau
 const INV = {id: null, t: null, pour: '', debut: 0, secondes: 120, req: false};
-function pvpInviter(pseudo) {
+function pvpInviter(pseudo, mode) {
   if (INV.t || FILE.t) return toast('Une recherche est déjà en cours');
   if (S().matchDirect) return toast('Termine d’abord ton match en cours (Jouer, Championnat VS Ordi)');
-  action(Compte.pvpInviter(pseudo), r => {
+  if (mode === 'joueur' && !defiJoueurPret()) return;
+  action(Compte.pvpInviter(pseudo, mode), r => {
     Object.assign(INV, {id: r.invitation, pour: r.pour, debut: Date.now(), secondes: r.secondes || 120});
     if (!$('#overlay').hidden) cacherOverlay();
     let el = $('#pvp-file');
@@ -2882,7 +2919,7 @@ function invTick() {
   INV.req = true;
   Compte.pvpAttendre(INV.id).then(r => {
     INV.req = false; if (!INV.t) return;
-    if (r.statut === 'acceptee') { arreterInv(); return r.prepa ? pvpPrepa(r.prepa) : r.match ? ouvrirDirect(r.match) : null; }
+    if (r.statut === 'acceptee') { arreterInv(); if (r.joueur) return defiJoueur(r.joueur); return r.prepa ? pvpPrepa(r.prepa) : r.match ? ouvrirDirect(r.match) : null; }
     if (r.statut !== 'attente') { const qui = INV.pour; arreterInv(); toast(`${qui} ${r.statut === 'refusee' ? 'a refusé ton défi' : 'n’a pas répondu'}`); }
   }).catch(() => { INV.req = false; });
 }
@@ -2900,7 +2937,7 @@ function majInvitations() {
   if (!el) { el = document.createElement('div'); el.id = 'pvp-invit'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
   if (el.dataset.id !== x.id) { Son.jouer('notif'); vibrer([30, 40, 30]); }
   el.dataset.id = x.id; el.hidden = false;
-  el.innerHTML = `<span aria-hidden="true">⚔️</span><p><b>${esc(x.de)}</b> te défie en direct !</p>
+  el.innerHTML = `<span aria-hidden="true">⚔️</span><p><b>${esc(x.de)}</b> te défie${x.mode === 'joueur' ? ' : match au joystick' : ' en mode entraîneur'} !</p>
     <button class="btn ghost petit" data-pvp-inv="${x.id}:0">Refuser</button><button class="btn gold petit" data-pvp-inv="${x.id}:1">Accepter</button>`;
 }
 function repondreInvitation(id, oui) {
@@ -2908,7 +2945,9 @@ function repondreInvitation(id, oui) {
   (majInvitations.refusees || (majInvitations.refusees = new Set())).add(id);
   if (!oui) return Compte.pvpRepondre(id, false).catch(() => {});
   if (S().matchDirect) return toast('Termine d’abord ton match en cours (Jouer, Championnat VS Ordi)');
-  action(Compte.pvpRepondre(id, true), r => { if (r.prepa) pvpPrepa(r.prepa); else if (r.match) ouvrirDirect(r.match); });
+  const inv = (S().pvp?.invitations || []).find(x => x.id === id);
+  if (inv?.mode === 'joueur' && !defiJoueurPret()) return Compte.pvpRepondre(id, false).catch(() => {});
+  action(Compte.pvpRepondre(id, true), r => { if (r.joueur) defiJoueur(r.joueur); else if (r.prepa) pvpPrepa(r.prepa); else if (r.match) ouvrirDirect(r.match); });
 }
 
 // ── transferts (23 nov. 2026, demande de Maël : les listes « 7 voulus / 7 à donner » ne donnaient aucun échange, il fallait un joueur
@@ -3468,8 +3507,11 @@ function fenetreDefi(pseudo) {
   ouvrirOverlay(`<div class="sheet amis-p"><button class="retour" data-ami="${esc(pseudo)}">‹ ${esc(pseudo)}</button>
     <h3>Défier ${esc(pseudo)}</h3>
     <button class="lien voir-eq" data-voir-equipe="${esc(pseudo)}">Voir son équipe ›</button>
-    <p class="sub petit"><b>En direct</b> : ${esc(pseudo)} reçoit ton invitation (2 minutes pour accepter), vous jouez le match ensemble, chacun sa tactique, 3 temps morts de 20 s. ${A.defiPieces ?? 30} pièces au gagnant.</p>
-    <button class="btn gold large" data-act="defi-live" style="width:100%">⚔️ Défier en direct</button></div>`);
+    <p class="sub petit">${esc(pseudo)} reçoit ton invitation (2 minutes pour accepter), puis vous jouez le match ensemble, en direct.</p>
+    <button class="btn gold large" data-act="defi-joueur" style="width:100%">🎮 Défi</button>
+    <p class="sub petit"><b>Défi</b> : le match 7 contre 7 au joystick, chacun dirige ses joueurs (2 × 1 min 30). En essai : pas encore de pièces.</p>
+    <button class="btn large" data-act="defi-live" style="width:100%">📋 Défi entraîneur</button>
+    <p class="sub petit"><b>Défi entraîneur</b> : chacun sa tactique, ses changements et 3 temps morts de 20 s. ${A.defiPieces ?? 30} pièces au gagnant.</p></div>`);
 }
 const filMsgHTML = C => C ? C.messages.map(m => `<p class="msg${m.moi ? ' moi' : ''}"><span>${esc(m.texte)}</span>
       <small>${new Date(m.le).toLocaleString('fr-FR', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}</small></p>`).join('') || '<p class="sub petit centre">Pas encore de message : dis bonjour !</p>' : '<p class="sub">Chargement…</p>';
@@ -4369,7 +4411,7 @@ document.addEventListener('click', e => {
   if (a === 'amical') return commencerMatch('amical', null, false);
   if (a === 'amical-sim') return commencerMatch('amical', null, true);
   if (a === 'reprendre-match') return reprendreMatch();
-  if (a === 'defi-live') { const ps = SOC.defi; cacherOverlay(); return pvpInviter(ps); }
+  if (a === 'defi-live' || a === 'defi-joueur') { const ps = SOC.defi; cacherOverlay(); return pvpInviter(ps, a === 'defi-joueur' ? 'joueur' : 'entraineur'); }
   if (a === 'pvp-chercher') { pvpChercher(); return route(true); }
   if (a === 'presence') return action(Compte.reglerPresence(!S().invisible), () => { toast(S().invisible ? 'Tu apparais hors ligne' : 'Les autres te voient en ligne'); fenetreCompte(); });
   if (d.ccSuppr) return demander('Effacer ce message du chat du club ?', 'Effacer').then(oui => oui && Compte.clubChatSupprimer(+d.ccSuppr).then(r => { CCH.msgs = []; CCH.dernier = 0; clubChatMaj(r); }).catch(er => toast(er.message)));
@@ -4746,7 +4788,7 @@ function ouvrirMini(jeu, demo) {
   tuto(jeu, el).then(() => { if (MJ.el === el) miniEssai(); });
 }
 const coucheMini = () => fermerMini(true);
-function fermerMini(parRetour) { if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
+function fermerMini(parRetour) { if (DJ.L) { DJ.L.fermer(); DJ.L = null; } if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
 const SERIE = 5;   // l'arrêt réflexe : 5 tirs enchaînés par série
 function scoreMini() {
   const ok = MJ.liste.filter(x => x === MINI[MJ.jeu].succes).length;
@@ -4840,7 +4882,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=157').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=158').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
