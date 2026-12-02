@@ -4576,7 +4576,7 @@ begin
   update pvp_invitations set statut = 'expiree' where statut = 'attente' and cree_le < now() - make_interval(secs => parami('pvp_invitation_secondes'));
   for m in select * from pvp_matchs where statut in ('propose', 'prepa') for update skip locked loop perform pvp_phase_maj(m.id); end loop;
   for m in select * from pvp_matchs where statut = 'direct' and maj < now() - interval '30 seconds' for update skip locked loop
-    if m.maj < now() - case when m.joueur is null then interval '10 minutes' else make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 30)) end then
+    if m.maj < now() - (case when m.joueur is null then interval '10 minutes' else make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 30)) end) then
       e := m.etat - 'sept_jeu'; meta := m.meta || jsonb_build_object('pause', null, 'vu', jsonb_build_object('a', 0, 'b', 0));
       if e ? 'sept' then e := match_7m_resoudre(e, null, null); end if;
       if (e ->> 't')::int > (e ->> 'bloc')::int * 300 then e := match_reprendre_tranche(e); end if;
@@ -5873,7 +5873,7 @@ update parametres set valeurs = valeurs || '{"match_pause_max_secondes": 0}' whe
 update parametres set valeurs = valeurs || '{"vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200}}'
   where valeurs -> 'vente' = '{"bronze": 10, "argent": 40, "or": 150, "ultime": 600}'::jsonb;
 update parametres set valeurs = valeurs || '{"club_demande_heures": 4}' where (valeurs ->> 'club_demande_heures')::int = 8;
--- mode joueur : 2 × 4 min au lieu de 2 × 1 min 30 (demande de Maël, 2 déc. 2026 : « le temps des matchs n'est pas assez long ») ; le secours suit
+-- mode joueur : 2 × 4 min au lieu de 2 × 1 min 30 (demande de Maël, 2 déc. 2026 : « le temps des matchs n’est pas assez long ») ; le secours suit
 update parametres set valeurs = valeurs || '{"joueur_duree": 240}' where (valeurs ->> 'joueur_duree')::int = 90;
 update parametres set valeurs = valeurs || '{"joueur_secours_minutes": 30}' where (valeurs ->> 'joueur_secours_minutes')::int = 10;
 -- 20 nov. 2026 (fatigue de chaque joueur) : au plus 1 blessure par match (Maël : « 2 blessures par match c'est trop ») ; seulement si
