@@ -18,6 +18,18 @@ const Match7 = (() => {
   // Mode joueur à deux en ligne : le match avance par pas fixes (TICK), se copie (copier : pour revenir quelques images en arrière quand la
   // commande de l'adversaire arrive en retard, puis rejouer) et se résume en une empreinte (deux appareils qui ont la même sont au même match).
   const TICK = 1 / 120;
+  // Le ralenti est décidé par le moteur, d'après l'état du match et les commandes (pas par l'affichage) : deux joueurs en ligne ont donc
+  // le même. Tir en vol : × 0,3, ou × 0,22 si c'est un joueur qui défend ce but (le temps de dessiner sa parade) ; le porteur d'un joueur est en
+  // l'air avec le ballon : × 0,25 (le temps de dessiner son tir ; pas avant le tuto « tirer » : commande sansTir) ; un joueur dessine la course
+  // d'un partenaire (commande dessin) : × 0,6.
+  function rythme(e, cmds = []) {
+    const T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
+    if (T) return cmds[1 - T.f] ? .22 : .3;
+    if (e.phase === 'jeu') for (const q of [0, 1]) { const c = cmds[q]; if (!c || c.sansTir) continue; const j = e.J[e.ctl[q]]; if (j.air && e.b.porteur === j.i) return .25; }
+    return cmds.some(c => c && c.dessin) ? .6 : 1;
+  }
+  // un pas du match à deux joueurs ou seul : toujours TICK de temps réel, le temps de jeu suit le ralenti (e.rythme : celui de ce pas)
+  function avancer(e, cmds = []) { e.rythme = rythme(e, cmds); return pas(e, TICK * e.rythme, cmds); }
   function copier(e) {
     const vu = new Map(), c = o => { if (o === null || typeof o !== 'object') return o; let n = vu.get(o); if (n) return n;
       if (Array.isArray(o)) { n = new Array(o.length); vu.set(o, n); for (let i = 0; i < o.length; i++) n[i] = c(o[i]); return n; }
@@ -726,6 +738,6 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  return {creer, pas, TICK, copier, empreinte, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  return {creer, pas, avancer, rythme, TICK, copier, empreinte, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;

@@ -1482,12 +1482,13 @@ export async function match7(sc, cfg) {
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
-      const lent = T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1;   // un peu de ralenti pendant que je dessine une course
+      const dessin = trait.id !== null && trait.mode === 'course';   // un peu de ralenti pendant que je dessine une course
+      const lent = M.rythme(e, [{sansTir, dessin}]);   // le ralenti est décidé par le moteur (le même pour deux joueurs en ligne)
       const K = demo ? cmdDemo(dt * lent, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
       // Pas fixes (socle du mode joueur à deux, 2 déc. 2026) : le match avance toujours de 120 pas par seconde réelle, quel que soit le téléphone ;
       // au ralenti, chaque pas fait simplement avancer moins de temps de jeu. 12 pas au plus par image (onglet resté caché).
       accPas = Math.min(accPas + dt, M.TICK * 12);
-      while (accPas >= M.TICK) { accPas -= M.TICK; M.pas(e, M.TICK * lent, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
+      while (accPas >= M.TICK) { accPas -= M.TICK; M.avancer(e, [{sansTir, dessin, mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

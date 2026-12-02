@@ -60,6 +60,14 @@ const jouer = (e, L, de = 0, a = L.length) => { for (let k = de; k < a; k++) { M
   verif('avec 83 ms de retard sur ses commandes, deviner puis corriger donne exactement le vrai match', M.empreinte(fin) === M.empreinte(ref), {corrections, rejoues});
   verif('il y a bien eu des corrections (les commandes changent pendant le match)', corrections > 50, corrections);
 }
+{ // le ralenti est décidé par le moteur : le même pour deux appareils, et il fait partie du match rejoué
+  const n = 120 * 40, L = commandes(41, n), a2 = match(17), b2 = match(17); let lents = 0, pareil = true;
+  for (let k = 0; k < n; k++) { M.avancer(a2, L[k]); M.avancer(b2, L[k]); a2.ev.length = 0; b2.ev.length = 0; if (a2.rythme < 1) lents++; if (a2.rythme !== b2.rythme) pareil = false; }
+  verif('M.avancer : même ralenti et même empreinte sur deux appareils', pareil && M.empreinte(a2) === M.empreinte(b2));
+  verif('il y a bien du ralenti dans le match (tirs, suspensions)', lents > 50, lents);
+  const e = match(17); let k = 0; while (!(e.tir && !e.tir.fini) && k < n) { M.avancer(e, [undefined, undefined]); e.ev.length = 0; k++; }
+  verif('tir entre deux équipes de l’ordinateur : × 0,3 ; contre un but défendu par un joueur : × 0,22', !!e.tir && M.rythme(e, []) === .3 && M.rythme(e, e.tir.f === 0 ? [undefined, {}] : [{}, undefined]) === .22, [e.tir && e.tir.f]);
+}
 { // coût : un pas, une copie (un retour en arrière de 8 images = 16 pas et 16 copies)
   const e = jouer(match(3), commandes(5, 1200)); let t = process.hrtime.bigint(); for (let k = 0; k < 4000; k++) { M.pas(e, M.TICK, [{mx: .3}, {mz: .4}]); e.ev.length = 0; } const pas = Number(process.hrtime.bigint() - t) / 4e9;
   t = process.hrtime.bigint(); for (let k = 0; k < 2000; k++) M.copier(e); const copie = Number(process.hrtime.bigint() - t) / 2e9;
