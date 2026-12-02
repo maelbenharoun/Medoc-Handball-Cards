@@ -939,7 +939,7 @@ const GESTES = {
   'passe-dos': {clip: 'passe_dos_droite', de: 'lacher', T: .45}, 'passe-pivot': {clip: 'passe_rebond_pivot_droite', de: 'lacher', T: .45},
   croise: {clip: 'croise_remise_droite', T: .7}, 'croise-reception': {clip: 'croise_reception_droite', T: .9}, 'passe-longue': {clip: 'passe_longue_droite', de: 'lacher', T: .45},
   'kung-fu-passe': {clip: 'passe_en_suspension_droite', de: 'lacher', T: .5}, 'reprise-volee': {clip: 'reprise_de_volee_en_suspension_droite', de: 'contact', T: .25, fin: 'lacher'},
-  'interception-essai': {clip: 'interception_droite', T: .7}, stopper: {clip: 'contact_neutralisation', T: .8}, 'vol-ballon-essai': {clip: 'vol_ballon_bas_droite', T: .8}, 'pieger-essai': {clip: 'vol_ballon_bas_droite', T: .8},
+  'interception-essai': {clip: 'interception_droite', T: .7}, stopper: {clip: 'contact_neutralisation', T: .8}, 'vol-ballon-essai': {clip: 'vol_ballon_bas_droite', T: .9}, 'pieger-essai': {clip: 'vol_ballon_bas_droite', T: .8},
 };
 // le tir d'un combo : son clip de suspension (du lâcher à la réception, comme gesteTir)
 const TIRS = {roucoulette: 'roucoulette_suspension_droite', lob: 'lob_suspension_droite', desaxe: 'tir_desaxe_suspension_droite', chabala: 'chabala_suspension_droite', plongeant: 'tir_en_plongeant_droite'};

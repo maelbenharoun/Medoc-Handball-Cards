@@ -330,7 +330,10 @@ const Match7 = (() => {
   // qui dribble (au sol, en mouvement, pas stoppé) : ballon récupéré. Trop loin : mon joueur reste sur place 0,6 s. À portée d'un porteur qui ne
   // dribble pas (ballon tenu, en l'air) : la main touche le bras, coup franc.
   function voler(e, j, por) {
-    geste(e, j, 'vol-ballon-essai', .5);
+    // une tentative à la fois (demande de Maël, 2 déc. 2026) : le geste (main vers le ballon) dure 0,9 s et ne se relance pas avant sa fin ;
+    // pendant ce temps mon joueur, penché vers le ballon, se déplace à moitié moins vite
+    if (e.t < (j.m.volT || 0)) return;
+    j.m.volT = e.t + .9; geste(e, j, 'vol-ballon-essai', .9);
     const d = Math.hypot(por.x - j.x, por.z - j.z), portee = 1.3 + .5 * j.p.prise;
     if (d > portee) { j.gele = e.t + .6; j.vx = j.vz = 0; e.ev.push('vol-rate:' + j.eq); return; }
     if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) {
@@ -611,6 +614,7 @@ const Match7 = (() => {
         if (j.m.kungfu - e.t < .15) { sauter(j, .9); /* il saute tard : il lui reste du temps en l'air pour tirer */ const w = mon(j.eq, {x: 0, z: 0}), dn = Math.hypot(w.x - j.x, w.z - j.z) || 1; j.vx = (w.x - j.x) / dn * 3.5; j.vz = (w.z - j.z) / dn * 3.5; }
         else if (!h || Math.hypot(h.mx || 0, h.mz || 0) < .2) Object.assign(c, vers(j, mon(j.eq, {x: cx + (L.x - cx) * k, z: L.z * k}), .3)); }
       if (j.m.dissu?.ok || j.m.gene != null) frein *= .8;   // bras écartés devant son attaquant
+      if (e.t < (j.m.volT || 0)) frein *= .5;   // en plein geste de vol de ballon
       if (j.m.interFin === undefined && j.m.inter) j.m.interFin = j.m.inter;
       if (j.m.interFin && e.t >= j.m.interFin) { if (b.porteur !== j.i) j.gele = e.t + .35; j.m.interFin = j.m.inter = 0; }
       // le receveur d'un croisé court seul vers sa place tant que le joueur ne touche pas au joystick

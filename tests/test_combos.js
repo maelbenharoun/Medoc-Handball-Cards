@@ -293,6 +293,15 @@ for (const m of tous) {
     verif('après un vert, mes coéquipiers restent bas (bien plus souvent devant la zone qu’après un rouge), sans marquage', v.zone > r2.zone + .2 && v.dis === 0 && v.guet === 0, {v, r2});
     verif('après un rouge, ils passent en homme à homme : plus hauts, dissuasion près du porteur et guet au loin', r2.zone < v.zone - .2 && r2.dis > 50 && r2.guet > 50, {v, r2}); }
 }
+{ // vol de ballon : une tentative à la fois (Maël, 2 déc. 2026) : le geste dure 0,9 s et ne se relance pas avant sa fin
+  const essaisDe = e => vus(e).filter(x => x.startsWith('geste:vol-ballon-essai')).length;
+  const e = tuto('vol-ballon', 'def'), j = moi(e), p = e.J[9]; jouer(e, [N, 40]); j.x = p.x + 6; j.z = p.z + 4; j.vx = j.vz = 0;   // trop loin : chaque tentative rate
+  const appui = () => jouer(e, [{b: true}, 3], [N, 3]);
+  appui(); const n1 = essaisDe(e); for (let k = 0; k < 8; k++) appui(); const n2 = essaisDe(e);   // 9 appuis en 0,45 s
+  verif('appuyer plusieurs fois de suite : une seule tentative tant que le geste n’est pas fini', n1 === 1 && n2 === 1, [n1, n2]);
+  jouer(e, [N, 70]); appui();
+  verif('une fois le geste fini (0,9 s), une nouvelle tentative part', essaisDe(e) === 2, essaisDe(e));
+}
 { // élan (Maël, 2 déc. 2026) : un tir pris sans courir part nettement moins fort, sauf le tir en appui
   const vit = T2 => Math.hypot(T2.lb.vx, T2.lb.vy, T2.lb.vz);
   const tirA = (cours, type) => { const e = tuto('tirer'); if (cours) jouer(e, [HAUT, 70]); else jouer(e, [N, 30]); const j = moi(e), z = j.z; sauter2(e, cours); jouer(e, [{tir: {ax: .3, ay: .3, type: type || ''}, ...(cours ? HAUT : {})}, 1]); return {v: e.tir ? vit(e.tir) : 0, elan: e.tir?.elan, z}; };
