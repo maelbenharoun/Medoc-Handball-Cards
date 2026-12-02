@@ -71,7 +71,7 @@ const NetJeu = (() => {
         if (typeof m.d === 'number') s.sonD = m.d;                // la même mesure, faite chez lui
         if (s.sonD !== null) { const av = (s.monD - s.sonD) / 2; s.info.avance = av; s.vitesse = av > 2 ? .97 : av < -2 ? 1.03 : 1; }   // l'appareil en avance ralentit un peu
       } else if (m.t === 'h') { s.sesH[m.n] = m.h; comparer(m.n); }
-      else if (m.t === 'parti') { s.info.parti = true; s.finDist = Math.max(s.connu + 1, s.c); }   // l'adversaire est parti : l'ordinateur joue son équipe à partir de là
+      else if (m.t === 'parti') { s.info.parti = true; s.finDist = Math.max(s.connu + 1, RETARD); }   // l'adversaire est parti : l'ordinateur joue son équipe après sa dernière commande reçue (la même règle que le relais)
     };
     // une image : dt secondes de temps réel, mes commandes du moment (vues de mon écran). Renvoie le match à montrer.
     s.image = (dt, cmd) => {
@@ -134,7 +134,8 @@ const NetJeu = (() => {
   }
   // La liaison d'un match à deux : j'entre dans la salle du relais (relais/relais.js), nous échangeons nos équipes (o.moi = {e, g, nom}),
   // ou o.lui les donne d'avance (défi du jeu : le serveur donne les deux équipes) ; o.ouvrir(L) ouvre le terrain (L.lui = l'équipe adverse, L.net = à donner à match7 : cfg.net), et la partie commence quand les deux
-  // terrains sont chargés (la place 0 donne le départ). o.solo : un match seul contre l'ordinateur, vérifié par le relais ; o.fin(m) : le relais
+  // terrains sont chargés (la place 0 donne le départ). o.solo : un match seul contre l'ordinateur, vérifié par le relais ; o.seul : si l'adversaire ne vient pas ou part avant le
+  // coup d'envoi, le match se joue quand même contre l'ordinateur (salles vérifiées) ; o.fin(m) : le relais
   // a fini de rejouer le match (m.score), ou la liaison est coupée (m.coupe). o.places : les places à essayer ([0, 1] : la première libre). o.dire(texte) : où
   // en est la liaison ; o.abandon() : l'adversaire n'est pas venu, ou la liaison est perdue avant le match. L.fermer() quitte la salle.
   function liaison(o) {
@@ -146,6 +147,10 @@ const NetJeu = (() => {
       const rate = t => { dire(t); if (L.lance) L.lance(null); if (o.abandon) o.abandon(t); };
       L.net = {pret: () => new Promise(ok => { L.lance = ok;
         if (o.solo) { L.session = solo({M: o.M, cfg: {equipes: [o.moi.e, L.lui.e], duree: o.duree, graine: L.graine}, envoyer}); dire('Match en cours.'); return ok(L.session); }
+        // l'adversaire n'est jamais venu, ou il est parti pendant le chargement (salle vérifiée) : je joue quand même, l'ordinateur tient son équipe
+        L.debuter = () => { if (L.session || ferme) return; L.session = creer({M: o.M, cfg: {equipes: place === 0 ? [o.moi.e, L.lui.e] : [L.lui.e, o.moi.e], duree: o.duree, graine: L.graine}, place, envoyer});
+          L.session.recevoir({t: 'parti', place: 1 - place}); dire('Match en cours.'); ok(L.session); };
+        if (L.seul) return L.debuter();
         envoyer({t: 'pret'}); L.pretMoi = true;
         const partir = () => { if (L.session || ferme) return;
           L.session = creer({M: o.M, cfg: {equipes: place === 0 ? [o.moi.e, L.lui.e] : [L.lui.e, o.moi.e], duree: o.duree, graine: L.graine}, place, envoyer});   // le vrai match : la place 0 est l'équipe 0
@@ -160,12 +165,12 @@ const NetJeu = (() => {
         else rate(L.ouvert ? 'Connexion perdue.' : 'Salle pleine ou relais injoignable.'); };
       ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (ferme || !m) return;
         if (m.t === 'salle') dire(m.present && m.present[1 - place] ? 'Adversaire trouvé…' : (o.attente || 'En attente de l’autre joueur…'));
-        else if (m.t === 'depart') { L.graine = m.graine; if (o.lui) { if (!L.lui) { L.lui = o.lui; dire('Adversaire trouvé : chargement du terrain…'); o.ouvrir(L); } } else envoyer({t: 'eq', ...o.moi}); }   // o.lui : l'équipe adverse est déjà connue (donnée par le serveur du jeu), rien à échanger
+        else if (m.t === 'depart') { L.graine = m.graine; if (m.seul) L.seul = true; if (o.lui) { if (!L.lui) { L.lui = o.lui; dire('Adversaire trouvé : chargement du terrain…'); o.ouvrir(L); } } else envoyer({t: 'eq', ...o.moi}); }   // o.lui : l'équipe adverse est déjà connue (donnée par le serveur du jeu), rien à échanger
         else if (m.t === 'eq') { if (!L.lui && !o.lui) { L.lui = {e: equipeSure(m.e, o.M.ROLES), g: m.g === 'F' ? 'F' : 'M', nom: typeof m.nom === 'string' ? m.nom.replace(/[<>&"'`]/g, '').slice(0, 24) : ''}; dire('Adversaire trouvé : chargement du terrain…'); o.ouvrir(L); } }
         else if (m.t === 'fin') { if (o.fin && !L.finie) { L.finie = true; o.fin(m); } }   // le relais a rejoué le match jusqu'au bout et donné le score au serveur du jeu
         else if (m.t === 'pret') { L.pretLui = true; if (L.essai) L.essai(); }
         else if (m.t === 'go') { L.go = true; if (L.essai) L.essai(); }
-        else if (m.t === 'parti' && !L.session) rate('L’autre joueur est parti.');
+        else if (m.t === 'parti' && !L.session) { if (o.seul && L.lui) { L.seul = true; if (L.debuter) L.debuter(); } else rate('L’autre joueur est parti.'); }
         else if (L.session) L.session.recevoir(m); else L.attente.push(m); };
       return L; };
     essayer(0);

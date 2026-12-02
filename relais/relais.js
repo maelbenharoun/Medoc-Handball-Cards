@@ -22,7 +22,8 @@ import { DurableObject } from 'cloudflare:workers';
 import Match7 from '../match7.js';
 
 const DEBUT_DUO = 3;         // à deux, les commandes commencent au pas 3 (RETARD de netjeu.js) ; avant : aucune commande
-const SILENCE = 20000;       // ms sans commande d'un joueur : l'ordinateur le remplace
+const SILENCE = 20000;       // ms sans commande d'un joueur : l'ordinateur le remplace (90 s tant qu'il n'a rien envoyé : son terrain charge)
+const ABSENT = 25000;        // ms : à deux, un joueur seul dans la salle joue contre l'ordinateur si l'autre n'est pas venu
 const tenue = c => c ? {mx: c.mx, mz: c.mz, a: c.a, b: c.b, ax: c.ax, ay: c.ay, gardien: c.gardien, main: c.main, dessin: c.dessin} : c;
 
 export default {
@@ -64,7 +65,7 @@ export class Salle extends DurableObject {
   async fetch(req) {
     const u = new URL(req.url), place = +u.searchParams.get('place'), cfg = await this.config(u.pathname.split('/').pop());
     if (cfg === false) return new Response('Match inconnu', {status: 403});
-    if (cfg && (cfg.solo && place !== 0 || await this.ctx.storage.get('fini') || this.fini)) return new Response('Match fini', {status: 403});
+    if (cfg && (cfg.solo && place !== 0 || await this.ctx.storage.get('fini') || this.fini || await this.ctx.storage.get('lance'))) return new Response('Match fini ou commencé', {status: 403});
     if (this.ctx.getWebSockets(String(place)).length) return new Response('Place déjà prise', {status: 409});
     const paire = new WebSocketPair();
     this.ctx.acceptWebSocket(paire[1], [String(place)]);
@@ -74,8 +75,19 @@ export class Salle extends DurableObject {
     else if (present[0] && present[1]) {   // les deux sont là : la même graine pour les deux, et un départ commun
       const graine = cfg ? cfg.graine : (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483646) + 1;
       for (const ws of this.ctx.getWebSockets()) ws.send(JSON.stringify({t: 'depart', graine, dans: 3000}));
-    }
+      if (cfg) await this.ctx.storage.put('depart', true);
+    } else if (cfg) await this.ctx.storage.setAlarm(Date.now() + ABSENT);   // à deux, seul dans la salle : on attend l'autre un moment
     return new Response(null, {status: 101, webSocket: paire[0]});
+  }
+  // à deux, l'autre joueur n'est pas venu : celui qui est là joue contre l'ordinateur (qui tient l'équipe de l'absent dès le début)
+  async alarm() {
+    const cfg = this.cfg === undefined ? await this.config('m-' + ((await this.ctx.storage.get('cfg')) || {}).id) : this.cfg;
+    if (!cfg || cfg.solo || this.fini || await this.ctx.storage.get('depart')) return;
+    const la = this.ctx.getWebSockets(); if (la.length !== 1) return;
+    await this.ctx.storage.put('depart', true);
+    const s = await this.match(); if (!s) return;
+    s.fin[1 - +this.ctx.getTags(la[0])[0]] = DEBUT_DUO;
+    la[0].send(JSON.stringify({t: 'depart', graine: cfg.graine, dans: 0, seul: true}));
   }
   // le match rejoué par le relais (salle vérifiée) : en mémoire tant que le match dure
   async match() {
@@ -86,11 +98,11 @@ export class Salle extends DurableObject {
     await this.ctx.storage.put('lance', true);
     const debut = cfg.solo ? 0 : DEBUT_DUO, vide = () => { const l = []; for (let k = 0; k < debut; k++) l.push({}); return l; };
     this.sim = {e: Match7.creer({equipes: cfg.equipes, duree: cfg.duree, graine: cfg.graine}), c: 0, cmd: [vide(), vide()], suite: [debut, debut],
-      fin: [Infinity, cfg.solo ? 0 : Infinity], der: [null, null], vu: [Date.now(), Date.now()], h: null};
+      fin: [Infinity, cfg.solo ? 0 : Infinity], der: [null, null], vu: [Date.now(), Date.now()], venu: [false, false], h: null};
     // tant que le match dure, la salle reste en mémoire ; un joueur qui n'envoie plus rien est remplacé par l'ordinateur
     this.veille = setInterval(() => { const s = this.sim; if (!s || this.fini) return clearInterval(this.veille);
       const t = Date.now(); let change = false;
-      for (const p of [0, 1]) if (s.fin[p] === Infinity && t - s.vu[p] > SILENCE) { s.fin[p] = s.suite[p]; change = true; for (const ws of this.ctx.getWebSockets(String(p))) { try { ws.close(1000, 'silence'); } catch (e) {} } }
+      for (const p of [0, 1]) if (s.fin[p] === Infinity && t - s.vu[p] > (s.venu[p] ? SILENCE : 90000)) { s.fin[p] = s.suite[p]; change = true; for (const ws of this.ctx.getWebSockets(String(p))) { try { ws.close(1000, 'silence'); } catch (e) {} } }
       if (change) this.avancer(); }, 5000);
     return this.sim;
   }
@@ -99,7 +111,7 @@ export class Salle extends DurableObject {
     if (s.fin[place] !== Infinity || m.n !== s.suite[place] || !Array.isArray(m.l) || m.l.length > 600) return null;
     const l = [];
     for (const x of m.l) { const c = x === 0 && s.der[place] ? tenue(s.der[place]) : Match7.propre(x); s.cmd[place][s.suite[place]++] = c; s.der[place] = c; l.push(c); }
-    s.vu[place] = Date.now();
+    s.vu[place] = Date.now(); s.venu[place] = true;
     return l;
   }
   async avancer() {

@@ -86,7 +86,7 @@ insert into parametres values (1, '{
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
   "tuto_pieces": {"base": 20, "combo": 50},
-  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "joueur_duree": 90, "joueur_secours_minutes": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
+  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "joueur_duree": 90, "pvp_classe_joueur": true, "joueur_secours_minutes": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
   "ligue_matchs_jour": 5, "ligue_taille": 10, "ligue_divisions": 8, "ligue_montee": 3, "ligue_descente": 3, "ligue_meme_adversaire": 2,
@@ -369,6 +369,7 @@ create table if not exists pvp_invitations (id uuid primary key default gen_rand
   match uuid, cree_le timestamptz not null default now());
 create index if not exists pvp_invitations_pour on pvp_invitations (pour, statut);
 alter table pvp_invitations add column if not exists mode text not null default 'entraineur';
+alter table pvp_matchs add column if not exists joueur uuid;   -- match au joystick (matchs_joueur) : le relais donne le score
 alter table pvp_invitations add column if not exists equipes jsonb;   -- défi en mode joueur : les deux équipes, figées par le serveur à l'acceptation
 create table if not exists pvp_arenes_faites (user_id uuid not null references profils on delete cascade, arene int not null,
   le timestamptz not null default now(), primary key (user_id, arene));
@@ -3480,15 +3481,33 @@ begin
 end $$;
 -- (les matchs à deux au joystick : plus bas, avec le Classé)
 create or replace function pvp_joueur_conclure(p_pvp uuid, p_a int, p_b int) returns jsonb language plpgsql security definer set search_path = public as $$
+declare m pvp_matchs;
 begin
-  return null;
+  select * into m from pvp_matchs where id = p_pvp for update;
+  if not found or m.statut not in ('prepa', 'direct') then return null; end if;
+  m.etat := m.etat || jsonb_build_object('score', jsonb_build_array(p_a, p_b));
+  perform pvp_conclure(m);
+  return (select resultat from pvp_matchs where id = p_pvp);
 end $$;
+-- ce que le téléphone d'un côté reçoit pour jouer un match à deux au joystick (le premier joueur a la place 0)
+create or replace function pvp_joueur_json(m pvp_matchs, p_cote text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('salle', j.id, 'place', case p_cote when 'a' then 0 else 1 end, 'classe', m.classe, 'duree', j.duree,
+    'adversaire', (select pseudo from profils where user_id = case p_cote when 'a' then m.b else m.a end),
+    'moi', j.equipes -> case p_cote when 'a' then 0 else 1 end, 'lui', j.equipes -> case p_cote when 'a' then 1 else 0 end)
+  from matchs_joueur j where j.id = m.joueur
+$$;
 -- le jeu demande le résultat d'un de ses matchs au joystick : prêt quand le relais a donné le score
 create or replace function match_joueur_resultat(p_match uuid) returns jsonb language plpgsql security definer set search_path = public as $$
-declare p profils := moi(); j matchs_joueur;
+declare p profils := moi(); j matchs_joueur; m pvp_matchs;
 begin
-  select * into j from matchs_joueur where id = p_match and user_id = p.user_id;
-  if not found then raise exception 'Match inconnu'; end if;
+  select * into j from matchs_joueur where id = p_match;
+  if found and j.genre = 'pvp' then   -- un match à deux : le résultat de mon côté (aussi quand le match a été fini sans le relais)
+    select * into m from pvp_matchs where id = j.pvp;
+    if not found or p.user_id not in (m.a, m.b) then raise exception 'Match inconnu'; end if;
+    if m.statut <> 'fini' or m.resultat is null then return jsonb_build_object('attente', true); end if;
+    return (m.resultat -> case when m.a = p.user_id then 'a' else 'b' end) || jsonb_build_object('etat', etat_de(p.user_id));
+  end if;
+  if not found or j.user_id is distinct from p.user_id then raise exception 'Match inconnu'; end if;
   if j.statut <> 'fini' or j.resultat is null then return jsonb_build_object('attente', true); end if;
   return j.resultat || jsonb_build_object('etat', etat_de(p.user_id));
 end $$;
@@ -3715,7 +3734,8 @@ begin
   select * into cur from matchs_direct where user_id = p.user_id for update;
   if not found then raise exception 'Pas de match en cours'; end if;
   -- Classé contre un fantôme : pas de simulation (demande de Maël, 23 nov. 2026)
-  if cur.etat ->> 'type' = 'classe' then raise exception 'Pas de simulation en Classé : joue le match jusqu’au bout'; end if;
+  -- (un match au joystick resté sans score du relais se finit en le simulant, même en Classé : c'est son seul secours)
+  if cur.etat ->> 'type' = 'classe' and not cur.etat ? 'joueur' then raise exception 'Pas de simulation en Classé : joue le match jusqu’au bout'; end if;
   perform match_joueur_garde(cur.etat);
   return match_finir_simule(p.user_id, cur.etat - 'joueur');
 end $$;
@@ -3830,8 +3850,12 @@ begin
   perform verifier_equipe(p.user_id, p.equipe);
   return force_equipe(p.equipe, p.tactique) || jsonb_build_object('nom', p.pseudo) || match_banc_init(p.user_id, p.equipe, p.remplacants, p.tactique);
 end $$;
-create or replace function pvp_nouveau(p_a uuid, p_b uuid, p_classe boolean, p_attente int) returns uuid language plpgsql security definer set search_path = public as $$
-declare pa profils; pb profils; fa jsonb; fb jsonb; e jsonb; v_id uuid; t numeric := pvp_maintenant();
+drop function if exists pvp_nouveau(uuid, uuid, boolean, int);
+-- p_joueur : le match se joue au joystick (Classé : toujours, pvp_classe_joueur ; défi : au choix). Le match « Entraîneur » est préparé quand
+-- même (c'est lui qui est conclu, avec le score du relais ; sans score au bout de 10 minutes, pvp_cron le finit avec les adjoints) ; les deux
+-- équipes sont figées ici pour les deux téléphones et le relais.
+create or replace function pvp_nouveau(p_a uuid, p_b uuid, p_classe boolean, p_attente int, p_joueur boolean default false) returns uuid language plpgsql security definer set search_path = public as $$
+declare pa profils; pb profils; fa jsonb; fb jsonb; e jsonb; v_id uuid; t numeric := pvp_maintenant(); v_j uuid;
 begin
   select * into pa from profils where user_id = p_a; select * into pb from profils where user_id = p_b;
   fa := pvp_equipe(pa); fb := pvp_equipe(pb);
@@ -3848,6 +3872,11 @@ begin
     'vu', jsonb_build_object('a', t, 'b', t), 'gen', 0, 'prochain', t + parami('pvp_envoi_secondes'),
     'trophees', jsonb_build_object('a', pa.trophees, 'b', pb.trophees)))
     returning pvp_matchs.id into v_id;
+  if coalesce(p_joueur, false) then
+    insert into matchs_joueur (genre, pvp, equipes, graine, duree) values ('pvp', v_id, jsonb_build_array(equipe_match7(p_a), equipe_match7(p_b)),
+      1 + floor(random() * 2147483646)::int, coalesce((param('joueur_duree') #>> '{}')::int, 90)) returning id into v_j;
+    update pvp_matchs set joueur = v_j where id = v_id;
+  end if;
   return v_id;
 end $$;
 -- les choix d'un côté pour la tranche qui part : tactique, consigne (raconté à l'équipe ; l'adversaire ne voit que ce qui se voit),
@@ -3885,6 +3914,7 @@ declare m pvp_matchs; e jsonb; mt jsonb; t numeric := pvp_maintenant(); b int; p
 begin
   select * into m from pvp_matchs where id = p_id for update;
   if not found or m.statut <> 'direct' then return; end if;
+  if m.joueur is not null then return; end if;   -- match au joystick : c'est le relais qui donne le score
   e := m.etat; mt := m.meta;
   loop
     i := i + 1; exit when i > 3;
@@ -3992,6 +4022,7 @@ create or replace function pvp_vue_json(m pvp_matchs, p_cote text, p_depuis int)
 declare ee jsonb := pvp_cote(m.etat, p_cote); o text := case p_cote when 'a' then 'b' else 'a' end; v jsonb; t numeric := pvp_maintenant();
   meta jsonb := m.meta; pz jsonb := m.meta -> 'pause'; adv profils;
 begin
+  if m.joueur is not null and m.statut = 'direct' then return jsonb_build_object('joueur', pvp_joueur_json(m, p_cote)); end if;
   select * into adv from profils where user_id = case p_cote when 'a' then m.b else m.a end;
   v := match_vue(ee, greatest(0, coalesce(p_depuis, 0)));
   v := v || jsonb_build_object('evenements', (select coalesce(jsonb_agg(case when x ->> 'c' = 'b' and x ->> 'ty' = 'tactique' then
@@ -4132,13 +4163,15 @@ end $$;
 
 -- ── la file d'attente classée (façon LoL) : le plus proche en trophées parmi ceux qui cherchent ; personne après 2 minutes : un fantôme
 create or replace function pvp_fantome(p profils, p_attente int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare a profils; fb jsonb; fa jsonb; e jsonb; ar int := pvp_arene(p.trophees); st text;
+declare a profils; fb jsonb; fa jsonb; e jsonb; ar int := pvp_arene(p.trophees); st text; eqf jsonb; eqj jsonb; v_j uuid; v_d int;
+  jst boolean := coalesce((param('pvp_classe_joueur') #>> '{}')::boolean, true);
 begin
   -- l'équipe d'un vrai joueur proche en trophées, jouée par l'ordinateur
   for a in select * from profils x where x.user_id <> p.user_id and (select count(*) from jsonb_object_keys(x.equipe)) = 7
       order by abs(x.trophees - p.trophees), random() limit 10 loop
     begin
       fb := force_equipe(a.equipe, a.tactique) || jsonb_build_object('nom', 'Fantôme de ' || a.pseudo);
+      if jst then eqf := equipe_match7(a.user_id); end if;
       exit;
     exception when others then fb := null;
     end;
@@ -4150,6 +4183,13 @@ begin
   st := case when ar <= 1 then 'lent' when ar <= 3 then 'reflechi' when ar <= 5 then 'rapide' else 'legende' end;
   e := e || jsonb_build_object('ia', match_ia(st), 'sept_jeu', true);
   e := match_absents(e, p.user_id);
+  if jst then   -- le Classé se joue au joystick : mon équipe contre celle du fantôme, jouée par l'ordinateur ; le relais donne le score
+    eqj := equipe_match7(p.user_id); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 90);
+    insert into matchs_joueur (genre, user_id, equipes, graine, duree) values ('solo', p.user_id, jsonb_build_array(eqj, eqf), 1 + floor(random() * 2147483646)::int, v_d)
+      returning id into v_j;
+    insert into matchs_direct (user_id, etat) values (p.user_id, (e - 'sept_jeu') || jsonb_build_object('joueur', v_j));
+    return jsonb_build_object('joueur', jsonb_build_object('salle', v_j, 'place', 0, 'solo', true, 'type', 'classe', 'adversaire', fb ->> 'nom', 'moi', eqj, 'lui', eqf, 'duree', v_d));
+  end if;
   insert into matchs_direct (user_id, etat) values (p.user_id, e);
   return match_vue(e);
 end $$;
@@ -4378,8 +4418,8 @@ begin
   if o.user_id is not null then
     delete from pvp_file where user_id in (p.user_id, o.user_id);
     -- celui qui attendait depuis le plus longtemps est a
-    if o.entree <= f.entree then v_id := pvp_nouveau(o.user_id, p.user_id, true, greatest(att, floor(extract(epoch from now() - o.entree))::int));
-    else v_id := pvp_nouveau(p.user_id, o.user_id, true, att); end if;
+    if o.entree <= f.entree then v_id := pvp_nouveau(o.user_id, p.user_id, true, greatest(att, floor(extract(epoch from now() - o.entree))::int), coalesce((param('pvp_classe_joueur') #>> '{}')::boolean, true));
+    else v_id := pvp_nouveau(p.user_id, o.user_id, true, att, coalesce((param('pvp_classe_joueur') #>> '{}')::boolean, true)); end if;
     -- « Match trouvé ! » : les deux doivent accepter
     update pvp_matchs set statut = 'propose', meta = meta || jsonb_build_object('accepte', jsonb_build_object('a', false, 'b', false),
       'limite', pvp_maintenant() + parami('pvp_accepter_secondes')) where pvp_matchs.id = v_id;
@@ -4433,8 +4473,8 @@ end $$;
 
 -- ── défi en direct entre ami(e)s : une invitation de 2 minutes ; acceptée, un match à deux non classé (30 pièces au gagnant)
 -- Deux défis entre ami(e)s (demande de Maël, 2 déc. 2026) : « entraineur » = le match en direct par tranches, joué sur le serveur (comme avant) ;
--- « joueur » = le match 7 contre 7 au joystick : les deux téléphones le calculent et s'échangent leurs commandes par le relais (salle =
--- l'identifiant de l'invitation, celui qui invite a la place 0). Le serveur ne voit pas ce match : ni pièces, ni XP, ni match gardé.
+-- « joueur » = le match 7 contre 7 au joystick : les deux téléphones le calculent et s'échangent leurs commandes par le relais, qui le rejoue
+-- et donne le score (pvp_nouveau avec p_joueur, relais_resultat) : mêmes pièces au gagnant que le défi entraîneur.
 drop function if exists pvp_inviter(text);
 -- L'équipe d'un joueur pour le match au joystick (match7.js) : ses 7 alignés, chacun avec ses stats à sa note au poste (celle de force_equipe :
 -- hors poste, capitaine, staff, joueur de la semaine). C'est le serveur qui la donne aux deux téléphones (demande de Maël, 2 déc. 2026 :
@@ -4482,10 +4522,6 @@ begin
   if i.statut = 'attente' and ecoule >= parami('pvp_invitation_secondes') then
     update pvp_invitations set statut = 'expiree' where id = i.id; i.statut := 'expiree';
   end if;
-  if i.statut = 'acceptee' and i.mode = 'joueur' then
-    return jsonb_build_object('statut', 'acceptee', 'joueur', jsonb_build_object('salle', i.id, 'place', 0, 'adversaire', (select pseudo from profils where user_id = i.pour),
-      'moi', i.equipes -> 'a', 'lui', i.equipes -> 'b'));
-  end if;
   if i.statut = 'acceptee' then
     m := pvp_phase_maj(i.match);
     return jsonb_build_object('statut', 'acceptee') || pvp_phase_json(m, 'a');
@@ -4504,17 +4540,11 @@ begin
     update pvp_invitations set statut = 'refusee' where id = i.id;
     return jsonb_build_object('ok', true);
   end if;
-  if i.mode = 'joueur' then   -- le match au joystick se joue entre les deux téléphones : rien à créer ici
-    i.equipes := jsonb_build_object('a', equipe_match7(i.de), 'b', equipe_match7(p.user_id));   -- les deux équipes, les mêmes pour les deux téléphones
-    update pvp_invitations set statut = 'acceptee', equipes = i.equipes where id = i.id;
-    return jsonb_build_object('joueur', jsonb_build_object('salle', i.id, 'place', 1, 'adversaire', (select pseudo from profils where user_id = i.de),
-      'moi', i.equipes -> 'b', 'lui', i.equipes -> 'a'));
-  end if;
   perform 1 from profils where user_id in (p.user_id, i.de) order by user_id for update;
   if (pvp_mon_match(p.user_id)).statut in ('propose', 'prepa', 'direct') or (pvp_mon_match(i.de)).statut in ('propose', 'prepa', 'direct') then raise exception 'Un de vous deux a déjà un match en cours'; end if;
   if exists (select 1 from matchs_direct where user_id = p.user_id) then raise exception 'Termine d’abord ton match en cours (Championnat VS Ordi)'; end if;
   delete from pvp_file where user_id in (p.user_id, i.de);
-  v_id := pvp_nouveau(i.de, p.user_id, false, null);
+  v_id := pvp_nouveau(i.de, p.user_id, false, null, i.mode = 'joueur');
   -- les deux ont déjà dit oui : directement la présentation des équipes
   update pvp_matchs set statut = 'prepa', meta = meta || jsonb_build_object('prochain', pvp_maintenant() + parami('pvp_prepa_secondes'), 'pret_prepa', '{}'::jsonb)
     where pvp_matchs.id = v_id;

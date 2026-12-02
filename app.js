@@ -1414,9 +1414,9 @@ function matchJoueur(d) {
   const fin = t => { DJ.d = null; if (DJ.L) { DJ.L.fermer(); DJ.L = null; } if (el && MJ.el === el) fermerMini(); toast(t); if (d.verifie) { Compte.rafraichir().then(() => route(true)).catch(() => {}); } };
   toast(d.solo ? 'Connexion au match…' : `Match contre ${lui} : connexion…`);
   DJ.d = d.verifie ? d : null; DJ.attente = false;
-  DJ.L = NetJeu.liaison({url: RELAIS, salle: (d.verifie ? 'm-' : 'defi-') + d.salle, places: [d.place ? 1 : 0], solo: !!d.solo, moi, lui: adv, M: Match7, duree,
+  DJ.L = NetJeu.liaison({url: RELAIS, salle: (d.verifie ? 'm-' : 'defi-') + d.salle, places: [d.place ? 1 : 0], solo: !!d.solo, seul: !!d.verifie, attente: `En attente de ${lui}…`, moi, lui: adv, M: Match7, duree,
     dire: t => { if (t === 'Match en cours.') DJ.parti = true; else if (!DJ.parti && el && MJ.el === el) el.querySelector('.j7-aide').textContent = t; },
-    abandon: t => fin(t === 'L’autre joueur est parti.' ? `${lui} est parti(e)` : `Match annulé : ${t}`),
+    abandon: t => fin(t === 'L’autre joueur est parti.' ? `${lui} est parti(e)` : d.verifie && !d.solo ? 'Le match a commencé sans toi : l’ordinateur joue ton équipe, le résultat arrivera' : `Match annulé : ${t}`),
     // le relais a rejoué le match jusqu'au bout : on laisse voir le coup de sifflet final, puis le résultat du serveur
     fin: m => { if (d.verifie) setTimeout(() => attendreResultatJoueur(d), m && m.score ? 1800 : 0); },
     ouvrir: L => (Touches.main() ? Promise.resolve() : Touches.demanderMain()).then(() => { if (!DJ.L) return;
@@ -1442,10 +1442,10 @@ function attendreResultatJoueur(d, demande) {
   if (DJ.attente) return; DJ.attente = true; DJ.d = null;
   let n = 0;
   const essai = () => Compte.matchJoueurResultat(d.salle).then(r => {
-    if (r.attente) { if (++n < (demande ? 3 : 40)) return void setTimeout(essai, 1000);
+    if (r.attente) { if (++n < (demande ? 3 : d.long ? 400 : 40)) return void setTimeout(essai, d.long && n > 20 ? 3000 : 1000);
       DJ.attente = false; toast(demande ? 'Le résultat n’est pas encore arrivé : réessaie dans un instant' : 'Résultat en attente : retrouve-le dans Championnat VS Ordi'); if (!demande) route(true); return; }
     DJ.attente = false;
-    const montrer = () => { Object.assign(MATCH, {r, type: d.type || 'championnat', minute: 60, a: r.match.a, b: r.match.b, i: 0}); clearInterval(MATCH.t);
+    const montrer = () => { r.match.buts = r.match.buts || []; CL.data = null; Object.assign(MATCH, {r, type: d.type || 'championnat', minute: 60, a: r.match.a, b: r.match.b, i: 0}); clearInterval(MATCH.t);
       route(true);
       ouvrirOverlay(`<div class="sheet match">
         <div class="tableau"><div><small>${esc(S().pseudo)}</small><b id="sc-a">${r.match.a}</b></div><div class="mn" id="minute">60'</div>
@@ -2769,6 +2769,10 @@ function pvpChanger(poste) {
 
 // ── la file d'attente classée, façon LoL : le temps écoulé, le temps estimé, « Annuler » ; elle reste affichée en naviguant
 const FILE = {t: null, req: false, attente: 0, recu: 0, estime: 120, fantome: 120};
+// un match à deux au joystick (Classé, défi « Joueur ») : à la place de la vue du match par tranches, le serveur donne « joueur »
+// (la salle du relais, ma place, les deux équipes) ; jDe le trouve dans une réponse, ouvrirPvpJoueur lance le match
+const jDe = r => r?.joueur || r?.match?.joueur || r?.vue?.joueur || null;
+function ouvrirPvpJoueur(j) { arreterFile(); fermerPropose(); fermerPrepa(); if (!DJ.L && !MJ.el) matchJoueur({...j, verifie: true, type: j.type || 'pvp'}); }
 function pvpChercher() {
   if (FILE.t) return;
   if (noteEquipe().n < 7) return toast('Aligne 7 joueurs dans l’onglet Équipe pour jouer');
@@ -2790,6 +2794,7 @@ function fileTick(forcer) {
     FILE.req = false; if (!FILE.t) return;
     if (r.propose) return pvpPropose(r.propose);
     if (r.prepa) { arreterFile(); return pvpPrepa(r.prepa); }
+    if (jDe(r) && !r.fantome) return ouvrirPvpJoueur(jDe(r));
     if (r.match) { arreterFile(); fermerPropose(); return ouvrirDirect(r.match); }
     if (r.fantome === true && r.vue) { arreterFile(); fermerPropose(); return pvpTrouve(r.vue, true); }
     // l'adversaire a refusé (ou n'a pas répondu) alors qu'on avait accepté : retour dans la file
@@ -2869,6 +2874,7 @@ function prepaTick() {
 }
 function prepaRecevoir(v) {
   if (v?.prepa) { PREPA.d = {...PREPA.d, ...v.prepa, equipe: PREPA.d?.equipe}; PREPA.fin = Date.now() + (v.prepa.reste ?? 0) * 1000; return majPrepa(); }
+  if (jDe(v)) return ouvrirPvpJoueur(jDe(v));
   const vue = v?.match || (v?.pvp ? v : null);
   if (vue) { fermerPrepa(); ouvrirDirect(vue); }
   else if (v?.aucun || v?.annule) { fermerPrepa(); toast('Le match a été annulé'); }
@@ -2885,22 +2891,23 @@ function arreterFile(annuler) {
 }
 // « Adversaire trouvé ! » : les deux équipes face à face, puis le match
 function pvpTrouve(vue, fantome) {
-  const moi = vue.nous?.nom || S().pseudo, eux = vue.eux?.nom || '';
+  const moi = vue.nous?.nom || S().pseudo, eux = vue.eux?.nom || vue.joueur?.adversaire || '';
   const tr = fantome ? null : vue.pvp?.adversaire?.trophees;
   const el = document.createElement('div'); el.className = 'pvp-vs';
   el.innerHTML = `<p class="pvp-t">${fantome ? 'Personne de disponible' : vue.pvp?.classe === false ? 'Défi accepté !' : 'Adversaire trouvé !'}</p>
     <div class="pvp-face"><div><b>${esc(moi)}</b><small>${nb(S().pvp?.trophees ?? S().trophees ?? 0)} 🏆</small></div><i>VS</i>
       <div><b>${esc(eux)}</b><small>${fantome ? 'joué par l’ordinateur' : tr != null ? `${nb(tr)} 🏆` : ''}</small></div></div>
-    ${fantome ? '<p class="pvp-s">Tu affrontes son équipe, coachée par l’ordinateur. Contre l’ordinateur, pas de trophées : seulement des pièces.</p>' : ''}`;
+    ${fantome ? `<p class="pvp-s">Tu affrontes son équipe, ${vue.joueur ? 'jouée' : 'coachée'} par l’ordinateur. Contre l’ordinateur, pas de trophées : seulement des pièces.</p>` : ''}`;
   document.body.appendChild(el);
   Son.jouer('sifflet'); vibrer([30, 40, 60]);
-  setTimeout(() => { el.remove(); ouvrirDirect(vue); if (fantome) Compte.rafraichir().catch(() => {}); }, fantome ? 2600 : 1800);
+  setTimeout(() => { el.remove(); if (vue.joueur) matchJoueur({...vue.joueur, verifie: true}); else ouvrirDirect(vue); if (fantome) Compte.rafraichir().catch(() => {}); }, fantome ? 2600 : 1800);
 }
 function reprendrePvp() {
   if (occupe) return;
   action(Compte.pvpVue(0), v => {
     if (v?.prepa) return pvpPrepa(v.prepa);
     if (v?.propose) { if (!FILE.t) pvpChercher(); return pvpPropose(v.propose); }
+    if (jDe(v)) { toast('Match au joystick en cours : l’ordinateur joue ton équipe, le résultat arrive'); return attendreResultatJoueur({salle: jDe(v).salle, type: 'pvp'}, true); }
     if (v?.pvp && v.pvp.statut === 'direct') ouvrirDirect(v, true); else { toast('Ce match est terminé'); Compte.rafraichir().then(() => route(true)).catch(() => {}); } });
 }
 
@@ -2925,10 +2932,13 @@ function vueClasse() {
   return `${tete}
     <div class="cl-arene"><small>Arène ${D.arene + 1}</small><b>${esc(a.nom || '')}</b><span class="cl-tr">${nb(D.trophees)} 🏆</span>
       <span class="bar"><i style="width:${pc}%"></i></span><small>${suiv ? `${nb(suiv.min - D.trophees)} 🏆 avant ${esc(suiv.nom)}` : 'Arène la plus haute'} · rang ${D.rang}</small></div>
+    ${S().matchDirect?.joueur && S().matchDirect.type === 'classe' ? `<div class="md-encours"><p><b>Match au joystick</b>contre ${esc(S().matchDirect.adversaire || '')} : résultat en attente</p>
+      <button class="btn gold" data-act="joueur-resultat">Voir le résultat</button><button class="btn ghost" data-act="joueur-secours">Simuler la fin</button></div>` : ''}
     ${enCours ? '<button class="btn gold large" data-act="pvp-reprendre" style="width:100%">⚔️ Reprendre le match en direct</button>'
       : `<button class="btn gold large" data-act="pvp-chercher" style="width:100%"${complet && !FILE.t ? '' : ' disabled'}>⚔️ ${FILE.t ? 'Recherche en cours…' : 'Trouver un adversaire'}</button>`}
-    <p class="sub petit">${complet ? '' : 'Aligne 7 joueurs dans l’onglet Équipe pour jouer. '}En direct contre un vrai joueur : vous choisissez vos tactiques en même temps, 3 temps morts de 20 s chacun.
-      Personne après ${Math.round((D.fantome || 120) / 60)} min : tu affrontes le fantôme d’un joueur proche en trophées (son équipe, coachée par l’ordinateur ; ni trophées gagnés, ni perdus).
+    <p class="sub petit">${complet ? '' : 'Aligne 7 joueurs dans l’onglet Équipe pour jouer. '}${PARAMS.pvp_classe_joueur === false ? 'En direct contre un vrai joueur : vous choisissez vos tactiques en même temps, 3 temps morts de 20 s chacun.'
+        : 'En direct contre un vrai joueur, au joystick : le match 7 contre 7, chacun dirige ses joueurs. Si tu quittes, l’ordinateur finit à ta place.'}
+      Personne après ${Math.round((D.fantome || 120) / 60)} min : tu affrontes le fantôme d’un joueur proche en trophées (son équipe, jouée par l’ordinateur ; ni trophées gagnés, ni perdus).
       Victoire ${nb(D.pieces?.gagne || 0)}+ pièces selon l’arène, ${D.gainsRestants} match${D.gainsRestants > 1 ? 's' : ''} récompensé${D.gainsRestants > 1 ? 's' : ''} aujourd’hui.</p>
     <p class="sub petit">Saison : fin dans ${jours} jour${jours > 1 ? 's' : ''}. Récompense selon ton arène ; au-dessus de ${nb(D.saisonSeuil)} 🏆, la moitié des trophées en plus repart.</p>
     <h2>Arènes</h2><div class="cl-ars">${A.map(x => `<div class="cl-ar${x.i === D.arene ? ' on' : ''}${x.atteinte ? ' ok' : ''}"><b>${esc(x.nom)}</b><small>${nb(x.min)} 🏆</small>
@@ -2964,7 +2974,7 @@ function invTick() {
   INV.req = true;
   Compte.pvpAttendre(INV.id).then(r => {
     INV.req = false; if (!INV.t) return;
-    if (r.statut === 'acceptee') { arreterInv(); if (r.joueur) return defiJoueur(r.joueur); return r.prepa ? pvpPrepa(r.prepa) : r.match ? ouvrirDirect(r.match) : null; }
+    if (r.statut === 'acceptee') { arreterInv(); if (jDe(r)) return ouvrirPvpJoueur(jDe(r)); return r.prepa ? pvpPrepa(r.prepa) : r.match ? ouvrirDirect(r.match) : null; }
     if (r.statut !== 'attente') { const qui = INV.pour; arreterInv(); toast(`${qui} ${r.statut === 'refusee' ? 'a refusé ton défi' : 'n’a pas répondu'}`); }
   }).catch(() => { INV.req = false; });
 }
@@ -2992,7 +3002,7 @@ function repondreInvitation(id, oui) {
   if (S().matchDirect) return toast('Termine d’abord ton match en cours (Jouer, Championnat VS Ordi)');
   const inv = (S().pvp?.invitations || []).find(x => x.id === id);
   if (inv?.mode === 'joueur' && !defiJoueurPret()) return Compte.pvpRepondre(id, false).catch(() => {});
-  action(Compte.pvpRepondre(id, true), r => { if (r.joueur) defiJoueur(r.joueur); else if (r.prepa) pvpPrepa(r.prepa); else if (r.match) ouvrirDirect(r.match); });
+  action(Compte.pvpRepondre(id, true), r => { if (jDe(r)) ouvrirPvpJoueur(jDe(r)); else if (r.prepa) pvpPrepa(r.prepa); else if (r.match) ouvrirDirect(r.match); });
 }
 
 // ── transferts (23 nov. 2026, demande de Maël : les listes « 7 voulus / 7 à donner » ne donnaient aucun échange, il fallait un joueur
@@ -3554,7 +3564,7 @@ function fenetreDefi(pseudo) {
     <button class="lien voir-eq" data-voir-equipe="${esc(pseudo)}">Voir son équipe ›</button>
     <p class="sub petit">${esc(pseudo)} reçoit ton invitation (2 minutes pour accepter), puis vous jouez le match ensemble, en direct.</p>
     <button class="btn gold large" data-act="defi-joueur" style="width:100%">🎮 Défi</button>
-    <p class="sub petit"><b>Défi</b> : le match 7 contre 7 au joystick, chacun dirige ses joueurs (2 × 1 min 30). En essai : pas encore de pièces.</p>
+    <p class="sub petit"><b>Défi</b> : le match 7 contre 7 au joystick, chacun dirige ses joueurs (2 × 1 min 30). ${A.defiPieces ?? 30} pièces au gagnant.</p>
     <button class="btn large" data-act="defi-live" style="width:100%">📋 Défi entraîneur</button>
     <p class="sub petit"><b>Défi entraîneur</b> : chacun sa tactique, ses changements et 3 temps morts de 20 s. ${A.defiPieces ?? 30} pièces au gagnant.</p></div>`);
 }
@@ -4837,7 +4847,7 @@ function ouvrirMini(jeu, demo) {
   tuto(jeu, el).then(() => { if (MJ.el === el) miniEssai(); });
 }
 const coucheMini = () => fermerMini(true);
-function fermerMini(parRetour) { if (DJ.L) { DJ.L.fermer(); DJ.L = null; if (DJ.d) { const d = DJ.d; toast('Match quitté : l’ordinateur le termine à ta place…'); setTimeout(() => attendreResultatJoueur(d), 600); } } if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
+function fermerMini(parRetour) { if (DJ.L) { DJ.L.fermer(); DJ.L = null; if (DJ.d) { const d = DJ.d; toast(d.solo ? 'Match quitté : l’ordinateur le termine à ta place…' : 'Match quitté : l’ordinateur joue ton équipe jusqu’à la fin'); if (d.solo) setTimeout(() => attendreResultatJoueur(d), 600); else { DJ.d = null; Compte.rafraichir().then(() => route(true)).catch(() => {}); } } } if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
 const SERIE = 5;   // l'arrêt réflexe : 5 tirs enchaînés par série
 function scoreMini() {
   const ok = MJ.liste.filter(x => x === MINI[MJ.jeu].succes).length;
@@ -4931,7 +4941,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=160').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=161').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
