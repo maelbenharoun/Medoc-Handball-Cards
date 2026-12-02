@@ -29,6 +29,21 @@ const Match7 = (() => {
     return cmds.some(c => c && c.dessin) ? .6 : 1;
   }
   // un pas du match à deux joueurs ou seul : toujours TICK de temps réel, le temps de jeu suit le ralenti (e.rythme : celui de ce pas)
+  // Une commande telle que le match la lit : rien d'autre, tout borné. Le téléphone l'applique à ses propres commandes avant de les jouer
+  // et de les envoyer, le relais à celles qu'il reçoit : les deux jouent donc exactement les mêmes (propre(propre(c)) = propre(c)), et
+  // un joueur qui modifie sa page ne peut pas envoyer un joystick plus grand que 1 ou des valeurs que le match ne prévoit pas.
+  const TIRS_OK = ['appui', 'chabala', 'desaxe', 'hanche', 'lob', 'plongeant', 'roucoulette'];
+  function propre(c) {
+    if (!c || typeof c !== 'object') return {};
+    const nb = (x, a, b) => { x = +x; return x > a ? (x < b ? (x === 0 ? 0 : x) : b) : x <= a ? a : 0; };
+    let mx = nb(c.mx, -1, 1), mz = nb(c.mz, -1, 1); const n = Math.hypot(mx, mz); if (n > 1.001) { mx = mx / n; mz = mz / n; }
+    const r = {mx, mz, a: !!c.a, b: !!c.b, ax: nb(c.ax, -1, 1), ay: nb(c.ay, -1, 1)};
+    if (c.gardien) r.gardien = true; if (c.dessin) r.dessin = true;
+    if (c.main && typeof c.main === 'object') r.main = {x: nb(c.main.x, -12, 12), y: nb(c.main.y, 0, 4)};
+    if (c.tir && typeof c.tir === 'object') { const T = c.tir; r.tir = {ax: nb(T.ax, -2, 2), ay: nb(T.ay, -2, 2)}; if (TIRS_OK.indexOf(T.type) >= 0) r.tir.type = T.type; if (+T.cote) r.tir.cote = +T.cote > 0 ? 1 : -1; if (+T.dx) r.tir.dx = nb(T.dx, -1, 1); }
+    if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = {i: Math.floor(nb(c.course.i, 0, 13)), pts: c.course.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))};
+    return r;
+  }
   function avancer(e, cmds = []) { e.rythme = rythme(e, cmds); return pas(e, TICK * e.rythme, cmds); }
   function copier(e) {
     const vu = new Map(), c = o => { if (o === null || typeof o !== 'object') return o; let n = vu.get(o); if (n) return n;
@@ -738,6 +753,6 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  return {creer, pas, avancer, rythme, TICK, copier, empreinte, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  return {creer, pas, avancer, rythme, TICK, copier, empreinte, propre, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;

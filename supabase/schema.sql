@@ -86,7 +86,7 @@ insert into parametres values (1, '{
   "passe_debut": "2026-11-02", "passe_semaines": 4, "passe_paliers": 30, "passe_xp_palier": 400,
   "compo_par_semaine": 3,
   "tuto_pieces": {"base": 20, "combo": 50},
-  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
+  "booster_equipe_prix": 500, "booster_hasard_prix": 300, "staff_chance": 0.1, "booster_lot": 10, "joueur_duree": 90, "joueur_secours_minutes": 10, "choix_coach_prix": 400, "choix_coach_par_jour": 3, "choix_coach_melanges": 14, "contre_feinte": 0.3, "contre_feinte_ms": 320, "contre_fenetre_ms": 400, "amical_xp": 2, "amical_pieces": 0.5,
   "legende_chance": 0.002, "legende_chance_mystere": 0.002, "legende_note": 100,
   "prono_pieces_point": 20, "prono_points": {"exact": 5, "issue": 2, "ecart": 1, "buteur": 3},
   "ligue_matchs_jour": 5, "ligue_taille": 10, "ligue_divisions": 8, "ligue_montee": 3, "ligue_descente": 3, "ligue_meme_adversaire": 2,
@@ -1197,7 +1197,7 @@ create or replace function etat_de(p_uid uuid) returns jsonb language sql stable
     'prochainBooster', case when p.boosters >= parami('booster_stock_max') then null
       else greatest(0, ceil(extract(epoch from p.boosters_maj + make_interval(mins => parami('booster_minutes')) - now())))::int end,
     'equipe', p.equipe, 'remplacants', p.remplacants, 'tactique', p.tactique, 'compos', coalesce(p.compos, '[]'),
-    'matchDirect', (select jsonb_build_object('type', d.etat ->> 'type', 'adversaire', d.etat #>> '{b,nom}', 'minute', (d.etat ->> 't')::int / 60,
+    'matchDirect', (select jsonb_build_object('type', d.etat ->> 'type', 'adversaire', d.etat #>> '{b,nom}', 'minute', (d.etat ->> 't')::int / 60, 'joueur', d.etat ->> 'joueur',
       'score', d.etat -> 'score') from matchs_direct d where d.user_id = p.user_id),
     'invisible', p.invisible,
     'son', p.son,
@@ -3408,9 +3408,104 @@ begin
 end $$;
 
 -- commencer un match : championnat (un match de la réserve) ou défi d'un(e) ami(e) ; p_simuler : tout de suite, gains réduits
-create or replace function match_commencer(p_type text, p_cible text, p_tactique text, p_consigne text, p_simuler boolean)
+-- ════════════════════════════════════════════════════════════════════════════
+-- Mode joueur (décision de Maël, 2 déc. 2026) : chaque match se joue en « Joueur » (le match 7 contre 7 au joystick), « Entraîneur » (le
+-- match par tranches de ce fichier) ou « Simuler ». Un match au joystick est calculé par le téléphone ; pour qu'on ne puisse pas s'inventer
+-- un score, le relais (relais/relais.js, Cloudflare) reçoit les commandes du joueur, rejoue le match avec les mêmes règles (match7.js) et
+-- donne lui-même le score ici. Le relais se présente avec une clé secrète (table relais_cle, une ligne, écrite à la main dans Supabase ;
+-- la même est un secret du relais) : sans elle, relais_config et relais_resultat refusent. Le jeu n'envoie jamais de score.
+-- Le serveur prépare quand même le match « Entraîneur » (état de matchs_direct) : c'est lui qui est conclu, avec le score du relais ; si le
+-- relais ne répond plus, le joueur peut finir ce match en le simulant.
+create table if not exists relais_cle (id int primary key default 1 check (id = 1), cle text not null);
+alter table relais_cle enable row level security;
+revoke all on relais_cle from anon, authenticated;
+create table if not exists matchs_joueur (id uuid primary key default gen_random_uuid(),
+  genre text not null check (genre in ('solo', 'pvp')), user_id uuid references profils on delete cascade, pvp uuid,
+  equipes jsonb not null,          -- [équipe 0, équipe 1] au format de match7.js ({e: {joueurs, gb}, g}) : figées ici, données aux téléphones et au relais
+  graine int not null, duree int not null,
+  statut text not null default 'attente' check (statut in ('attente', 'fini')),
+  lance timestamptz,               -- le relais a pris le match en charge
+  score int[], resultat jsonb, cree_le timestamptz not null default now(), fini_le timestamptz);
+alter table matchs_joueur enable row level security;
+revoke all on matchs_joueur from anon, authenticated;
+create index if not exists matchs_joueur_user on matchs_joueur (user_id, statut);
+create or replace function relais_verifier(p_cle text) returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_cle is null or length(p_cle) < 24 or not exists (select 1 from relais_cle where cle = p_cle) then raise exception 'Relais refusé'; end if;
+end $$;
+-- l'équipe de l'ordinateur au format de match7.js : stats d'attaque d'après sa force d'attaque, de défense d'après sa défense (sur l'échelle
+-- des stats : 40 de moyenne à 50, 80 à 99), sans forme particulière ; au-delà de 99 (Légendes), les stats restent à 99
+create or replace function equipe_ordi_match7(fb jsonb, p_genre text) returns jsonb language sql stable as $$
+  with s as (select greatest(25, least(99, round(40 + (coalesce((fb ->> 'att')::numeric, 50) - 50) * 40 / 49)))::int a,
+                    greatest(25, least(99, round(40 + (coalesce((fb ->> 'def')::numeric, 50) - 50) * 40 / 49)))::int d),
+       m as (select a, d, round((a + d) / 2.0)::int x from s)
+  select jsonb_build_object('e', jsonb_build_object(
+    'joueurs', (select jsonb_agg(jsonb_build_object('role', u.r, 'nom', left(coalesce(fb -> 'joueurs' ->> u.r, u.r), 24),
+        's', jsonb_build_object('tir', m.a, 'pas', m.a, 'vit', m.x, 'def', m.d, 'phy', m.x, 'men', m.x)) order by u.o)
+      from unnest(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV']) with ordinality u(r, o)),
+    'gb', jsonb_build_object('nom', left(coalesce(fb -> 'joueurs' ->> 'GB', 'Gardien'), 24),
+        's', jsonb_build_object('ref', m.d, 'pla', m.d, 'rel', m.d, 'men', m.x, 'phy', m.x, 'vit', m.x))),
+    'g', case when p_genre = 'F' then 'F' else 'M' end) from m
+$$;
+-- le relais prend un match en charge : il reçoit les deux équipes, la graine et la durée
+create or replace function relais_config(p_cle text, p_salle uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare j matchs_joueur;
+begin
+  perform relais_verifier(p_cle);
+  select * into j from matchs_joueur where id = p_salle for update;
+  if not found or j.statut <> 'attente' or j.cree_le < now() - interval '30 minutes' then raise exception 'Match inconnu ou déjà fini'; end if;
+  update matchs_joueur set lance = coalesce(lance, now()) where id = j.id;
+  return jsonb_build_object('solo', j.genre = 'solo', 'equipes', jsonb_build_array(j.equipes -> 0 -> 'e', j.equipes -> 1 -> 'e'), 'graine', j.graine, 'duree', j.duree);
+end $$;
+-- le relais donne le score du match qu'il a rejoué : le match est conclu ici, une seule fois
+create or replace function relais_resultat(p_cle text, p_salle uuid, p_a int, p_b int) returns jsonb language plpgsql security definer set search_path = public as $$
+declare j matchs_joueur; d matchs_direct; r jsonb;
+begin
+  perform relais_verifier(p_cle);
+  if p_a is null or p_b is null or p_a < 0 or p_b < 0 or p_a > 200 or p_b > 200 then raise exception 'Score refusé'; end if;
+  select * into j from matchs_joueur where id = p_salle for update;
+  if not found then raise exception 'Match inconnu'; end if;
+  if j.statut <> 'attente' then return jsonb_build_object('deja', true); end if;
+  if j.genre = 'solo' then
+    perform 1 from profils where user_id = j.user_id for update;
+    select * into d from matchs_direct where user_id = j.user_id for update;
+    if found and d.etat ->> 'joueur' = j.id::text then
+      r := match_conclure(j.user_id, d.etat || jsonb_build_object('score', jsonb_build_array(p_a, p_b)), 1, true) - 'etat';
+    end if;
+  else
+    r := pvp_joueur_conclure(j.pvp, p_a, p_b);
+  end if;
+  update matchs_joueur set statut = 'fini', score = array[p_a, p_b], resultat = r, fini_le = now() where id = j.id;
+  return jsonb_build_object('ok', true);
+end $$;
+-- (les matchs à deux au joystick : plus bas, avec le Classé)
+create or replace function pvp_joueur_conclure(p_pvp uuid, p_a int, p_b int) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  return null;
+end $$;
+-- le jeu demande le résultat d'un de ses matchs au joystick : prêt quand le relais a donné le score
+create or replace function match_joueur_resultat(p_match uuid) returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); j matchs_joueur;
+begin
+  select * into j from matchs_joueur where id = p_match and user_id = p.user_id;
+  if not found then raise exception 'Match inconnu'; end if;
+  if j.statut <> 'fini' or j.resultat is null then return jsonb_build_object('attente', true); end if;
+  return j.resultat || jsonb_build_object('etat', etat_de(p.user_id));
+end $$;
+-- un match au joystick que le relais a en charge ne se finit pas autrement (sinon : jouer, voir qu'on perd, puis simuler) ; au bout de
+-- joueur_secours_minutes sans score du relais, le joueur peut le finir en le simulant
+create or replace function match_joueur_garde(e jsonb) returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if e ? 'joueur' and exists (select 1 from matchs_joueur j where j.id::text = e ->> 'joueur' and j.statut = 'attente' and j.lance is not null
+      and j.lance > now() - make_interval(mins => coalesce((param('joueur_secours_minutes') #>> '{}')::int, 10))) then
+    raise exception 'Ce match se joue au joystick : termine-le (s’il s’est interrompu, tu pourras le simuler dans quelques minutes)';
+  end if;
+end $$;
+
+drop function if exists match_commencer(text, text, text, text, boolean);
+create or replace function match_commencer(p_type text, p_cible text, p_tactique text, p_consigne text, p_simuler boolean, p_joueur boolean default false)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare p profils := moi(); a profils; cur matchs_direct; adv jsonb; fa jsonb; fb jsonb; e jsonb; batt text; bdef text; ctx jsonb;
+declare p profils := moi(); a profils; cur matchs_direct; adv jsonb; fa jsonb; fb jsonb; e jsonb; batt text; bdef text; ctx jsonb; eqj jsonb; eqo jsonb; v_j uuid; v_d int;
 begin
   select * into cur from matchs_direct where user_id = p.user_id;
   if found then
@@ -3463,6 +3558,16 @@ begin
   e := e || jsonb_build_object('ia', match_ia(case when p_type = 'championnat' then match_ia_niveau(p.parcours) else 'reflechi' end));
   e := match_absents(e, p.user_id);
   if p_simuler then return match_finir_simule(p.user_id, e); end if;
+  if coalesce(p_joueur, false) then
+    -- mode joueur : le match au joystick. Mes 7 alignés contre l'équipe de l'ordinateur, la graine et la durée : figés ici, donnés au
+    -- téléphone et au relais, qui rejoue le match et donne le score (relais_resultat). Ni blessure ni remplaçant dans ce match.
+    eqj := equipe_match7(p.user_id); eqo := equipe_ordi_match7(fb, eqj ->> 'g'); v_d := coalesce((param('joueur_duree') #>> '{}')::int, 90);
+    insert into matchs_joueur (genre, user_id, equipes, graine, duree) values ('solo', p.user_id, jsonb_build_array(eqj, eqo), 1 + floor(random() * 2147483646)::int, v_d)
+      returning id into v_j;
+    insert into matchs_direct (user_id, etat) values (p.user_id, e || jsonb_build_object('joueur', v_j));
+    return jsonb_build_object('joueur', jsonb_build_object('salle', v_j, 'place', 0, 'solo', true, 'type', p_type, 'adversaire', fb ->> 'nom', 'moi', eqj, 'lui', eqo, 'duree', v_d),
+      'etat', etat_de(p.user_id));
+  end if;
   e := e || '{"sept_jeu": true}';   -- jets de 7 m joués au mini-jeu
   insert into matchs_direct (user_id, etat) values (p.user_id, e);
   return jsonb_build_object('direct', true, 'vue', match_vue(e), 'etat', etat_de(p.user_id));
@@ -3506,6 +3611,7 @@ begin
   select * into cur from matchs_direct where user_id = p.user_id for update;
   if not found then raise exception 'Pas de match en cours'; end if;
   e := cur.etat; n := jsonb_array_length(e -> 'ev');
+  if e ? 'joueur' then raise exception 'Ce match se joue au joystick'; end if;
   if e ? 'sept' then raise exception 'Jet de 7 m en cours'; end if;
   -- la dernière tranche jouée, le jeu la raconte (on peut encore faire des changements) ; le résultat vient à l'appel suivant
   if (e ->> 'bloc')::int >= 12 then return match_conclure(p.user_id, e, 1) || jsonb_build_object('vue', match_vue(e, n)); end if;
@@ -3610,7 +3716,8 @@ begin
   if not found then raise exception 'Pas de match en cours'; end if;
   -- Classé contre un fantôme : pas de simulation (demande de Maël, 23 nov. 2026)
   if cur.etat ->> 'type' = 'classe' then raise exception 'Pas de simulation en Classé : joue le match jusqu’au bout'; end if;
-  return match_finir_simule(p.user_id, cur.etat);
+  perform match_joueur_garde(cur.etat);
+  return match_finir_simule(p.user_id, cur.etat - 'joueur');
 end $$;
 
 -- ════════════════════════════════════════════════════════════════════════════
@@ -6620,7 +6727,7 @@ grant execute on function
   choisir_tactique(text), classement_poules(), ajouter_ami(text), repondre_ami(text, boolean), retirer_ami(text), mes_amis(), club_ami(text),
   proposer_echange(text, uuid, uuid), repondre_echange(uuid, boolean), annuler_echange(uuid), conversation(text), envoyer_message(text, text),
   admin_publier_matchs(jsonb), admin_publier_adversaires(jsonb),
-  match_commencer(text, text, text, text, boolean), match_bloc(text, text, boolean), match_en_cours(), match_simuler_fin(), club_chat(bigint, text), club_chat_supprimer(bigint), match_tirs_au_but(text[], text, boolean), match_tab_tir(jsonb), match_7m(jsonb, int), pvp_7m(jsonb, int), compo_enregistrer(int), compo_charger(int),
+  match_commencer(text, text, text, text, boolean, boolean), match_joueur_resultat(uuid), match_bloc(text, text, boolean), match_en_cours(), match_simuler_fin(), club_chat(bigint, text), club_chat_supprimer(bigint), match_tirs_au_but(text[], text, boolean), match_tab_tir(jsonb), match_7m(jsonb, int), pvp_7m(jsonb, int), compo_enregistrer(int), compo_charger(int),
   ouvrir_booster_semaine(), reclamer_passe(), reclamer_quete_semaine(text), faire_defi(text, uuid[]),
   ouvrir_booster_equipe(text), ouvrir_booster_hasard(), ouvrir_boosters_lot(text), equipe_publique(text), match_temps_mort(int), match_changer(jsonb, int), match_pause(int), mes_legendes(), legende_ultime(text, text), legende_proposer(text, text, text), legende_repondre(bigint, boolean), legende_annuler(bigint), choix_coach_preparer(text), choix_coach_choisir(int),
   mes_pronostics(), pronostiquer(text, int, int, text),
@@ -6628,6 +6735,8 @@ grant execute on function
   reclamer_album(text, text), choisir_capitaine(uuid), fusionner_staff(text, text), choisir_staff(text), choisir_perso(text, text),
   admin_publier_cartes(jsonb, boolean), admin_publier_staff(jsonb), catalogue_staff(), est_admin()
 to authenticated;
+-- les deux fonctions du relais des matchs au joystick : appelées sans compte de joueur, elles refusent sans la clé secrète (relais_cle)
+grant execute on function relais_config(text, uuid), relais_resultat(text, uuid, int, int) to anon;
 
 -- Écarts des cartes déjà publiées : remis à la nouvelle règle (sans effet s'ils le sont déjà)
 select normaliser_ecarts();

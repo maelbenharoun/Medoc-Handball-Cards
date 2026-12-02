@@ -33,7 +33,10 @@ async function creerBase() {
   return db;
 }
 // exécute une requête en tant que joueur (uid) ou visiteur (null) ; renvoie {rows} ou {erreur}
-async function en(db, uid, sql, params = [], interne = false) {
+// un appel à la fois : le rôle est réglé puis la requête lancée ; deux appels mêlés (deux navigateurs, le relais) prendraient le rôle l'un de l'autre
+let verrouEn = Promise.resolve();
+function en(db, uid, sql, params = [], interne = false) { const p = verrouEn.then(() => enSeul(db, uid, sql, params, interne)); verrouEn = p.catch(() => {}); return p; }
+async function enSeul(db, uid, sql, params = [], interne = false) {
   await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${uid || ''}', false);${interne ? '' : ` set role ${uid ? 'authenticated' : 'anon'};`}`);
   try { return {rows: (await db.query(sql, params)).rows}; }
   catch (e) { return {erreur: e.message}; }
