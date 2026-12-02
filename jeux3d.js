@@ -1172,6 +1172,7 @@ export async function match7(sc, cfg) {
   const C = {mx: 0, mz: 0, a: false, b: false, tir: null, main: null}, joy = {id: null, x0: 0, y0: 0}, touches = new Set(), RJ = 54;
   const trait = {id: null, pts: [], mode: ''}, poly = q('.t3-trace polyline');   // le tir, ou la parade, dessinés au doigt
   const ZGB = 39.45;   // le plan de mon gardien (mon but est en z = 40)
+  let accPas = 0;   // temps réel pas encore joué (pas fixes de M.TICK)
   let vue = '', vueFin = 0, tReel = 0, tireur = -1, povCam = null;   // vue : '' (normale), 'tir' (vue du tireur), 'gb' (mode gardien)
   const peutTirer = () => e && e.phase === 'jeu' && e.b.porteur === e.ctl[0] && e.J[e.ctl[0]].air && !e.tir;
   const effacerTrait = () => { trait.id = null; trait.pts = []; z.classList.remove('du-trait'); MJ.timers.push(setTimeout(() => { if (trait.id === null) poly.setAttribute('points', ''); }, 350)); };
@@ -1481,9 +1482,12 @@ export async function match7(sc, cfg) {
       // je dessine encore quand mon joueur retombe : le tir part avec le trait tel qu'il est
       if (suspendu && !e.tir && trait.id !== null && trait.mode === 'tir' && trait.pts.length > 1 && 2 * moi.tApex - moi.tAir < .05) envoyerTir();
       // ralenti : ma suspension (le temps de dessiner), puis le duel tireur / gardien
-      let reste = dt * (T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1);   // un peu de ralenti pendant que je dessine une course
-      const K = demo ? cmdDemo(reste, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
-      while (reste > 1e-5) { const h = Math.min(1 / 120, reste); M.pas(e, h, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; reste -= h; }
+      const lent = T ? (T.f === 0 ? .3 : .22) : suspendu ? .25 : trait.id !== null && trait.mode === 'course' ? .6 : 1;   // un peu de ralenti pendant que je dessine une course
+      const K = demo ? cmdDemo(dt * lent, dt) : C;   // démo d'un tuto : l'ordinateur tient le joystick et les boutons
+      // Pas fixes (socle du mode joueur à deux, 2 déc. 2026) : le match avance toujours de 120 pas par seconde réelle, quel que soit le téléphone ;
+      // au ralenti, chaque pas fait simplement avancer moins de temps de jeu. 12 pas au plus par image (onglet resté caché).
+      accPas = Math.min(accPas + dt, M.TICK * 12);
+      while (accPas >= M.TICK) { accPas -= M.TICK; M.pas(e, M.TICK * lent, [{mx: K.mx || 0, mz: K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; }
       evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;

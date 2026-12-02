@@ -8,6 +8,26 @@
 // Les 6 stats de la carte font le joueur (profilChamp, profilGardien). Tout est tiré d'une graine : même graine et
 // mêmes commandes = même manche (utile pour les tests, et plus tard pour jouer à deux en ligne).
 const Duel = (() => {
+  // Calculs identiques sur tous les appareils (mode joueur à deux en ligne, 2 déc. 2026 : chaque téléphone calcule le match, il faut donc
+  // exactement les mêmes nombres sur iPhone et Android). Les quatre opérations et la racine carrée sont exactes partout ; sinus, cosinus,
+  // exponentielle, arc tangente et « hypot » ne le sont pas d'un navigateur à l'autre : ils sont recalculés ici avec les seules opérations
+  // exactes. Dans ce fichier, « Math » est cet objet : ne pas y appeler une autre fonction de Math sans l'ajouter ici.
+  const Math = (() => {
+    const M = globalThis.Math, PI = M.PI, DPI = 2 * PI, LN2 = 0.6931471805599453;
+    const hypot = (a, b, c) => M.sqrt(a * a + b * b + (c === undefined ? 0 : c * c));
+    const sin = x => { let y = x - DPI * M.floor(x / DPI + .5); if (y > PI / 2) y = PI - y; else if (y < -PI / 2) y = -PI - y; const z = y * y;
+      return y * (1 + z * (-1 / 6 + z * (1 / 120 + z * (-1 / 5040 + z * (1 / 362880 + z * (-1 / 39916800 + z * (1 / 6227020800 + z * (-1 / 1307674368000)))))))); };
+    const cos = x => sin(x + PI / 2);
+    const atan = t => { let n = 0, s = 1; if (t < 0) { t = -t; s = -1; } let inv = false; if (t > 1) { t = 1 / t; inv = true; }
+      while (t > .2) { t = t / (1 + M.sqrt(1 + t * t)); n++; }   // atan(t) = 2 atan(t / (1 + racine(1 + t²)))
+      const z = t * t; let r = t * (1 + z * (-1 / 3 + z * (1 / 5 + z * (-1 / 7 + z * (1 / 9 + z * (-1 / 11 + z * (1 / 13)))))));
+      for (; n > 0; n--) r *= 2; if (inv) r = PI / 2 - r; return s * r; };
+    const atan2 = (y, x) => x > 0 ? atan(y / x) : x < 0 ? (y >= 0 ? atan(y / x) + PI : atan(y / x) - PI) : y > 0 ? PI / 2 : y < 0 ? -PI / 2 : 0;
+    const exp = x => { const n = M.floor(x / LN2 + .5), r = x - n * LN2; let s = 1 + r * (1 + r / 2 * (1 + r / 3 * (1 + r / 4 * (1 + r / 5 * (1 + r / 6 * (1 + r / 7 * (1 + r / 8 * (1 + r / 9 * (1 + r / 10 * (1 + r / 11 * (1 + r / 12)))))))))));
+      for (let k = n; k > 0; k--) s *= 2; for (let k = n; k < 0; k++) s /= 2; return s; };
+    const acos = x => atan2(M.sqrt(M.max(0, 1 - x * x)), x);
+    return {PI, max: M.max, min: M.min, abs: M.abs, sign: M.sign, sqrt: M.sqrt, floor: M.floor, imul: M.imul, hypot, sin, cos, atan2, exp, acos};
+  })();
   const G = 9.81, R = .095, ZONE = 6, DUREE = 14, CHARGE = .45;
   const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const u = s => cl(((s ?? 60) - 25) / 74);   // une stat ramenée de 0 à 1 (25 : point faible d'une carte Bronze ; 99 : le maximum)
@@ -175,6 +195,6 @@ const Duel = (() => {
     if (pret && m.t0 === null) m.t0 = e.t;
     return {mx, mz: m.t0 !== null ? Math.min(mz, -.6) : mz, btn: m.t0 !== null && e.t - m.t0 < m.hold};
   }
-  return {creer, pas, qualite, viser, dZone, iaDefenseur, iaAttaquant, profilChamp, profilGardien, DUREE, ZONE, CHARGE};
+  return {creer, pas, qualite, viser, dZone, iaDefenseur, iaAttaquant, profilChamp, profilGardien, DUREE, ZONE, CHARGE, Maths: Math};
 })();
 if (typeof module !== 'undefined') module.exports = Duel;
