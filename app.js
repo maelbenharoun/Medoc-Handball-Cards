@@ -1021,8 +1021,25 @@ function bonusTactique(m, stats) {
   if (!T) return 0;
   const base = PARAMS.tactique_bonus_base ?? .02, max = PARAMS.tactique_bonus_max ?? .1, pente = PARAMS.tactique_pente ?? .4;
   // spe = (A + B) / 2 / (total / 6) − 1 = (3 (A + B) − T) / T ; bonus en millièmes
-  const mil = (Math.round(base * 1000) * T + Math.round(pente * 1000) * (3 * AB - T)) / T;
-  return Math.round(Math.max(0, Math.min(Math.round(max * 1000), mil))) / 1000;
+  const bM = Math.round(base * 1000), pM = Math.round(pente * 1000), mM = Math.round(max * 1000), num = bM * T + pM * (3 * AB - T), mil = num / T;
+  // pile entre deux millièmes (…,5) : le serveur ne tombe pas toujours du même côté, ses divisions sont arrondies à 16 ou 20 décimales
+  if (mil > 0 && mil < mM && (2 * num) % T === 0 && (2 * num / T) % 2 === 1) return bonusTactiqueExact(AB, T, bM, pM, mM);
+  return Math.round(Math.max(0, Math.min(mM, mil))) / 1000;
+}
+// le calcul de tactique_bonus (schema.sql) refait chiffre pour chiffre, avec les règles du type numeric de Postgres : une division
+// est arrondie à 16 décimales, 20 quand le quotient commence plus bas que 1 (premier « chiffre » en base 10 000 du dividende ≤ celui
+// du diviseur), et jamais moins que ses opérandes. AB = somme des deux stats, T = total des six, en dixièmes ; bonus en millièmes.
+function bonusTactiqueExact(AB, T, bM, pM, mM) {
+  const P = 10n ** 20n, div = (a, b) => (2n * a + b) / (2n * b);   // nombres × 10^20 ; division arrondie au plus proche
+  const tete = x => { let w = 0, e = x / P; for (let k = 16n; e === 0n && k >= 0n; k -= 4n) { w--; e = x / 10n ** k; } return [w, e]; };
+  const ech = (x, y) => { const [w1, f1] = tete(x), [w2, f2] = tete(y); return Math.max(16, 16 - 4 * (w1 - w2 - (f1 <= f2 ? 1 : 0))); };
+  const ab = BigInt(AB) * P / 10n, t = BigInt(T) * P / 10n;
+  const s1 = ech(ab, 2n * P), q1 = ab / 2n;                                            // (A + B) / 2 : exact
+  const sd = ech(t, 6n * P), ud = 10n ** BigInt(20 - sd), d = div(t, 6n * ud) * ud;    // total / 6, arrondi à sd décimales
+  const U = 10n ** BigInt(Math.max(ech(q1, d), s1, sd)), q = div(q1 * U, d);           // leur quotient, × U
+  let v = BigInt(bM) * U + BigInt(pM) * (q - U);                                       // base + pente × spé, en millièmes × U
+  v = v < 0n ? 0n : v > BigInt(mM) * U ? BigInt(mM) * U : v;
+  return Number(div(v, U)) / 1000;
 }
 const pc100 = x => Math.round(x * 100) + ' %';
 // vignette d'un joueur aligné : sa photo (ou ses initiales) dans un rond aux couleurs du palier, et son nom
@@ -4941,7 +4958,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=161').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=162').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
