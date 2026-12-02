@@ -1,0 +1,2791 @@
+[
+  {
+    "personnage": "joueur",
+    "lot": "attente_banc_assis.glb",
+    "clip": "attente_banc_assis",
+    "famille": "reactions",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.164,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "attente_coach.glb",
+    "clip": "attente_coach",
+    "famille": "reactions",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "blessure_chute_jambe.glb",
+    "clip": "blessure_chute_jambe",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 4.548,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "boiterie.glb",
+    "clip": "boiterie",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.142,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "deception_mains_tete.glb",
+    "clip": "deception_mains_tete",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.875,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "defaite_tete_basse.glb",
+    "clip": "defaite_tete_basse",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "RightArm"
+    ],
+    "angleMaxDeg": 0.062,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "engagement_droite.glb",
+    "clip": "engagement_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.657,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "engagement_gauche.glb",
+    "clip": "engagement_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.652,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "exclusion_marche.glb",
+    "clip": "exclusion_marche",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.433,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "gardien_but_encaisse.glb",
+    "clip": "gardien_but_encaisse",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 5.703,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "dribble_trot_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.534,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "dribble_trot_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.512,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "dribble_sprint_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.001,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "dribble_sprint_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.331,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "repos_ballon_droite",
+    "famille": "ballon",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "repos_ballon_gauche",
+    "famille": "ballon",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "reception_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.062,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-ballon.glb",
+    "clip": "reception_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.048,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-celebrations.glb",
+    "clip": "joie_but_deux_bras",
+    "famille": "reactions",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 4.655,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-celebrations.glb",
+    "clip": "joie_but_un_bras",
+    "famille": "reactions",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.857,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_cote_bras_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 15.147,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_cote_bras_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 15.288,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_rond_bras_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 9.479,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_rond_bras_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 9.745,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_demi_tour_contact_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 6.286,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "debordement_demi_tour_contact_gauche",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 6.206,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "defenseur_demi_tour_contact_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 10.557,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-debordements.glb",
+    "clip": "defenseur_demi_tour_contact_gauche",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 10.43,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "contre_un_bras_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.355,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "vol_ballon_bas_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.519,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "pas_chasses_dissuasion_droite",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.4,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "pris_a_contre_pied_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.592,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "gardien_lobe_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.097,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-defense.glb",
+    "clip": "gardien_battu_feinte_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 5.713,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-deplacements-v2.glb",
+    "clip": "repos_debout",
+    "famille": "locomotion",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-deplacements-v2.glb",
+    "clip": "marche",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.378,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-deplacements-v2.glb",
+    "clip": "trot",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.012,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-deplacements-v2.glb",
+    "clip": "course_rapide",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.475,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "defense_position",
+    "famille": "defense",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "contre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.137,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "gardien_attente",
+    "famille": "defense",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "gardien_lateral_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftForeArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.125,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_haute_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.632,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_mi_hauteur_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.441,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_basse_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.373,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_haute_centre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.434,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_basse_centre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.235,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "sortie_ailier",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.097,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "parade_joie",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.729,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-gardien-defense.glb",
+    "clip": "gardien_lateral_droite",
+    "famille": "defense",
+    "os": [
+      "LeftForeArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.125,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-kungfu.glb",
+    "clip": "passe_en_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 3.189,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-kungfu.glb",
+    "clip": "reprise_de_volee_en_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.115,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-kungfu.glb",
+    "clip": "tir_en_plongeant_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.501,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-lateraux.glb",
+    "clip": "pas_chasses_gauche",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.152,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-lateraux.glb",
+    "clip": "defense_laterale_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.099,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-lateraux.glb",
+    "clip": "course_arriere",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.072,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-lateraux.glb",
+    "clip": "pas_chasses_droite",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.152,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-lateraux.glb",
+    "clip": "defense_laterale_droite",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.099,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "roulette_sol_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.063,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "feinte_tir_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.812,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "feinte_passe_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.732,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "tir_hanche_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.269,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "passe_dos_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.504,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-sol.glb",
+    "clip": "passe_rebond_pivot_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.522,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-suspension.glb",
+    "clip": "roucoulette_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.047,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-suspension.glb",
+    "clip": "lob_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.627,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-suspension.glb",
+    "clip": "tir_desaxe_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.007,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-suspension.glb",
+    "clip": "chabala_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.793,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "tir_pivot_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.011,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "tir_pivot_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.034,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "feinte_debordement_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 11.371,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "feinte_debordement_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 11.464,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "croise_remise_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.863,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "croise_remise_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.855,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "croise_reception_droite",
+    "famille": "duo",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.355,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "croise_reception_gauche",
+    "famille": "duo",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.364,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "bloc_pivot",
+    "famille": "duo",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.658,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "perte_balle_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.874,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "perte_balle_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.551,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "montee_porteur_retour",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.464,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "contact_neutralisation",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 8.797,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "contact_porteur_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.589,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "contact_porteur_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.686,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "interception_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.162,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "interception_gauche",
+    "famille": "defense",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.182,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "faute_accrochage",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 12.797,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "faute_porteur_reaction_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.009,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tactiques.glb",
+    "clip": "faute_porteur_reaction_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.086,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "passe_epaule_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.171,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "passe_longue_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.357,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_appui_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.637,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "jet_7m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm"
+    ],
+    "angleMaxDeg": 36.8,
+    "statut": "retouche",
+    "pilote": true
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_suspension_9m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.257,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_ailier_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.265,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_course_6m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.299,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "gardien_relance_main_gauche",
+    "famille": "defense",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.521,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "passe_epaule_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.226,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "passe_longue_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.408,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_appui_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.699,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "jet_7m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm"
+    ],
+    "angleMaxDeg": 36.8,
+    "statut": "retouche",
+    "pilote": true
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_suspension_9m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.279,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_ailier_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.287,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "tir_course_6m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.323,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "joueur-tirs-passes.glb",
+    "clip": "gardien_relance_main_droite",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.548,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "sifflet_bras_tendu.glb",
+    "clip": "sifflet_bras_tendu",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.465,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueur",
+    "lot": "victoire_saut.glb",
+    "clip": "victoire_saut",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.265,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "attente_banc_assis.glb",
+    "clip": "attente_banc_assis",
+    "famille": "reactions",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "attente_coach.glb",
+    "clip": "attente_coach",
+    "famille": "reactions",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "blessure_chute_jambe.glb",
+    "clip": "blessure_chute_jambe",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.731,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "boiterie.glb",
+    "clip": "boiterie",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.152,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "deception_mains_tete.glb",
+    "clip": "deception_mains_tete",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.046,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "defaite_tete_basse.glb",
+    "clip": "defaite_tete_basse",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "RightArm"
+    ],
+    "angleMaxDeg": 0.062,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "engagement_droite.glb",
+    "clip": "engagement_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.655,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "engagement_gauche.glb",
+    "clip": "engagement_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.651,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "exclusion_marche.glb",
+    "clip": "exclusion_marche",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.601,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "gardien_but_encaisse.glb",
+    "clip": "gardien_but_encaisse",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 4.471,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "dribble_trot_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.559,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "dribble_trot_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.512,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "dribble_sprint_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.001,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "dribble_sprint_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.331,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "repos_ballon_droite",
+    "famille": "ballon",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "repos_ballon_gauche",
+    "famille": "ballon",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "reception_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.049,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-ballon.glb",
+    "clip": "reception_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.039,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-celebrations.glb",
+    "clip": "joie_but_deux_bras",
+    "famille": "reactions",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 4.653,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-celebrations.glb",
+    "clip": "joie_but_un_bras",
+    "famille": "reactions",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.858,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_cote_bras_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 15.355,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_cote_bras_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 15.363,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_rond_bras_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 10.043,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_rond_bras_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 10.089,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_demi_tour_contact_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 6.589,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "debordement_demi_tour_contact_gauche",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 6.586,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "defenseur_demi_tour_contact_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 10.904,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-debordements.glb",
+    "clip": "defenseur_demi_tour_contact_gauche",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 10.858,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "contre_un_bras_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.383,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "vol_ballon_bas_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 3.477,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "pas_chasses_dissuasion_droite",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.499,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "pris_a_contre_pied_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.592,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "gardien_lobe_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.084,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-defense.glb",
+    "clip": "gardien_battu_feinte_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 5.722,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-deplacements-v2.glb",
+    "clip": "repos_debout",
+    "famille": "locomotion",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-deplacements-v2.glb",
+    "clip": "marche",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.378,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-deplacements-v2.glb",
+    "clip": "trot",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.045,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-deplacements-v2.glb",
+    "clip": "course_rapide",
+    "famille": "locomotion",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.475,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "defense_position",
+    "famille": "defense",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "contre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.196,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "gardien_attente",
+    "famille": "defense",
+    "os": [],
+    "angleMaxDeg": 0,
+    "statut": "original"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "gardien_lateral_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftForeArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.127,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_haute_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.817,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_mi_hauteur_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.349,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_basse_cote_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.732,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_haute_centre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.447,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_basse_centre",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.598,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "sortie_ailier",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.23,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "parade_joie",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.756,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-gardien-defense.glb",
+    "clip": "gardien_lateral_droite",
+    "famille": "defense",
+    "os": [
+      "LeftForeArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.127,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-kungfu.glb",
+    "clip": "passe_en_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 3.214,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-kungfu.glb",
+    "clip": "reprise_de_volee_en_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.405,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-kungfu.glb",
+    "clip": "tir_en_plongeant_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.015,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-lateraux.glb",
+    "clip": "pas_chasses_gauche",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.154,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-lateraux.glb",
+    "clip": "defense_laterale_gauche",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.097,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-lateraux.glb",
+    "clip": "course_arriere",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.152,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-lateraux.glb",
+    "clip": "pas_chasses_droite",
+    "famille": "locomotion",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.154,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-lateraux.glb",
+    "clip": "defense_laterale_droite",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.097,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "roulette_sol_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.06,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "feinte_tir_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.811,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "feinte_passe_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.73,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "tir_hanche_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.258,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "passe_dos_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.504,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-sol.glb",
+    "clip": "passe_rebond_pivot_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.521,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-suspension.glb",
+    "clip": "roucoulette_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.048,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-suspension.glb",
+    "clip": "lob_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.627,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-suspension.glb",
+    "clip": "tir_desaxe_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.007,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-suspension.glb",
+    "clip": "chabala_suspension_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.794,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "tir_pivot_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.315,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "tir_pivot_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.709,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "feinte_debordement_droite",
+    "famille": "debordement",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 11.815,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "feinte_debordement_gauche",
+    "famille": "debordement",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 11.773,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "croise_remise_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.849,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "croise_remise_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.843,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "croise_reception_droite",
+    "famille": "duo",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 0.314,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "croise_reception_gauche",
+    "famille": "duo",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.329,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "bloc_pivot",
+    "famille": "duo",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 0.71,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "perte_balle_droite",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.829,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "perte_balle_gauche",
+    "famille": "ballon",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.438,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "montee_porteur_retour",
+    "famille": "ballon",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.575,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "contact_neutralisation",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 9.18,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "contact_porteur_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.007,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "contact_porteur_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.012,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "interception_droite",
+    "famille": "defense",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.076,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "interception_gauche",
+    "famille": "defense",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.115,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "faute_accrochage",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm",
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 12.817,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "faute_porteur_reaction_droite",
+    "famille": "duo",
+    "os": [
+      "LeftShoulder",
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.428,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tactiques.glb",
+    "clip": "faute_porteur_reaction_gauche",
+    "famille": "duo",
+    "os": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.42,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "passe_epaule_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.288,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "passe_longue_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.473,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_appui_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.777,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "jet_7m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm"
+    ],
+    "angleMaxDeg": 36.8,
+    "statut": "retouche",
+    "pilote": true
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_suspension_9m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.266,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_ailier_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.274,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_course_6m_gauche",
+    "famille": "tir-passe",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.311,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "gardien_relance_main_gauche",
+    "famille": "defense",
+    "os": [
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 1.533,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "passe_epaule_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 2.383,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "passe_longue_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.555,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_appui_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.876,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "jet_7m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm"
+    ],
+    "angleMaxDeg": 36.8,
+    "statut": "retouche",
+    "pilote": true
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_suspension_9m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.29,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_ailier_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.299,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "tir_course_6m_droite",
+    "famille": "tir-passe",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.371,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "joueuse-tirs-passes.glb",
+    "clip": "gardien_relance_main_droite",
+    "famille": "defense",
+    "os": [
+      "LeftArm",
+      "LeftForeArm"
+    ],
+    "angleMaxDeg": 1.562,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "sifflet_bras_tendu.glb",
+    "clip": "sifflet_bras_tendu",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.458,
+    "statut": "retouche"
+  },
+  {
+    "personnage": "joueuse",
+    "lot": "victoire_saut.glb",
+    "clip": "victoire_saut",
+    "famille": "reactions",
+    "os": [
+      "LeftArm",
+      "LeftForeArm",
+      "RightArm",
+      "RightForeArm"
+    ],
+    "angleMaxDeg": 2.265,
+    "statut": "retouche"
+  }
+]

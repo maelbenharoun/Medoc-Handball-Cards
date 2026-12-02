@@ -25,14 +25,25 @@ const DOSSIER = new URL('./modeles/', import.meta.url);
 // liste dans modeles/packs/index.json), sinon dans le pack du dessous, sinon dans les modèles de base (= Faible). Les animations et
 // leurs repères sont communs à tous les niveaux. GFX : le niveau et l'index chargés (packsPrets), vidés quand le niveau change.
 const Gfx = typeof Graphismes !== 'undefined' ? Graphismes : null;
-const GFX = {niveau: 'faible', index: null, pret: null};
+const GFX = {niveau: 'faible', index: null, pret: null, manifs: {}, anims: null};
 const reglagesGfx = () => Gfx ? Gfx.reglages(GFX.niveau) : {ratio: 1, lissage: true, ombres: 1024, ombresDouces: false, anisotropie: 4, public: true};
 const dansPack = f => Gfx && GFX.index ? Gfx.chemin(f, GFX.niveau, GFX.index) : f;
 const fichier = f => { const c = dansPack(f); return new URL(c + (c.endsWith('.glb') ? globalThis.MHC_GLB || '' : '') + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href; };
 function packsPrets() {
   const n = Gfx ? Gfx.niveau() : 'faible';
   if (n !== GFX.niveau) { GFX.niveau = n; for (const k in ressources) delete ressources[k]; decor = null; }   // autre niveau : autres modèles
-  return GFX.pret ||= fetch(new URL('packs/index.json' + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(i => { GFX.index = i; });
+  const json = f => fetch(new URL(f + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  GFX.pret ||= json('packs/index.json').then(i => { GFX.index = i; });
+  // animations retouchées du niveau (modeles/qualite-animations/, 2 déc. 2026) : son manifeste dit quels lots existent ; rien au niveau Faible
+  const m = n === 'faible' ? Promise.resolve(null) : GFX.manifs[n] ||= json(`qualite-animations/manifeste-${n}.json`);
+  return Promise.all([GFX.pret, m.then(x => { if (GFX.niveau === n) GFX.anims = x; })]);
+}
+// Un lot d'animations d'un genre : celui du niveau joué si son manifeste le liste (mêmes clips, mêmes durées, mêmes os que
+// l'original : seules des poses du haut du corps sont retouchées), sinon l'original de modeles/<genre>/anims/ ; si le lot du niveau ne
+// se charge pas, l'original. Les repères (index-clips.json) sont communs. Un seul niveau est chargé à la fois.
+function chargerLot(g, lot) {
+  const f = `${g}-${lot}.glb`, n = GFX.niveau, origine = () => charge.loadAsync(fichier(`${g}/anims/${f}`));
+  return GFX.anims?.lots?.[g]?.includes(f) ? charge.loadAsync(fichier(`qualite-animations/${n}/${g}/${f}`)).catch(origine) : origine();
 }
 export function graphismesChanges() { GFX.niveau = null; }   // le joueur a changé de niveau : tout est rechargé à la prochaine scène
 let A = null;            // fonctions du jeu (app.js) : MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, genre
@@ -111,7 +122,7 @@ function chargerGenre(g) {
     const orm = await enPlus('orm.jpg');
     indexClips ||= fetch(fichier('index-clips.json')).then(r => { if (!r.ok) throw new Error('index'); return r.json(); });
     const [mod, tete, normale, lots, index, ...kits] = await Promise.all([charge.loadAsync(fichier(`${g}/${g}.glb`)), tex('tete.jpg'), tex('normale.png', false),
-      Promise.all(LOTS.map(l => charge.loadAsync(fichier(`${g}/anims/${g}-${l}.glb`)))), indexClips, ...KITS.map(k => tex(`corps-${k}.jpg`))]);
+      Promise.all(LOTS.map(l => chargerLot(g, l))), indexClips, ...KITS.map(k => tex(`corps-${k}.jpg`))]);
     const clips = {}; for (const l of lots) for (const c of l.animations) clips[c.name] = c;
     for (const [nom, src] of Object.entries(MIROIRS)) clips[nom] = miroirClip(clips[src], nom);
     preparerClips(clips, index.characters[g]);
@@ -125,7 +136,7 @@ function chargerGenre(g) {
 // match (les mini-jeux n'en ont pas besoin), une fois par genre ; ils rejoignent les clips et les repères du personnage.
 const LOTS_COMBOS = ['sol', 'suspension', 'kungfu', 'defense', 'debordements', 'tactiques'];
 function chargerCombos(R) {
-  return R.combos ||= Promise.all(LOTS_COMBOS.map(l => charge.loadAsync(fichier(`${R.genre}/anims/${R.genre}-${l}.glb`)))).then(lots => {
+  return R.combos ||= Promise.all(LOTS_COMBOS.map(l => chargerLot(R.genre, l))).then(lots => {
     const clips = {}; for (const l of lots) for (const c of l.animations) if (!R.clips[c.name]) clips[c.name] = c;
     preparerClips(clips, R.index, R.clips.repos_debout);
     Object.assign(R.clips, clips); Object.assign(R.rep, reperesClips(R.index, clips));

@@ -60,19 +60,24 @@ const G = require('../graphismes.js');
   await p.click('#dt-match'); await p.waitForSelector('.t3-gl', {timeout: 60000});
   await p.waitForTimeout(1500);
   verif('la scène demande la tenue et la texture en plus dans le pack Moyen', demandes.some(f => /^packs\/moyen\/joueu(r|se)\/corps-medoc\.jpg$/.test(f)) && demandes.some(f => /^packs\/moyen\/joueu(r|se)\/orm\.jpg$/.test(f)), demandes.filter(f => /packs/.test(f)));
-  verif('le reste vient des modèles de base (personnage, salle, animations)', demandes.some(f => /^joueu(r|se)\/joueu(r|se)\.glb/.test(f)) && demandes.some(f => /^cosec\/salle\.glb/.test(f)) && !demandes.some(f => /^packs\/.*anims/.test(f)));
+  verif('niveau Moyen : ses lots d’animations', demandes.some(f => /^qualite-animations\/moyen\/joueu(r|se)\/joueu(r|se)-deplacements-v2\.glb$/.test(f)) && !demandes.some(f => /qualite-animations\/haut\//.test(f)), demandes.filter(f => /anim/.test(f)).slice(0, 4));
+  verif('le reste vient des modèles de base (personnage, salle)', demandes.some(f => /^joueu(r|se)\/joueu(r|se)\.glb/.test(f)) && demandes.some(f => /^cosec\/salle\.glb/.test(f)) && !demandes.some(f => /^packs\/.*anims/.test(f)));
   const taille = await p.$eval('.t3-gl', c => [c.width, c.clientWidth]);
   verif('au niveau Moyen, l’image est dessinée en × 1,5 (× 1 avant)', Math.abs(taille[0] / taille[1] - 1.5) < .02, taille);
   verif('aucune erreur dans la page', !err.length, err.join(' | '));
   // ── niveau Haut : les gestes du pack (rythme, rotation du ballon en vol, finitions) pendant un match, sans erreur ──
   const ctx2 = await b.newContext({viewport: {width: 390, height: 844}});
   await ctx2.route(/cdn\.jsdelivr\.net/, r => { const m = r.request().url().match(/three@[\d.]+\/(.*)$/); r.fulfill({contentType: 'application/javascript', body: fs.readFileSync(path.join(__dirname, 'node_modules/three', m[1]))}); });
+  await ctx2.route(/qualite-animations\/haut\/joueu(r|se)\/joueu(r|se)-ballon\.glb/, r => r.fulfill({status: 404, body: ''}));   // un lot du niveau qui manque
   await ctx2.addInitScript(() => { try { localStorage.setItem('mhc-gfx', 'haut'); localStorage.setItem('mhc-main', 'D'); } catch (e) {} });
   const p2 = await ctx2.newPage(), err2 = [], dem2 = []; p2.on('pageerror', e => err2.push(e.message)); p2.on('request', r => dem2.push(r.url()));
   await p2.goto(web.url + 'duel-test.html'); await p2.waitForSelector('#dt-eq option', {state: 'attached'});
   await p2.click('#dt-match'); await p2.waitForSelector('.t3-gl', {timeout: 60000});
   await p2.waitForFunction(() => !/00:00/.test(document.querySelector('.j7-score')?.textContent || '00:00'), null, {timeout: 60000}).catch(() => {});
   for (let i = 0; i < 6; i++) { await p2.keyboard.down('Shift'); await p2.waitForTimeout(350); await p2.keyboard.up('Shift'); await p2.waitForTimeout(1500); }   // des passes : geste, ballon en vol
+  const anims = dem2.filter(u => /deplacements-v2\.glb|tirs-passes\.glb|gardien-defense\.glb/.test(u)).map(u => u.split('/modeles/')[1].split('?')[0]);
+  verif('niveau Haut : les lots d’animations viennent du dossier du niveau, pas des originaux', anims.length >= 3 && anims.every(f => /^qualite-animations\/haut\/joueu(r|se)\//.test(f)), anims);
+  verif('un lot du niveau introuvable : le lot d’origine est chargé à sa place', dem2.some(u => /\/modeles\/joueu(r|se)\/anims\/joueu(r|se)-ballon\.glb/.test(u)));
   verif('niveau Haut : le module des gestes du pack est chargé', dem2.some(u => /qualite\/gestes\/gestes-cosec\.js/.test(u)));
   verif('niveau Haut : le match tourne (passes, ballon en vol) sans erreur', !err2.length && !!(await p2.$('.t3-gl')), err2.join(' | '));
   await b.close(); await web.fermer();
