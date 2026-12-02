@@ -9,7 +9,7 @@
 //                    {t: 'parti', place}                                   l'autre a quitté la salle
 //                    {t: 'pong', id, h}                                    réponse à un ping (h : heure du relais, ms)
 //   joueur → relais  {t: 'ping', id}                                       pour mesurer le délai
-//   tout autre message est passé tel quel à l'autre joueur (commandes {t: 'c', …}, empreintes {t: 'h', …}), 2 000 caractères au plus.
+//   tout autre message est passé tel quel à l'autre joueur (équipe {t: 'eq'}, prêt {t: 'pret'}, départ {t: 'go'}, commandes {t: 'c', …}, empreintes {t: 'h', …}), 6 000 caractères au plus.
 // À faire ensuite : entrée réservée aux deux joueurs que la file d'attente du jeu a réunis (jeton signé), commandes gardées pour rejouer le
 // match et vérifier le score avant de l'écrire dans le jeu.
 import { DurableObject } from 'cloudflare:workers';
@@ -23,7 +23,8 @@ export default {
     if (u.pathname === '/') return new Response('Relais des matchs de Médoc Hand Cards.', {headers: {'content-type': 'text/plain; charset=utf-8'}});
     if (!m) return new Response('Adresse inconnue', {status: 404});
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Connexion WebSocket attendue', {status: 426});
-    if (!origineOk(req.headers.get('Origin'))) return new Response('Origine refusée', {status: 403});
+    // (phase d'essai : toutes les pages sont acceptées, l'adresse de la page de test privée n'étant pas connue d'avance ; origineOk servira
+    //  quand l'entrée d'une salle sera réservée aux deux joueurs réunis par la file d'attente du jeu)
     if (!/^[01]$/.test(u.searchParams.get('place') || '')) return new Response('Place 0 ou 1 attendue', {status: 400});
     return env.SALLES.get(env.SALLES.idFromName(m[1])).fetch(req);
   },
@@ -45,7 +46,7 @@ export class Salle extends DurableObject {
     return new Response(null, {status: 101, webSocket: paire[0]});
   }
   webSocketMessage(ws, texte) {
-    if (typeof texte !== 'string' || texte.length > 2000) return;
+    if (typeof texte !== 'string' || texte.length > 6000) return;
     if (texte.startsWith('{"t":"ping"')) { let id = 0; try { id = JSON.parse(texte).id; } catch (e) {} ws.send(JSON.stringify({t: 'pong', id, h: Date.now()})); return; }
     const place = +this.ctx.getTags(ws)[0];
     for (const autre of this.ctx.getWebSockets(String(1 - place))) autre.send(texte);
