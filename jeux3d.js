@@ -1540,7 +1540,10 @@ export async function match7(sc, cfg) {
     // caméra : haute, derrière le ballon, tournée vers le but que j'attaque
     // (en défense elle recule et regarde plus près du ballon : l'action reste au-dessus des boutons)
     const att = e.poss === 0, c = 1 - Math.exp(-dt / .22), large = S.w > S.h, recul = large ? 8 : att ? 10.5 : 12.5;
-    cam.x += (b.x * .6 - cam.x) * c; cam.z += (Math.min(50.5, b.z + recul) - cam.z) * c; cam.cx += (b.x * .5 - cam.cx) * c; cam.cz += (b.z - (att ? 3.5 : 1) - cam.cz) * c;
+    // écran étroit (téléphone tenu droit) : on ne voit que ~3,7 m de chaque côté du point regardé ; près d'une touche, la caméra suit donc le ballon
+    // de plus près (jamais à plus de 1,6 m de l'axe ; retour de Maël, 3 déc. 2026 : le porteur sortait de l'écran sur l'aile)
+    const mg = large ? 6 : 1.6, pres = v => Math.max(b.x - mg, Math.min(b.x + mg, v));
+    cam.x += (pres(b.x * .6) - cam.x) * c; cam.z += (Math.min(50.5, b.z + recul) - cam.z) * c; cam.cx += (pres(b.x * .5) - cam.cx) * c; cam.cz += (b.z - (att ? 3.5 : 1) - cam.cz) * c;
     cam.y = (cam.y || 10) + ((large ? 6.5 : att ? 10 : 11.5) - (cam.y || 10)) * c;
     const fov = vue === 'tir' ? 66 : vue === 'gb' ? (large ? 46 : 60) : 58; if (S.cam.fov !== fov) { S.cam.fov = fov; S.cam.updateProjectionMatrix(); }
     if (vue === 'tir' && tireur >= 0) {   // vue du tireur : à hauteur de ses yeux, vers le but ; elle ne bouge plus une fois le tir parti
