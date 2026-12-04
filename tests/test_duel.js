@@ -91,7 +91,8 @@ const serie = (a, d, g, N = 600) => { const r = {}; for (let i = 0; i < N; i++) 
     if (pov) { await p.mouse.move(195, 560); await p.mouse.down(); await p.mouse.move(200, 330, {steps: 5}); await p.mouse.up(); }
     return pov;
   };
-  const pov1 = await attaque(true);
+  // (un coup franc sifflé juste avant l'appui : le joueur ne saute pas, on recommence une fois)
+  const pov1 = await attaque(true) || await attaque(false);
   verif('A touché au doigt : mon joueur saute, vue du tireur', pov1);
   await p.waitForFunction(() => /tu défends/.test(document.querySelector('.j7-score').textContent), null, {timeout: 20000});
   verif('après le tir dessiné, l’attaque se conclut et les rôles s’échangent', true);
