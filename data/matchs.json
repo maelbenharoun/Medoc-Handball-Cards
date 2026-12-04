@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-01",
+ "maj": "2026-12-04",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3164,6 +3164,23 @@
    "score": null
   },
   {
+   "equipe": "SF2",
+   "competition": "+16 Féminines Honneur · Poule Unique",
+   "rid": "2636307",
+   "j": 9,
+   "date": "2026-12-05",
+   "heure": "20:00",
+   "dom": "Avenir Pailleton 2",
+   "ext": "Arcachon la Teste",
+   "medoc": null,
+   "p": [
+    0.646,
+    0.049,
+    0.305
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647842",
@@ -3334,23 +3351,6 @@
    "score": null
   },
   {
-   "equipe": "SF2",
-   "competition": "+16 Féminines Honneur · Poule Unique",
-   "rid": "2636307",
-   "j": 9,
-   "date": "2026-12-05",
-   "heure": "21:15",
-   "dom": "Avenir Pailleton 2",
-   "ext": "Arcachon la Teste",
-   "medoc": null,
-   "p": [
-    0.646,
-    0.049,
-    0.305
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635776",
@@ -3398,23 +3398,6 @@
     0.526,
     0.054,
     0.42
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645784",
-   "j": 9,
-   "date": "2026-12-06",
-   "heure": "14:00",
-   "dom": "Capo Limoges 2",
-   "ext": "Béglais",
-   "medoc": null,
-   "p": [
-    0.653,
-    0.052,
-    0.295
    ],
    "score": null
   },
@@ -4050,23 +4033,6 @@
   {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635788",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Talence",
-   "ext": "Langonnais 2",
-   "medoc": null,
-   "p": [
-    0.94,
-    0.015,
-    0.045
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635790",
    "j": 11,
    "date": "2027-01-09",
@@ -4129,6 +4095,23 @@
     0.378,
     0.056,
     0.565
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635788",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Talence",
+   "ext": "Langonnais 2",
+   "medoc": null,
+   "p": [
+    0.94,
+    0.015,
+    0.045
    ],
    "score": null
   },
@@ -4864,40 +4847,6 @@
    "score": null
   },
   {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645810",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Territoire Charente 3",
-   "ext": "Isle 2",
-   "medoc": null,
-   "p": [
-    0.416,
-    0.057,
-    0.527
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635797",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Béglais 2",
-   "ext": "Eysines 2",
-   "medoc": null,
-   "p": [
-    0.176,
-    0.04,
-    0.784
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635798",
@@ -4979,6 +4928,40 @@
     0.02,
     0.007,
     0.973
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645810",
+   "j": 13,
+   "date": "2027-01-30",
+   "heure": "21:00",
+   "dom": "Territoire Charente 3",
+   "ext": "Isle 2",
+   "medoc": null,
+   "p": [
+    0.416,
+    0.057,
+    0.527
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635797",
+   "j": 13,
+   "date": "2027-01-30",
+   "heure": "21:00",
+   "dom": "Béglais 2",
+   "ext": "Eysines 2",
+   "medoc": null,
+   "p": [
+    0.176,
+    0.04,
+    0.784
    ],
    "score": null
   },
@@ -5421,6 +5404,23 @@
     0.043,
     0.014,
     0.943
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645784",
+   "j": 9,
+   "date": "2027-02-13",
+   "heure": "19:00",
+   "dom": "Capo Limoges 2",
+   "ext": "Béglais",
+   "medoc": null,
+   "p": [
+    0.653,
+    0.052,
+    0.295
    ],
    "score": null
   },
