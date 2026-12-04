@@ -219,7 +219,9 @@ function equipeMatch(eq, n) {
   for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)); if (c) { pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, gaucher: gaucherTest(c, role), s: statsCarte(c, n)}); } }
   for (const role of Match7.ROLES) if (!joueurs.some(j => j.role === role)) { const c = champ.find(x => !pris.has(x.id)); pris.add(c.id); joueurs.push({role, nom: prenom(c), num: c.numero, gaucher: gaucherTest(c, role), s: statsCarte(c, n)}); }
   const g = CARTES.find(c => c.estGB && c.equipe === eq) || CARTES.find(c => c.estGB);
-  return {joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
+  // le banc : les joueurs de champ qui restent, un par poste, 5 points plus bas (remplaçants et fatigue, 4 déc. 2026)
+  const banc = []; for (const role of Match7.ROLES) { const c = champ.find(x => !pris.has(x.id) && (x.postes || [x.poste]).includes(role)) || champ.find(x => !pris.has(x.id)); if (c) { pris.add(c.id); banc.push({role, nom: prenom(c), num: c.numero, gaucher: gaucherTest(c, role), s: statsCarte(c, Math.max(50, n - 5))}); } }
+  return {joueurs, banc, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, s: g ? statsCarte(g, n) : {ref: n, pla: n, rel: n, men: n, phy: n, vit: n}}};
 }
 function ouvrirJeu(html, classe, lancer) {
   if (!CARTES.length || MJ.el) return;

@@ -13,7 +13,7 @@
 const Touches = (() => {
   const LISTE = [
     {groupe: 'Les bases', mouvements: [
-      {id: 'courir', avec: {}, nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur du porteur en défense.'},
+      {id: 'courir', avec: {}, nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur du porteur en défense. Près du but, face à un défenseur, tu n’as que 3 pas balle en main (les pastilles) : passe ou tire. Seul en contre-attaque, tu dribbles librement.'},
       {id: 'sauter', avec: {}, nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['V'], effet: 'A : un appui suffit. Maintiens pour charger : plus tu charges, plus tu montes.', stat: 'PHY'},
       {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait. Prends de l’élan : un tir sans courir part bien moins fort. Un ailier ou un pivot tire en plongeant vers la zone, avec plus d’angle.', stat: 'TIR'},
       {id: 'passer', avec: {n: ['ARG']}, nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Stick vers un coéquipier (anneau blanc), puis B.', stat: 'PAS'},
