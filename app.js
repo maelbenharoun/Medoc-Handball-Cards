@@ -963,7 +963,7 @@ function fiche(carte, poste, de) {
     const a = mes.some(e => e.palier === p.id);
     return `<div class="pal${a ? '' : ' absent'}">${carteHTML(vueExemplaire(c, {palier: p.id, note: p.min}))}<small>${p.nom} ${p.min}–${p.max}</small></div>`;
   }).join('');
-  const evo = S().evolution, sty = !c.legende && window.Match7?.styleDe ? Match7.STYLES[Match7.styleDe(statsAuNiveau(c, noteH), c.poste === 'GB')] : null;
+  const evo = S().evolution, sty = !c.legende && typeof Match7 !== 'undefined' && Match7.styleDe ? Match7.STYLES[Match7.styleDe(statsAuNiveau(c, noteH), c.poste === 'GB')] : null;
   const lignes = mes.map(e => {
     const v = vue(e), max = PALIER[e.palier].max, besoin = c.legende ? 100 : xpCout(e.palier, e.note);
     const cout = PARAMS.entrainement_cout?.[e.palier], gain = PARAMS.vente?.[e.palier];
