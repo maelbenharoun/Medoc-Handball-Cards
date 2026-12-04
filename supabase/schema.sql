@@ -28,6 +28,13 @@ insert into parametres values (1, '{
   "entrainement_cout": {"bronze": 40, "argent": 80, "or": 150, "ultime": 300},
   "entrainement_xp": 50,
   "xp_par_point": {"bronze": 100, "argent": 150, "or": 200, "ultime": 300},
+  "xp_pente": 0.5,
+  "evolution_points": 2.5,
+  "evolutions": [{"id": "buteur", "nom": "Buteur", "texte": "Marque 8 buts en mode joueur", "stat": "b", "n": 8, "pour": "champ"},
+    {"id": "passeur", "nom": "Passeur", "texte": "Fais 5 passes décisives en mode joueur", "stat": "p", "n": 5, "pour": "champ"},
+    {"id": "chasseur", "nom": "Chasseur de ballons", "texte": "Récupère 6 ballons en mode joueur (interceptions, vols, contres)", "stat": "i", "n": 6, "pour": "champ"},
+    {"id": "mur", "nom": "Le mur", "texte": "Fais 15 arrêts en mode joueur", "stat": "a", "n": 15, "pour": "gb"}],
+  "moment_pieces": {"derniere-attaque": 60, "tenir": 60, "hold-up": 80, "remontada": 80, "inferiorite": 100, "finale": 120},
   "vente": {"bronze": 20, "argent": 80, "or": 300, "ultime": 1200},
   "niveau_xp_base": 100, "niveau_xp_pas": 40,
   "niveau_pieces": 100, "niveau_pieces_max": 2000, "niveau_or_tous": 5,
@@ -659,15 +666,27 @@ begin
 end $$;
 
 -- Expérience d'un exemplaire : chaque palier de XP donne +1 point, jusqu'au plafond du palier
+-- Les derniers points d'un palier coûtent plus cher que les premiers (demande de Maël, 4 déc. 2026 : « les derniers niveaux d'une tranche
+-- plus durs que les premiers ») : le point suivant coûte xp_par_point × (1 + xp_pente × (2 k − 1)), k = 0 au bas du palier, 1 au dernier
+-- point. Avec xp_pente = 0,5 : de la moitié du prix au bas du palier à une fois et demie en haut ; le palier entier coûte autant qu'avant.
+-- xp_mise = l'XP qu'il a fallu pour amener une carte du bas de son palier à sa note (fusion). Jeu : xpCout, xpMise (app.js), identiques.
+create or replace function xp_cout(p_palier text, p_note int) returns int language sql stable security definer set search_path = public as $$
+  select greatest(1, floor((param('xp_par_point') ->> p_palier)::numeric * (1 + least(1, greatest(0, coalesce((param('xp_pente') #>> '{}')::numeric, 0)))
+    * (2.0 * least(greatest(p_note - palier_min(p_palier), 0), t.n - 1) / greatest(t.n - 1, 1) - 1)) + 0.5))::int
+  from (select palier_max(p_palier) - palier_min(p_palier) n) t
+$$;
+create or replace function xp_mise(p_palier text, p_note int) returns int language sql stable security definer set search_path = public as $$
+  select coalesce(sum(xp_cout(p_palier, k)), 0)::int from generate_series(palier_min(p_palier), least(p_note, palier_max(p_palier)) - 1) k
+$$;
 create or replace function xp_carte(p_ex uuid, p_xp int) returns void language plpgsql security definer set search_path = public as $$
 declare e exemplaires; cout int;
 begin
   select * into e from exemplaires where id = p_ex for update;
   if e.note >= palier_max(e.palier) then return; end if;
-  cout := (param('xp_par_point') ->> e.palier)::int;
+  cout := xp_cout(e.palier, e.note);
   e.xp := e.xp + p_xp;
   while e.xp >= cout and e.note < palier_max(e.palier) loop
-    e.xp := e.xp - cout; e.note := e.note + 1;
+    e.xp := e.xp - cout; e.note := e.note + 1; cout := xp_cout(e.palier, e.note);
   end loop;
   if e.note >= palier_max(e.palier) then e.xp := 0; end if;
   update exemplaires set note = e.note, xp = e.xp where id = p_ex;
@@ -986,6 +1005,9 @@ alter table profils add column if not exists perso jsonb not null default '{}'; 
 alter table profils add column if not exists remplacants jsonb not null default '{}';
 -- compos enregistrées (3 emplacements, compo_enregistrer / compo_charger)
 alter table profils add column if not exists compos jsonb not null default '[]';
+alter table profils add column if not exists moments jsonb not null default '[]';      -- les moments (fins de match en mode joueur) déjà réussis
+alter table profils add column if not exists evolution jsonb;                           -- l'évolution en cours : {ex, carte, id, n, but, fini}
+alter table profils add column if not exists evolutions jsonb not null default '{}';    -- les évolutions finies : {"<carte>:<id>": true}
 alter table profils add column if not exists tutos jsonb not null default '[]';   -- les tutos du match déjà réussis (identifiants des gestes)
 -- blessure d'une carte (demande de Maël, 20 nov. 2026 : « certaines prennent plusieurs matchs ») : matchs encore à manquer, gravité
 alter table exemplaires add column if not exists blessure int not null default 0;
@@ -1278,6 +1300,7 @@ create or replace function etat_de(p_uid uuid) returns jsonb language sql stable
       'attente', (select jsonb_build_object('poste', x.poste, 'cartes', x.cartes) from choix_coach x where x.user_id = p.user_id)))
     -- (jsonb_build_object n'accepte pas plus de 100 arguments : les clés suivantes sont ajoutées par ||)
     || jsonb_build_object('tutos', p.tutos)   -- les tutos du match déjà réussis
+    || jsonb_build_object('moments', p.moments, 'evolution', p.evolution, 'evolutions', p.evolutions)   -- moments réussis, évolution en cours, évolutions finies
   from profils p where p.user_id = p_uid
 $$;
 
@@ -1556,7 +1579,7 @@ begin
     order by e2.note, e2.xp, en_equipe(p.user_id, e2.id::text) limit n) t;
   if coalesce(cardinality(pris), 0) < n then raise exception 'Il faut % exemplaires libres de ce joueur au même palier', n; end if;
   select floor(coalesce((param('fusion_report') #>> '{}')::numeric, 0)
-      * sum(greatest(0, x.note - palier_min(x.palier)) * (param('xp_par_point') ->> x.palier)::int + x.xp))::int
+      * sum(xp_mise(x.palier, x.note) + x.xp))::int
     into report from exemplaires x where x.id = any(pris);
   ex := creer_exemplaire(p.user_id, p_carte, suivant, 'fusion');
   if coalesce(report, 0) > 0 then perform xp_carte(ex, report); end if;
@@ -3458,9 +3481,60 @@ begin
   update matchs_joueur set lance = coalesce(lance, now()) where id = j.id;
   return jsonb_build_object('solo', j.genre = 'solo', 'equipes', jsonb_build_array(j.equipes -> 0 -> 'e', j.equipes -> 1 -> 'e'), 'graine', j.graine, 'duree', j.duree);
 end $$;
+-- Évolutions (demande de Maël, 4 déc. 2026 : une carte progresse en remplissant un objectif en match, « qui donne un boost d'XP ») : une
+-- évolution à la fois (profils.evolution = {ex, carte, id, n, but}) ; l'objectif (réglage evolutions : buts, passes décisives, ballons
+-- récupérés, arrêts) se remplit dans les matchs en mode joueur, comptés par le relais, qui rejoue le match (p_stats de relais_resultat :
+-- par équipe, ce qu'a fait chaque carte) : le jeu n'envoie rien. Finie : evolution_recuperer donne evolution_points (2,5) points d'XP du
+-- palier à la carte. Chaque évolution une seule fois par joueur du catalogue (profils.evolutions).
+create or replace function evolution_compter(p_uid uuid, p_stats jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare ev jsonb; o jsonb; v int;
+begin
+  if p_uid is null or p_stats is null or jsonb_typeof(p_stats) <> 'array' then return; end if;
+  select evolution into ev from profils where user_id = p_uid for update;
+  if ev is null or coalesce((ev ->> 'fini')::boolean, false) then return; end if;
+  select x into o from jsonb_array_elements(param('evolutions')) x where x ->> 'id' = ev ->> 'id';
+  if o is null then return; end if;
+  select coalesce(sum(least(60, greatest(0, coalesce((x ->> (o ->> 'stat'))::numeric, 0)))), 0)::int into v
+    from jsonb_array_elements(p_stats) x where jsonb_typeof(x) = 'object' and x ->> 'c' = ev ->> 'carte';
+  if v <= 0 then return; end if;
+  v := least((o ->> 'n')::int, coalesce((ev ->> 'n')::int, 0) + v);
+  update profils set evolution = ev || jsonb_build_object('n', v, 'fini', v >= (o ->> 'n')::int) where user_id = p_uid;
+end $$;
+create or replace function evolution_choisir(p_ex uuid, p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); e exemplaires; c cartes; o jsonb;
+begin
+  select * into e from exemplaires where id = p_ex and proprietaire = p.user_id;
+  if not found then raise exception 'Carte absente de ton club'; end if;
+  select * into c from cartes where id = e.carte_id;
+  select x into o from jsonb_array_elements(param('evolutions')) x where x ->> 'id' = p_id;
+  if o is null then raise exception 'Cette évolution n’existe pas'; end if;
+  if (o ->> 'pour' = 'gb') <> (c.poste = 'GB') then raise exception 'Cette évolution n’est pas pour ce poste'; end if;
+  if e.note >= palier_max(e.palier) then raise exception 'Cette carte est au maximum de son palier : fusionne pour monter'; end if;
+  if p.evolutions ? (e.carte_id || ':' || p_id) then raise exception 'Ce joueur a déjà fait cette évolution'; end if;
+  if coalesce((p.evolution ->> 'fini')::boolean, false) then raise exception 'Récupère d’abord l’évolution terminée'; end if;
+  update profils set evolution = jsonb_build_object('ex', e.id, 'carte', e.carte_id, 'id', p_id, 'n', 0, 'but', (o ->> 'n')::int) where user_id = p.user_id;
+  return jsonb_build_object('etat', etat_de(p.user_id));
+end $$;
+create or replace function evolution_recuperer() returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); ev jsonb := p.evolution; e exemplaires; v_xp int := 0; avant int;
+begin
+  if ev is null or not coalesce((ev ->> 'fini')::boolean, false) then raise exception 'Aucune évolution terminée'; end if;
+  -- la carte de l'évolution ; si elle a été fusionnée ou cédée depuis : le meilleur exemplaire du même joueur encore au club
+  select * into e from exemplaires where proprietaire = p.user_id and carte_id = ev ->> 'carte'
+    order by (id::text = ev ->> 'ex') desc, note desc limit 1;
+  if found then
+    avant := e.note; v_xp := round(coalesce((param('evolution_points') #>> '{}')::numeric, 2.5) * (param('xp_par_point') ->> e.palier)::int)::int;
+    perform xp_carte(e.id, v_xp);
+  end if;
+  update profils set evolution = null, evolutions = evolutions || jsonb_build_object((ev ->> 'carte') || ':' || (ev ->> 'id'), true) where user_id = p.user_id;
+  perform noter(p.user_id, 'evolution', jsonb_build_object('carte', ev ->> 'carte', 'id', ev ->> 'id', 'xp', v_xp));
+  return jsonb_build_object('xp', v_xp, 'avant', avant, 'apres', (select note from exemplaires where id = e.id), 'etat', etat_de(p.user_id));
+end $$;
 -- le relais donne le score du match qu'il a rejoué : le match est conclu ici, une seule fois
-create or replace function relais_resultat(p_cle text, p_salle uuid, p_a int, p_b int) returns jsonb language plpgsql security definer set search_path = public as $$
-declare j matchs_joueur; d matchs_direct; r jsonb;
+-- (p_stats, depuis le 4 déc. 2026 : [équipe 0, équipe 1], chacune la liste de ce qu'a fait chaque carte {c, b, t, p, i, a} : pour les évolutions)
+drop function if exists relais_resultat(text, uuid, int, int);
+create or replace function relais_resultat(p_cle text, p_salle uuid, p_a int, p_b int, p_stats jsonb default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare j matchs_joueur; d matchs_direct; r jsonb; m pvp_matchs;
 begin
   perform relais_verifier(p_cle);
   if p_a is null or p_b is null or p_a < 0 or p_b < 0 or p_a > 200 or p_b > 200 then raise exception 'Score refusé'; end if;
@@ -3473,8 +3547,11 @@ begin
     if found and d.etat ->> 'joueur' = j.id::text then
       r := match_conclure(j.user_id, d.etat || jsonb_build_object('score', jsonb_build_array(p_a, p_b)), 1, true) - 'etat';
     end if;
+    perform evolution_compter(j.user_id, p_stats -> 0);
   else
     r := pvp_joueur_conclure(j.pvp, p_a, p_b);
+    select * into m from pvp_matchs where id = j.pvp;
+    if found then perform evolution_compter(m.a, p_stats -> 0); perform evolution_compter(m.b, p_stats -> 1); end if;
   end if;
   update matchs_joueur set statut = 'fini', score = array[p_a, p_b], resultat = r, fini_le = now() where id = j.id;
   return jsonb_build_object('ok', true);
@@ -4306,6 +4383,18 @@ begin
   update profils set tutos = tutos || to_jsonb(p_geste), pieces = pieces + gain where user_id = p.user_id;
   return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', gain);
 end $$;
+-- Moments (demande de Maël, 4 déc. 2026) : des fins de match à jouer en mode joueur contre l'ordinateur (Touches.MOMENTS de touches.js :
+-- les mêmes identifiants et les mêmes pièces que le réglage moment_pieces, tests/test_moments.js les compare). Comme un tuto, le moment se
+-- joue dans la page : le serveur ne peut pas le vérifier, il ne donne donc qu'une petite récompense, une seule fois par moment (500 en tout).
+create or replace function moment_valider(p_id text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare p profils := moi(); gain int := (param('moment_pieces') ->> p_id)::int;
+begin
+  if gain is null then raise exception 'Ce moment n’existe pas'; end if;
+  if p.moments ? p_id then return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', 0, 'deja', true); end if;
+  gain := greatest(0, least(500, gain));
+  update profils set moments = moments || to_jsonb(p_id), pieces = pieces + gain where user_id = p.user_id;
+  return jsonb_build_object('etat', etat_de(p.user_id), 'pieces', gain);
+end $$;
 -- Avant le match (demande de Maël, 23 nov. 2026, comme dans LoL) : « Match trouvé ! » à accepter en 15 s, sans voir l'adversaire
 -- (propose) ; un refus ou un silence annule le match et remet dans la file celui qui avait accepté ; puis une présentation des deux
 -- équipes, 60 s au plus ou jusqu'à ce que les deux soient prêts (prepa) ; puis le match (direct). On peut faire autre chose pendant la file.
@@ -4480,24 +4569,38 @@ drop function if exists pvp_inviter(text);
 -- hors poste, capitaine, staff, joueur de la semaine). C'est le serveur qui la donne aux deux téléphones (demande de Maël, 2 déc. 2026 :
 -- avant, chaque téléphone envoyait sa propre équipe à l'autre, un joueur pouvait donc s'inventer des stats). Fonction interne.
 create or replace function equipe_match7(p_uid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare p profils; nts jsonb; l record; js jsonb := '[]'; gb jsonb; ne int; un jsonb; nf int := 0; nm int := 0; g text;
+declare p profils; nts jsonb; l record; js jsonb := '[]'; gb jsonb; ne int; un jsonb; nf int := 0; nm int := 0; g text; banc jsonb := '[]'; f jsonb;
 begin
   select * into p from profils where user_id = p_uid;
   perform verifier_equipe(p_uid, p.equipe);
   nts := force_equipe(p.equipe, p.tactique) -> 'notes';
-  for l in select j.key slot, e.note, c.nom, c.equipe, c.equipes, c.legende, c.talent, c.ecarts, c.site, c.reglages
+  for l in select j.key slot, e.note, c.id carte, c.nom, c.equipe, c.equipes, c.legende, c.talent, c.ecarts, c.site, c.reglages
       from jsonb_each_text(p.equipe) j join exemplaires e on e.id::text = j.value and e.proprietaire = p_uid join cartes c on c.id = e.carte_id
       order by array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'], j.key) loop
     ne := least(100, greatest(50, round(coalesce((nts ->> l.slot)::numeric, l.note))))::int;
     un := jsonb_build_object('nom', left(split_part(l.nom, ' ', 1), 24), 'num', coalesce((l.reglages ->> 'numero')::int, (l.site ->> 'numero')::int),
-      'gaucher', coalesce(l.reglages ->> 'main', '') = 'G',
+      'gaucher', coalesce(l.reglages ->> 'main', '') = 'G', 'c', l.carte,   -- c : la carte (pour compter ce qu'elle fait dans le match : évolutions)
       's', stats_carte(ne, l.ecarts, case when l.slot = 'GB' then stats_gb() else stats_champ() end, l.equipe, l.equipes, l.legende, l.talent));
     if l.slot = 'GB' then gb := un; else js := js || (jsonb_build_object('role', l.slot) || un); end if;
     g := case when l.legende then l.site ->> 'genre' when l.equipe like '%G%' then 'M' when l.equipe like '%F%' then 'F' end;
     if g = 'F' then nf := nf + 1; elsif g = 'M' then nm := nm + 1; end if;
   end loop;
   if jsonb_array_length(js) <> 6 or gb is null then raise exception 'Équipe incomplète'; end if;
-  return jsonb_build_object('e', jsonb_build_object('joueurs', js, 'gb', gb), 'g', case when nf > nm then 'F' else 'M' end);
+  -- le banc (4 déc. 2026 : remplaçants et fatigue en mode joueur) : le remplaçant de chaque poste de champ, à sa note à ce poste
+  for l in select r.key slot, r.value ex, e.note, c.id carte, c.nom, c.equipe, c.equipes, c.legende, c.talent, c.ecarts, c.site, c.reglages
+      from jsonb_each_text(coalesce(p.remplacants, '{}')) r join exemplaires e on e.id::text = r.value and e.proprietaire = p_uid join cartes c on c.id = e.carte_id
+      where r.key in ('AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV') and coalesce(e.blessure, 0) <= 0
+      order by array_position(array['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'], r.key) loop
+    begin
+      perform verifier_remplacants(p_uid, p.equipe, jsonb_build_object(l.slot, l.ex));
+      f := force_equipe(p.equipe || jsonb_build_object(l.slot, l.ex), p.tactique);
+    exception when others then continue;
+    end;
+    ne := least(100, greatest(50, round(coalesce((f -> 'notes' ->> l.slot)::numeric, l.note))))::int;
+    banc := banc || jsonb_build_object('role', l.slot, 'nom', left(split_part(l.nom, ' ', 1), 24), 'num', coalesce((l.reglages ->> 'numero')::int, (l.site ->> 'numero')::int),
+      'gaucher', coalesce(l.reglages ->> 'main', '') = 'G', 'c', l.carte, 's', stats_carte(ne, l.ecarts, stats_champ(), l.equipe, l.equipes, l.legende, l.talent));
+  end loop;
+  return jsonb_build_object('e', jsonb_build_object('joueurs', js, 'gb', gb) || case when jsonb_array_length(banc) > 0 then jsonb_build_object('banc', banc) else '{}'::jsonb end, 'g', case when nf > nm then 'F' else 'M' end);
 end $$;
 create or replace function pvp_inviter(p_pseudo text, p_mode text default 'entraineur') returns jsonb language plpgsql security definer set search_path = public as $$
 declare p profils := moi(); a profils := ami_de(p_pseudo); v_id uuid; v_mode text := case when p_mode = 'joueur' then 'joueur' else 'entraineur' end;
@@ -6750,7 +6853,7 @@ grant execute on function
   ouvrir_depart(), ouvrir_booster(text), fusionner(text, text), entrainer(uuid), vendre(uuid),
   aligner(text, uuid), aligner_equipe(jsonb), aligner_remplacants(jsonb, jsonb), reclamer_quete(text), mes_rencontres(),
   matchs_paris(), parier(text, text, int), tirer_7m(numeric, numeric, numeric), mini_preparer(text), mini_jouer(text, jsonb),
-  salon_lire(bigint), salon_ecrire(text, bigint), salon_supprimer(bigint), salon_muet(text, int), regler_presence(boolean), regler_son(boolean, boolean), tuto_valider(text),
+  salon_lire(bigint), salon_ecrire(text, bigint), salon_supprimer(bigint), salon_muet(text, int), regler_presence(boolean), regler_son(boolean, boolean), tuto_valider(text), moment_valider(text), evolution_choisir(uuid, text), evolution_recuperer(),
   pvp_chercher(), pvp_annuler(), pvp_accepter(boolean), pvp_vue(int), pvp_choix(text, text, jsonb, int, boolean, int), pvp_temps_mort(), pvp_accueil(),
   pvp_inviter(text, text), pvp_attendre(uuid), pvp_repondre(uuid, boolean), pvp_annuler_invitation(uuid),
   mes_echanges(), marche_vendre(uuid, int), marche_retirer(uuid), marche_acheter(uuid), boite_echanger(text, text), club_demander(text, text), club_donner(uuid),
@@ -6766,7 +6869,7 @@ grant execute on function
   admin_publier_cartes(jsonb, boolean), admin_publier_staff(jsonb), catalogue_staff(), est_admin()
 to authenticated;
 -- les deux fonctions du relais des matchs au joystick : appelées sans compte de joueur, elles refusent sans la clé secrète (relais_cle)
-grant execute on function relais_config(text, uuid), relais_resultat(text, uuid, int, int) to anon;
+grant execute on function relais_config(text, uuid), relais_resultat(text, uuid, int, int, jsonb) to anon;
 
 -- Écarts des cartes déjà publiées : remis à la nouvelle règle (sans effet s'ils le sont déjà)
 select normaliser_ecarts();

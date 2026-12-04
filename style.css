@@ -2414,3 +2414,69 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .gfx-c { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .gfx-c button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 800 .82rem var(--f); cursor: pointer; }
 .gfx-c button.on { border-color: var(--accent); color: var(--accent); background: rgba(255, 210, 87, .1); }
+
+/* ── Mode joueur, 4 déc. 2026 : pastilles des 3 pas, schémas d'attaque, banc, célébration et ralenti (éléments créés par match7() de jeux3d.js) */
+.m7-ui { position: absolute; z-index: 4; }
+.m7-pas { left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); display: flex; gap: 7px; margin-left: -34px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.m7-pas.on { opacity: 1; }
+.m7-pas i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); background: rgba(0, 0, 0, .35); }
+.m7-pas i.f { background: #ffd257; border-color: #ffd257; }
+.m7-pas i.x { display: none; }
+.m7-pas.fin i { background: #ff6a4d; border-color: #ff6a4d; }
+.du-pov .m7-pas, .du-fini .m7-pas { display: none; }
+.m7-sch { left: 10px; top: calc(150px + env(safe-area-inset-top)); display: none; flex-direction: column; gap: 8px; }
+.m7-att .m7-sch { display: flex; }
+.main-g .m7-sch { left: auto; right: 10px; }
+.m7-sch button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .7); background: rgba(12, 18, 28, .6); color: #fff; font: 800 1.05rem "Barlow Condensed", system-ui, sans-serif; cursor: pointer; }
+.m7-sch button:active { transform: scale(.94); border-color: #ffd257; }
+.m7-banc { right: 10px; top: calc(150px + env(safe-area-inset-top)); }
+.main-g .m7-banc { right: auto; left: 10px; }
+.m7-banc button { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .7); background: rgba(12, 18, 28, .6); font-size: 1.1rem; cursor: pointer; }
+.m7-banc small { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #ff6a4d; color: #fff; font: 800 .72rem/18px system-ui, sans-serif; }
+.m7-banc small:empty { display: none; }
+.m7-banc.alerte button { border-color: #ff6a4d; }
+.du-pov .m7-banc, .du-pov .m7-sch, .du-fini .m7-banc, .du-fini .m7-sch, .m7-ralenti .m7-banc { display: none; }
+.m7-bancp { left: 10px; right: 10px; top: calc(140px + env(safe-area-inset-top)); z-index: 6; max-width: 420px; margin: 0 auto; padding: 12px; border-radius: 16px; background: rgba(12, 18, 28, .94); border: 1px solid var(--line); display: grid; gap: 6px; }
+.m7-bancp[hidden], .m7-banc[hidden], .m7-cele[hidden] { display: none; }
+.m7-bancp h3 { margin: 0; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
+.m7-bancp h3 button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
+.m7-bancp p { margin: 0 0 4px; font-size: .78rem; color: var(--muted); }
+.m7-chg { display: grid; grid-template-columns: 38px minmax(0, 1fr) 62px minmax(0, 1fr); align-items: center; gap: 6px; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: #fff; text-align: left; font: inherit; cursor: pointer; }
+.m7-chg:disabled { opacity: .45; }
+.m7-chg.dem { border-color: #ffd257; background: rgba(255, 210, 87, .12); }
+.m7-chg em { font: 800 .8rem "Barlow Condensed", system-ui, sans-serif; color: var(--muted); font-style: normal; }
+.m7-chg span { display: grid; min-width: 0; }
+.m7-chg span b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem; }
+.m7-chg u { text-decoration: none; text-align: center; font-size: .74rem; font-weight: 800; color: #ffd257; }
+.m7-chg .fr { font-style: normal; font-size: .74rem; font-weight: 700; color: #8af2b2; }
+.m7-chg .fr.orange { color: #ffb347; } .m7-chg .fr.rouge { color: #ff6a4d; }
+.m7-tous { margin-top: 4px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255, 210, 87, .5); background: rgba(255, 210, 87, .1); color: #ffd257; font: 800 .86rem system-ui, sans-serif; cursor: pointer; }
+.m7-cele { left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; pointer-events: none; }
+.m7-cele b { font: 800 1.1rem "Barlow Condensed", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 8px #000; }
+.m7-cele b:empty { display: none; }
+.m7-cele button { pointer-events: auto; padding: 12px 22px; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .8); background: rgba(12, 18, 28, .7); color: #fff; font: 800 .95rem system-ui, sans-serif; cursor: pointer; }
+.t3:has(.m7-cele:not([hidden])) .du-btn, .t3:has(.m7-cele:not([hidden])) .du-btn2, .t3:has(.m7-cele:not([hidden])) .du-joy, .t3:has(.m7-cele:not([hidden])) .du-temps { opacity: 0; pointer-events: none; }
+/* éditeur de schémas (touches.js) : demi-terrain vu de dessus, le but en haut */
+.sch-ed .dmd-b { width: min(100%, 420px); display: grid; gap: 10px; max-height: 96vh; overflow: auto; }
+.sch-ed h3, .sch-ed p { margin: 0; } .sch-ed p { font-size: .84rem; color: var(--muted); }
+.sch-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.sch-tabs button { padding: 9px 0; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: #fff; font-weight: 800; cursor: pointer; }
+.sch-tabs button.on { border-color: #ffd257; background: rgba(255, 210, 87, .14); color: #ffd257; }
+.sch-nom { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: #fff; font: inherit; }
+.sch-terrain { width: 100%; height: auto; border-radius: 12px; touch-action: none; user-select: none; }
+.sch-terrain .sol { fill: #1d5f8a; } .sch-terrain .zone { fill: #c9772f; stroke: #fff; stroke-width: .08; } .sch-terrain .neuf { fill: none; stroke: #fff; stroke-width: .07; stroke-dasharray: .3 .3; } .sch-terrain .but { fill: #fff; }
+.sch-j circle { fill: #fff; stroke: #0c121c; stroke-width: .1; } .sch-j text { font: 800 .62px system-ui, sans-serif; text-anchor: middle; fill: #0c121c; pointer-events: none; }
+.sch-courses polyline { fill: none; stroke: #ffd257; stroke-width: .22; stroke-linecap: round; stroke-linejoin: round; } .sch-courses polyline.cours { stroke: #fff; stroke-dasharray: .3 .25; } .sch-courses .fin { fill: #ffd257; }
+/* Moments (page Tutos et mini-jeux) et style de jeu (fiche du joueur) */
+.mo-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.mo { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 6px; }
+.mo p { margin: 0; font-size: .86rem; color: var(--muted); } .mo.fait { border-color: rgba(138, 242, 178, .5); }
+.f-style { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 210, 87, .08); border: 1px solid rgba(255, 210, 87, .3); font-size: .84rem; }
+.f-style b { color: #ffd257; white-space: nowrap; }
+.f-style { flex-wrap: wrap; } .f-style small { flex-basis: 100%; color: var(--muted); font-size: .72rem; }
+/* Évolutions (fiche du joueur) */
+.evo { display: grid; gap: 4px; margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); }
+.evo span, .evo small { color: var(--muted); font-size: .82rem; } .evo.fini { border-color: rgba(255, 210, 87, .6); }
+.evo-l { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 8px 0; border-radius: 12px; background: var(--bg2); border: 1px solid var(--line); flex-shrink: 0; }
+.evo-l > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .evo-l span { color: var(--muted); font-size: .84rem; } .evo-l small { color: #ffd257; font-size: .76rem; }
+.evo-l em { color: #8af2b2; font-style: normal; white-space: nowrap; } .evo-l.fait { opacity: .7; }

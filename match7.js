@@ -105,13 +105,13 @@ const Match7 = (() => {
     for (const eq of [0, 1]) {
       const E = cfg.equipes[eq];
       ROLES.forEach((role, i) => { const j = E.joueurs.find(x => x.role === role) || E.joueurs[i];
-        J.push({i: J.length, eq, role, nom: j.nom, s: j.s, num: j.num, gaucher: !!j.gaucher, c: j.c, style: styleDe(j.s), fat: 0, pasD: 0, st: stat0(), p: profil(j.s), x: 0, z: 20, y: 0, vx: 0, vz: 0, vy: 0, ch: 0, btn: false, air: false, tAir: 0, tApex: 0, h: 0, cap: 0, gele: 0, m: {}}); });
-      J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, s: E.gb.s, c: E.gb.c, style: styleDe(E.gb.s, true), st: stat0(), p: profil(E.gb.s, true), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
+        J.push({i: J.length, eq, role, nom: j.nom, s: j.s, num: j.num, gaucher: !!j.gaucher, c: typeof j.c === 'string' ? j.c : undefined, style: styleDe(j.s), fat: 0, pasD: 0, st: stat0(), p: profil(j.s), x: 0, z: 20, y: 0, vx: 0, vz: 0, vy: 0, ch: 0, btn: false, air: false, tAir: 0, tApex: 0, h: 0, cap: 0, gele: 0, m: {}}); });
+      J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, s: E.gb.s, c: typeof E.gb.c === 'string' ? E.gb.c : undefined, style: styleDe(E.gb.s, true), st: stat0(), p: profil(E.gb.s, true), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
     }
     const e = {t: 0, ra: (cfg.graine >>> 0) || 1, n: 0, J, duree: cfg.duree || 150, per: 1, horloge: cfg.duree || 150, phase: 'pause', tPause: 1.6, apres: null, score: [0, 0], poss: 0, tPoss: 0,
       b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || (cfg.duel ? duelSituation(0) : null), duel: cfg.duel ? {n: 0, N: Math.max(1, Math.min(9, +cfg.duel.manches || 5))} : null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}], appelT: [0, 0], chg: [0, 0], cele: null,
       // le banc : le remplaçant de chaque poste de champ (ou rien), dans l'ordre des postes ; une équipe sans banc se fatigue moins vite
-      banc: [0, 1].map(eq => { const B = cfg.equipes[eq].banc; return Array.isArray(B) && B.length ? ROLES.map(role => { const r = B.find(x => x && x.role === role); return r ? {nom: r.nom, s: r.s, num: r.num, gaucher: !!r.gaucher, c: r.c, fat: 0, st: stat0()} : null; }) : null; })};
+      banc: [0, 1].map(eq => { const B = cfg.equipes[eq].banc; return Array.isArray(B) && B.length ? ROLES.map(role => { const r = B.find(x => x && x.role === role); return r ? {nom: r.nom, s: r.s, num: r.num, gaucher: !!r.gaucher, c: typeof r.c === 'string' ? r.c : undefined, fat: 0, st: stat0()} : null; }) : null; })};
     brancher(e); engagement(e, 0);
     // Moment (scénario court) : cfg.moment = {score: [a, b], reste (secondes), poss (qui a le ballon), exclu: [[joueur, secondes]]} ; on entre en 2e mi-temps
     if (cfg.moment && !cfg.tuto && !cfg.duel) { const m = cfg.moment; e.moment = true; e.per = 2; e.score = [Math.max(0, Math.floor(+m.score?.[0] || 0)), Math.max(0, Math.floor(+m.score?.[1] || 0))]; e.horloge = cl(+m.reste || 30, 5, e.duree);
@@ -567,7 +567,8 @@ const Match7 = (() => {
     if (L.z > 13.5 && !j.stoppe) { m.drive = false; m.tDec = Math.max(m.tDec || 0, e.t + .3); const c = mon(f, {x: spot[0] * .7, z: Math.max(10.5, spot[1])}); return vers(j, c, .6); }   // la montée de balle
     if (!m.drive) {
       if (e.t < (m.tDec || 0)) return j.pasD > .5 ? {} : vers(j, mon(f, {x: spot[0], z: spot[1]}), 1.2);   // sous pression, il garde ses pas pour s'engager
-      const pD = (['AG', 'AD', 'PIV'].includes(j.role) ? .6 : .08) + e.tPoss * .03;   // parti de l'arrêt, il n'a que 3 pas : il préfère servir un partenaire lancé
+      const sansP = !!e.duel && champ(f).every(i => i === j.i || e.J[i].absent);   /* duel, situation réduite : personne à servir, il s'engage */
+      const pD = sansP ? 1 : (['AG', 'AD', 'PIV'].includes(j.role) ? .6 : .08) + e.tPoss * .03;   // parti de l'arrêt, il n'a que 3 pas : il préfère servir un partenaire lancé
       if ((r() < pD || e.tPoss > 22) && !j.stoppe) Object.assign(m, {drive: true, t0: null, td: e.t, hold: .12 + r() * .33, aim: null, err: null, w: 0, tw: 0});
       else {   // une passe : au voisin, ou au pivot s'il est démarqué
         const k = CHAINE.indexOf(placeDe(j)), voisins = (k < 0 ? ['ARG', 'DC', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean);
@@ -641,8 +642,8 @@ const Match7 = (() => {
       if (K.plonge?.manuel && e.tir && !e.tir.fini && e.mains?.[eq]) {   // ses mains vont vers le point demandé (x du monde, y = hauteur)
         const p = K.plonge, c = e.mains[eq], tx = cl(loc(f, {x: +c.x || 0, z: 0}).x, -2.3, 2.3), ty = cl(+c.y || 0, .1, 2.7), dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = e.tir.vitG * e.dt;
         if (d > v) { p.x += dx / d * v; p.y += dy / d * v; } else { p.x = tx; p.y = ty; } }
-      if (K.plonge) { const p = K.plonge, k = p.manuel ? 1 : cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), w = mon(f, {x: p.x0 + (p.x - p.x0) * k * .8, z: p.z0 ?? .6});
-        K.x = w.x; K.z = w.z; K.hx = p.x0 + (p.x - p.x0) * k; K.hy = 1.15 + (p.y - 1.15) * k; if (e.t > p.t1 + .9 && !e.tir) K.plonge = null; }
+      if (K.plonge) { const p = K.plonge, k = p.manuel ? 1 : cl((e.t - p.t0) / Math.max(.05, p.t1 - p.t0)), px = cl(p.x, -3, 3) /* un tir très à côté : il ne quitte pas son but */, w = mon(f, {x: p.x0 + (px - p.x0) * k * .8, z: p.z0 ?? .6});
+        K.x = w.x; K.z = w.z; K.hx = p.x0 + (px - p.x0) * k; K.hy = 1.15 + (p.y - 1.15) * k; if (e.t > p.t1 + .9 && !e.tir) K.plonge = null; }
       else { const P = loc(f, b), l = loc(f, K), por = b.porteur >= 0 ? e.J[b.porteur] : null;
         // il sort fermer l'angle devant un tireur qui s'élance près de la zone (un lob passe alors par-dessus lui)
         const veut = por && por.eq === f && !por.gb && (por.air || por.btn) && P.z < 9.5 && Math.abs(P.x) < 5.5 ? 1 : 0; K.m.sorti = (K.m.sorti || 0) + (veut - (K.m.sorti || 0)) * Math.min(1, e.dt * 5);
@@ -763,7 +764,7 @@ const Match7 = (() => {
       const enAir = j.air;
       if (bouger(e, j, j.air ? {} : c, frein) && b.porteur === j.i) atterri = j.i;
       // trois pas : sous la pression d'un défenseur (à moins de SEUL mètres), le porteur n'a que 3 pas ; ensuite il s'arrête, 3 secondes pour passer ou tirer
-      if (actif && b.porteur === j.i && !j.air && !j.stoppe && !g?.elan && loc(j.eq, j).z < PLACEE && champ(1 - j.eq).some(i => !(e.J[i].exclu > e.t) && dist(e.J[i], j) < SEUL && loc(j.eq, e.J[i]).z < loc(j.eq, j).z + .5)) {   /* un défenseur revenu à sa hauteur ou devant lui ; un adversaire qui le poursuit ne compte pas */
+      if (actif && !e.duel /* duel 1 contre 1 : personne à qui passer, le dribble reste libre */ && b.porteur === j.i && !j.air && !j.stoppe && !g?.elan && loc(j.eq, j).z < PLACEE && champ(1 - j.eq).some(i => !(e.J[i].exclu > e.t) && dist(e.J[i], j) < SEUL && loc(j.eq, e.J[i]).z < loc(j.eq, j).z + .5)) {   /* un défenseur revenu à sa hauteur ou devant lui ; un adversaire qui le poursuit ne compte pas */
         j.pasD += Math.hypot(j.vx, j.vz) * dt;
         if (j.pasD >= j.p.pasMax) { j.stoppe = e.t + 3; e.appelT[j.eq] = Math.min(e.appelT[j.eq], e.t + .2); e.ev.push('trois-pas:' + j.eq); } }
       if (h && !enAir && j.air) e.ev.push(`geste:${b.porteur === j.i ? 'sauter' : j.eq !== e.poss ? 'contrer' : 'sauter'}:${j.i}`);

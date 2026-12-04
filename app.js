@@ -42,15 +42,26 @@ const fusionsPossibles = carte => RARETES.filter(r => palierSuivant(r)
   && EX().filter(e => e.carte === carte && e.palier === r && !e.verrou).length >= (PARAMS.fusion_nombre || 3));
 // note de la carte née d'une fusion (demande de Maël : ne plus perdre l'entraînement) : la moitié de l'XP mise dans les cartes
 // fusionnées (les moins entraînées, comme le serveur les choisit) passe à la nouvelle, au coût du palier suivant (fusionner, schema.sql)
+// XP d'un point (xp_cout et xp_mise de schema.sql : les garder identiques) : les derniers points d'un palier coûtent plus cher que les
+// premiers (demande de Maël, 4 déc. 2026), de (1 − xp_pente) à (1 + xp_pente) fois le prix de base ; le palier entier coûte autant qu'avant.
+function xpCout(palier, note) {
+  const P = PALIER[palier], n = P.max - P.min, base = PARAMS.xp_par_point?.[palier] || 100;
+  const pente = Math.min(1, Math.max(0, Number(PARAMS.xp_pente) || 0)), k = Math.min(Math.max(note - P.min, 0), n - 1);
+  return Math.max(1, Math.floor(base * (1 + pente * (2 * k / Math.max(n - 1, 1) - 1)) + .5));
+}
+function xpMise(palier, note) {
+  let t = 0;
+  for (let k = PALIER[palier].min; k < Math.min(note, PALIER[palier].max); k++) t += xpCout(palier, k);
+  return t;
+}
 function noteApresFusion(carte, palier) {
-  const n = PARAMS.fusion_nombre || 3, suiv = palierSuivant(palier), xpp = PARAMS.xp_par_point || {};
+  const n = PARAMS.fusion_nombre || 3, suiv = palierSuivant(palier);
   const pris = EX().filter(e => e.carte === carte && e.palier === palier && !e.verrou)
     .sort((a, b) => a.note - b.note || a.xp - b.xp || dansEquipe(a.id) - dansEquipe(b.id)).slice(0, n);
   let xp = Math.floor((PARAMS.fusion_report ?? 0) * pris.reduce((t, e) =>
-    t + Math.max(0, e.note - PALIER[palier].min) * (xpp[palier] || 100) + (e.xp || 0), 0));
+    t + xpMise(palier, e.note) + (e.xp || 0), 0));
   let note = PALIER[suiv].min;
-  const cout = xpp[suiv] || 100;
-  while (xp >= cout && note < PALIER[suiv].max) { xp -= cout; note++; }
+  while (note < PALIER[suiv].max && xp >= xpCout(suiv, note)) { xp -= xpCout(suiv, note); note++; }
   return note;
 }
 
@@ -952,13 +963,15 @@ function fiche(carte, poste, de) {
     const a = mes.some(e => e.palier === p.id);
     return `<div class="pal${a ? '' : ' absent'}">${carteHTML(vueExemplaire(c, {palier: p.id, note: p.min}))}<small>${p.nom} ${p.min}–${p.max}</small></div>`;
   }).join('');
+  const evo = S().evolution, sty = !c.legende && window.Match7?.styleDe ? Match7.STYLES[Match7.styleDe(statsAuNiveau(c, noteH), c.poste === 'GB')] : null;
   const lignes = mes.map(e => {
-    const v = vue(e), max = PALIER[e.palier].max, besoin = PARAMS.xp_par_point?.[e.palier] || 100;
+    const v = vue(e), max = PALIER[e.palier].max, besoin = c.legende ? 100 : xpCout(e.palier, e.note);
     const cout = PARAMS.entrainement_cout?.[e.palier], gain = PARAMS.vente?.[e.palier];
     return `<div class="exl">${carteHTML(v)}<div class="exl-d"><b>${c.legende ? 'Légende' : R_LABEL[e.palier]} ${e.note}${e.note >= max ? ' · max' : ''}</b>
       <small>${c.legende ? 'Note maximale' : e.note >= max ? 'Au plafond du palier : fusionne pour monter' : `${e.xp}/${besoin} XP avant ${e.note + 1}`}${titulaireEx(e.id) ? ' · dans ton équipe' : remplacantEx(e.id) ? ' · remplaçant' : ''}${e.blessure > 0 ? ` · 🚑 blessure ${esc(e.blessureG || '')}, absent(e) ${e.blessure} match${e.blessure > 1 ? 's' : ''}` : ''}${e.verrou ? ' · en vente au marché' : ''}</small>
       ${e.note < max ? `<div class="bar"><i style="width:${100 * e.xp / besoin}%"></i></div>` : ''}
       <div class="exl-b">${e.note < max ? `<button class="btn gold petit" data-entrainer="${e.id}">Entraîner · ${nb(cout)}</button>` : ''}
+        ${!c.legende && e.note < max && !(evo && !evo.fini && evo.ex === e.id) ? `<button class="btn ghost petit" data-act="evolution" data-ex="${e.id}">📈 Évolution</button>` : ''}
         ${!dansEquipe(e.id) && !e.verrou ? `<button class="btn ghost petit" data-vendre="${e.id}">Vendre · +${nb(gain)}</button>` : ''}
         ${!c.legende && !dansEquipe(e.id) && !e.verrou ? `<button class="btn ghost petit" data-mk-choisir="${e.id}">Au marché</button>` : ''}</div></div></div>`;
   }).join('');
@@ -975,6 +988,8 @@ function fiche(carte, poste, de) {
     : poste ? `<button class="retour" data-retour-poste="${poste}">‹ ${poste === 'GB' ? 'Gardien(ne)' : 'Poste ' + poste}</button>` : ''}
     <h3>${esc(c.nom)} <small>${c.legende ? `Légende du club · équipes ${libelleEquipes(c).toLowerCase()}` : libelleEquipes(c).replace('/', ' / ')} · ${nomsPostes(c)}${Number.isInteger(c.numero) ? ` · n° ${c.numero}` : ''}</small></h3>
     ${c.fiche?.intro ? `<p class="f-desc">${esc(c.fiche.intro)}</p>` : ''}
+    ${sty ? `<p class="f-style"><b>${esc(sty.nom)}</b> ${esc(sty.texte)} <small>Style de jeu en mode joueur</small></p>` : ''}
+    ${evo && evo.carte === carte ? blocEvolution(evo) : ''}
     ${hex}
     ${paliers ? `<div class="paliers">${paliers}</div>` : ''}
     ${mes.length ? `<h4>Tes cartes (${mes.length})</h4>${lignes}${fusions}` : '<p class="sub">Tu n’as pas encore ce joueur : ouvre des boosters !</p>'}
@@ -986,6 +1001,32 @@ function fiche(carte, poste, de) {
 }
 
 // ── Équipe ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Évolutions (demande de Maël, 4 déc. 2026) : une carte à la fois remplit un objectif dans les matchs en mode joueur (compté par le relais,
+// jamais par le jeu : evolution_compter de schema.sql), puis « Récupérer » lui donne de l'XP. Liste dans le réglage `evolutions`.
+const evoDe = id => (PARAMS.evolutions || []).find(o => o.id === id);
+function blocEvolution(evo) {
+  const o = evoDe(evo.id) || {nom: 'Évolution', texte: ''}, but = evo.but || o.n || 1, n = Math.min(evo.n || 0, but);
+  return `<div class="evo${evo.fini ? ' fini' : ''}"><b>📈 ${esc(o.nom)}</b><span>${esc(o.texte)}</span>
+    <div class="bar"><i style="width:${100 * n / but}%"></i></div><small>${n}/${but}${evo.fini ? ' · terminée !' : ' · Championnat, amical, Classé et défis en mode joueur'}</small>
+    ${evo.fini ? '<button class="btn gold petit" data-act="evolution-recuperer">Récupérer l’XP</button>' : ''}</div>`;
+}
+function fenetreEvolution(ex) {
+  const e = EX().find(x => x.id === ex); if (!e) return;
+  const c = PAR_ID[e.carte], gb = c.poste === 'GB', evo = S().evolution, faites = S().evolutions || {};
+  const xp = Math.round((Number(PARAMS.evolution_points) || 2.5) * (PARAMS.xp_par_point?.[e.palier] || 100));
+  const liste = (PARAMS.evolutions || []).filter(o => (o.pour === 'gb') === gb).map(o => {
+    const fait = faites[e.carte + ':' + o.id];
+    return `<div class="evo-l${fait ? ' fait' : ''}"><div><b>${esc(o.nom)}</b><span>${esc(o.texte)}</span><small>+${nb(xp)} XP pour cette carte</small></div>
+      ${fait ? '<em>✓ Faite</em>' : `<button class="btn gold petit" data-act="evolution-choisir" data-ex="${e.id}" data-id="${esc(o.id)}"${evo?.fini ? ' disabled' : ''}>Choisir</button>`}</div>`;
+  }).join('');
+  ouvrirOverlay(`<div class="sheet"><h3>Évolutions <small>${esc(c.nom)} · ${R_LABEL[e.palier]} ${e.note}</small></h3>
+    <p class="sub">Choisis un objectif : ta carte le remplit quand tu joues tes matchs <b>en mode joueur</b>, puis elle gagne de l’XP. Une seule évolution à la fois, chacune une fois par joueur.</p>
+    ${evo && !evo.fini ? `<p class="sub petit">⚠️ Une évolution est déjà en cours (${esc(PAR_ID[evo.carte]?.nom || '')}, ${evo.n || 0}/${evo.but}) : en choisir une autre l’abandonne.</p>` : ''}
+    ${evo?.fini ? '<p class="sub petit">Récupère d’abord l’évolution terminée (sur la fiche du joueur).</p>' : ''}
+    ${liste || '<p class="sub">Aucune évolution pour ce poste.</p>'}
+    <button class="btn" data-act="evolution-retour" data-carte="${e.carte}">‹ Retour à la fiche</button></div>`);
+}
+
 function noteEquipe() {
   const places = POSTES.filter(p => aligne(p.id));
   if (!places.length) return {note: 0, collectif: 0, n: 0, hors: 0};
@@ -1377,15 +1418,18 @@ function ouvrirDuel() {   // le duel se joue avec les règles et les commandes d
 }
 // Tutos du match : le match 7 contre 7 dans la situation d'un geste (match7.js, sans serveur), avec mes joueurs alignés contre une équipe
 // du catalogue ; réussi, le serveur donne ses pièces une seule fois (Compte.tutoValider). Les touches à faire viennent de touches.js.
-function equipeTuto() {   // mes 7 alignés (stats de leurs cartes) ; à défaut, mes meilleures cartes, puis le catalogue
+function equipeTuto(plus = -5) {   // plus : le niveau de l'adversaire par rapport au mien (moments)
+  // mes 7 alignés (stats de leurs cartes) ; à défaut, mes meilleures cartes, puis le catalogue
   const champ = EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => !c.estGB).sort((a, b) => b.ovr - a.ovr), pris = new Set();
   const prenom = c => c.nom.split(' ')[0], note = Math.max(50, Math.min(99, Math.round(champ.slice(0, 6).reduce((a, c) => a + c.ovr, 0) / Math.max(1, Math.min(6, champ.length))) || 75));
   const joueurs = Match7.ROLES.map(role => { const c = aligne(role) || champ.find(x => !pris.has(x.id)) || CARTES.find(x => !x.estGB && !x.legende && !pris.has(x.id)); pris.add(c.id); return {role, nom: prenom(c), num: c.numero, gaucher: !!c.gaucher, s: c.s || statsCarte(c, note), c}; });
   const g = aligne('GB') || EX().filter(x => PAR_ID[x.carte]).map(vue).filter(c => c.estGB).sort((a, b) => b.ovr - a.ovr)[0] || CARTES.find(c => c.estGB), sGb = n => ({ref: n, pla: n, rel: n, men: n, phy: n, vit: n});
   // l'adversaire : une équipe du catalogue d'au moins 6 joueurs de champ, un peu moins forte
-  const eqs = [...new Set(CARTES.filter(c => !c.legende).map(c => c.equipe))].filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).length >= 6), eq = eqs[Math.floor(Math.random() * eqs.length)], na = Math.max(50, note - 5);
+  const eqs = [...new Set(CARTES.filter(c => !c.legende).map(c => c.equipe))].filter(eq => CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).length >= 6), eq = eqs[Math.floor(Math.random() * eqs.length)], na = Math.max(50, Math.min(99, note + plus));
   const adv = CARTES.filter(c => c.equipe === eq && !c.estGB && !c.legende).slice(0, 6), ga = CARTES.find(c => c.estGB && c.equipe === eq && !c.legende) || CARTES.find(c => c.estGB && !c.legende);
-  return {equipes: [{joueurs, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, gaucher: !!g?.gaucher, s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
+  // le banc : le remplaçant de chaque poste de champ (onglet Équipe), s'il y en a
+  const banc = Match7.ROLES.map(role => { const c = remplacant(role); return c && !pris.has(c.id) ? {role, nom: prenom(c), num: c.numero, gaucher: !!c.gaucher, s: c.s || statsCarte(c, note)} : null; }).filter(Boolean);
+  return {equipes: [{joueurs, banc, gb: {nom: g ? prenom(g) : 'Gardien', num: g?.numero, gaucher: !!g?.gaucher, s: g?.s || (g ? statsCarte(g, note) : sGb(note))}},
     {joueurs: Match7.ROLES.map((role, i) => ({role, nom: prenom(adv[i]), num: adv[i].numero, gaucher: !!adv[i].gaucher, s: statsCarte(adv[i], na)})), gb: {nom: ga ? prenom(ga) : 'Gardien', num: ga?.numero, gaucher: !!ga?.gaucher, s: ga ? statsCarte(ga, na) : sGb(na)}}],
     genres: [genre3d(), genreEquipe(eq)], noms: ['Toi', eq]};
 }
@@ -1413,6 +1457,29 @@ function ouvrirTuto(id) {
   Object.assign(MJ, {el, jeu: 'tuto', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
   el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); });
   jeux3d().then(mod => { if (MJ.el === el) mod.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le tuto : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
+}
+// Moment (demande de Maël, 4 déc. 2026) : une fin de match à jouer en mode joueur contre l'ordinateur (Touches.MOMENTS : score, temps
+// restant, ballon) ; réussi : ses pièces, une seule fois (moment_valider ; le match se joue dans la page, le serveur ne le voit pas)
+function ouvrirMoment(id) {
+  if (typeof Match7 === 'undefined' || typeof Touches === 'undefined') return toast('Impossible de charger le match : recharge la page');
+  const m = Touches.MOMENTS.find(x => x.id === id); if (!m || MJ.el) return;
+  if (!CARTES.some(c => !c.estGB && !c.legende)) return toast('Les cartes ne sont pas encore chargées');
+  if (!Touches.main()) return void Touches.demanderMain().then(() => ouvrirMoment(id));
+  const cfg = equipeTuto(m.plus || 0); cfg.equipes.forEach(E => E.joueurs.forEach(j => { delete j.c; })); cfg.duree = 90;
+  cfg.moment = {nom: m.nom, but: m.but, cfg: m.cfg, ok: m.ok,
+    reussi: () => (S().moments || []).includes(m.id) ? 'Moment déjà réussi' : Compte.momentValider(m.id).then(r => { majEntete(); return r.deja ? 'Moment déjà réussi' : `+${r.pieces} pièces`; }).catch(er => `Pièces non reçues : ${er.message}`)};
+  const el = document.createElement('div');
+  el.className = 'j7 mj mj-duel mj-match';
+  el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
+    <div class="mj-scene"><div class="t3 du"><b class="du-temps"><i></i></b><i class="du-vis"><i></i></i><i class="du-joy"><i></i></i>
+      <b class="du-accro"><small>Accroché !</small><i></i></b><svg class="t3-trace" aria-hidden="true"><polyline points=""/></svg>
+      <button class="du-btn2" aria-label="Bouton B"><span>B</span></button><button class="du-btn" aria-label="Bouton A"><i></i><span>A</span></button></div></div>
+    <p class="j7-aide">Chargement du terrain…</p><div class="j7-resultat" hidden></div><div class="j7-bas"></div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('avec-intro'); Son.discret(true); Son.theme('minijeux'); ouvrirCouche(coucheMini);
+  Object.assign(MJ, {el, jeu: 'moment', liste: [], limite: 0, gains: 0, demo: true, match: null, toucher: null, timers: [], raf: 0, serie: [], serieN: 0});
+  el.querySelector('.j7-quitter').addEventListener('click', e => { e.stopPropagation(); fermerMini(); if (location.hash === '#pieces') route(true); });
+  jeux3d().then(mod => { if (MJ.el === el) mod.match7(el.querySelector('.mj-scene'), cfg); }).catch(() => { toast('Impossible de charger le match : vérifie ta connexion'); if (MJ.el === el) fermerMini(); });
 }
 // Défi d'un(e) ami(e) en mode joueur (demande de Maël, 2 déc. 2026) : le match 7 contre 7 au joystick, à deux en direct. L'invitation passe par le
 // serveur (pvp_inviter, mode « joueur ») ; le match, lui, se joue entre les deux téléphones : chacun le calcule (match7.js) et envoie ses
@@ -1444,7 +1511,7 @@ function matchJoueur(d) {
     // le relais a rejoué le match jusqu'au bout : on laisse voir le coup de sifflet final, puis le résultat du serveur
     fin: m => { if (d.verifie) setTimeout(() => attendreResultatJoueur(d), m && m.score ? 1800 : 0); },
     ouvrir: L => (Touches.main() ? Promise.resolve() : Touches.demanderMain()).then(() => { if (!DJ.L) return;
-      const cfg = {equipes: [moi.e, L.lui.e], genres: [moi.g, L.lui.g], noms: ['Toi', lui], duree, net: L.net};
+      const cfg = {equipes: [moi.e, L.lui.e], genres: [moi.g, L.lui.g], noms: ['Toi', lui], duree, net: L.net, duo: !d.solo};
       el = document.createElement('div');
       el.className = 'j7 mj mj-duel mj-match';
       el.innerHTML = `<div class="j7-haut"><b class="j7-score"></b><button class="j7-quitter">Fermer</button></div>
@@ -1512,7 +1579,13 @@ function vuePieces() {
   const tutos = T ? `<h1>Tutos du match</h1>
     <p class="sub">Un stick et deux boutons : apprends les ${Touches.TOUS.length} gestes du match. Chaque tuto réussi donne des pièces, une seule fois. 🪙</p>
     <p class="pieces-tete t-bilan"><b>${faits.length}</b> tuto${faits.length > 1 ? 's' : ''} sur ${T.TOUS.length} · ${gagne} pièces gagnées</p>
-    <div class="tutos">${T.html(faits)}</div>` : '';
+    <div class="tutos">${T.html(faits)}</div>
+    <h1>Moments</h1>
+    <p class="sub">Des fins de match à jouer en mode joueur : le score, le temps qui reste, et à toi de jouer. Chaque moment réussi donne des pièces, une seule fois. 🪙</p>
+    ${T.momentsHtml(e.moments || [])}
+    <h1>Schémas d’attaque</h1>
+    <p class="sub">En match, quand tu attaques, 4 raccourcis lancent les courses de tes partenaires. Garde ceux du jeu ou dessine les tiens.</p>
+    <p><button class="btn ghost" data-act="schemas">✏️ Modifier mes 4 schémas</button></p>` : '';
   return `${retour('jouer', 'Jouer')}${tutos}<h1>${T ? 'Mini-jeux du jour' : 'Gagner des pièces'}</h1>
     <p class="sub">4 mini-jeux, chaque jour : gagne des pièces pour tes boosters ! 🪙 Entraîne-toi autant que tu veux avant : seuls les essais « Jouer » comptent.</p>
     <p class="pieces-tete"><b>${essais}</b> essai${essais > 1 ? 's' : ''} aujourd’hui</p>
@@ -4404,7 +4477,7 @@ document.addEventListener('click', e => {
   if (b && !b.disabled && !b.closest('.j7')) Son.jouer(b.closest('.tabs') ? 'onglet' : 'clic');
 }, true);
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-geste],[data-duel-j],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
+  const t = e.target.closest('[data-act],[data-cc-suppr],[data-sal-suppr],[data-sal-muet],[data-booster],[data-blot],[data-bposte],[data-quete],[data-filtre],[data-fposte],[data-slot],[data-choix],[data-entrainer],[data-vendre],[data-fusion],[data-tactique],[data-voir-fiche],[data-retour-poste],[data-voir-equipe],[data-retour-equipe],[data-mini-entr],[data-geste],[data-moment],[data-duel-j],[data-hex],[data-tr-onglet],[data-mk-palier],[data-mk-equipe],[data-mk-vpalier],[data-mk-vequipe],[data-mk-choisir],[data-mk-mettre],[data-mk-retirer],[data-acheter],[data-boite],[data-dm-palier],[data-dm-equipe],[data-demander],[data-donner],[data-pfiltre],[data-pari],[data-fiche],[data-valider-pari],[data-mini],[data-tuto],[data-car],[data-tac],[data-tac-top],[data-leg-ultime],[data-leg-choix],[data-leg-proposer],[data-leg-oui],[data-leg-non],[data-leg-annuler],[data-repondre-ami],[data-retirer-ami],[data-proposer],[data-ech-donne],[data-ech-demande],[data-ech-palier],[data-ech-equipe],[data-annuler-echange],[data-repondre-echange],[data-ami],[data-ami-message],[data-defier-ami],[data-quete-s],[data-compo],[data-compo-c],[data-bequipe],[data-cc-poste],[data-cc],[data-prono],[data-club-rejoindre],[data-club-palier],[data-album],[data-staff-mettre],[data-staff-fusion],[data-capitaine],[data-perso],[data-banc],[data-banc-choix],[data-banc-retirer],[data-banc-titulaire],[data-compo-enr],[data-compo-charger],[data-pvp-inv],.grid .card');
   if (!t) { if (e.target.id === 'overlay' && !$('.opening') && !$('.walk') && !$('.match')) { SOC.panneau = null; fermerOverlay(); } return; }
   if (t.closest('#pvp-pres') && !t.dataset.act) return;   // présentation d'un match à deux : rien à ouvrir derrière
   const a = t.dataset.act, d = t.dataset;
@@ -4517,6 +4590,11 @@ document.addEventListener('click', e => {
   if (a === 'pvp-reprendre') return reprendrePvp();
   if (d.pvpInv) { const [id, oui] = d.pvpInv.split(':'); return repondreInvitation(id, oui === '1'); }
   if (a === 'masquer-ultime') { masquerUltime = !masquerUltime; try { localStorage.setItem('mhc-fus-ult', masquerUltime ? '1' : '0'); } catch (er) {} return route(true); }
+  if (a === 'evolution') return fenetreEvolution(d.ex);
+  if (a === 'evolution-retour') return fiche(d.carte);
+  if (a === 'evolution-choisir') return void action(() => Compte.evolutionChoisir(d.ex, d.id)).then(r => { if (r) { toast('Évolution lancée : joue en mode joueur !'); fiche(PAR_ID[S().evolution?.carte] ? S().evolution.carte : FICHE.carte); } });
+  if (a === 'evolution-recuperer') return void action(() => Compte.evolutionRecuperer()).then(r => { if (r) { Son.jouer?.('gain'); toast(`+${nb(r.xp)} XP${r.apres > r.avant ? ` : ${r.avant} → ${r.apres}` : ''}`); fiche(FICHE.carte); } });
+  if (a === 'schemas') return void Touches.editerSchemas().then(() => toast('Schémas enregistrés'));
   if (a === 'main') { Touches.reglerMain(Touches.main() === 'G' ? 'D' : 'G'); toast(Touches.main() === 'G' ? 'Gaucher : boutons à gauche, stick à droite' : 'Droitier : boutons à droite, stick à gauche'); return fenetreCompte(); }
   if (a === 'gfx') { Graphismes.regler(d.g); J3?.then(m => m.graphismesChanges?.()).catch(() => {}); return fenetreCompte(); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
@@ -4528,6 +4606,7 @@ document.addEventListener('click', e => {
   if (d.miniEntr) return d.miniEntr === '7m' ? ouvrirJet7m(true) : ouvrirMini(d.miniEntr, true);
   if (d.tuto) return tuto(d.tuto, null, true);
   if (d.geste) return ouvrirTuto(d.geste);
+  if (d.moment) return ouvrirMoment(d.moment);
   if (a === 'depart') return ouvrirBooster(Compte.ouvrirDepart(), 'Départ', 'pk-depart');
   if (a === 'boosters-tous') return ouvrirTousGratuits();
   if (a === 'legendes') return fenetreLegendes();

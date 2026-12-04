@@ -286,7 +286,10 @@ const CompteServeur = (() => {
     salonMuet: (pseudo, heures) => rpc('salon_muet', {p_pseudo: pseudo, p_heures: heures}),
     reglerPresence: invisible => rpc('regler_presence', {p_invisible: !!invisible}),
     reglerSon: (musique, effets) => rpc('regler_son', {p_musique: !!musique, p_effets: !!effets}),
-    tutoValider: geste => rpc('tuto_valider', {p_geste: geste}),   // tuto du match réussi : ses pièces, une seule fois → {etat, pieces, deja}
+    tutoValider: geste => rpc('tuto_valider', {p_geste: geste}),
+    momentValider: id => rpc('moment_valider', {p_id: id}),   // moment réussi (mode joueur) : ses pièces, une seule fois → {etat, pieces, deja}
+    evolutionChoisir: (ex, id) => rpc('evolution_choisir', {p_ex: ex, p_id: id}),   // une carte commence une évolution (objectif à remplir en mode joueur)
+    evolutionRecuperer: () => rpc('evolution_recuperer'),   // évolution finie : l'XP va à la carte → {xp, avant, apres, etat}
     pvpVue: depuis => rpc('pvp_vue', {p_depuis: depuis || 0}),
     pvpChoix: (tac, cons, postes, pret, pretPause, depuis) => rpc('pvp_choix', {p_tactique: tac ?? null, p_consigne: cons ?? null,
       p_postes: postes ?? null, p_pret: pret ?? null, p_pret_pause: !!pretPause, p_depuis: depuis || 0}),

@@ -102,6 +102,62 @@ const Touches = (() => {
     document.body.appendChild(el);
   });
   if (typeof document !== 'undefined') { if (document.body) appliquerMain(); else document.addEventListener('DOMContentLoaded', appliquerMain); }
-  return {LISTE, TOUS, par, html, sequence, ouvert, main, reglerMain, demanderMain, appliquerMain};
+  // ── Schémas d'attaque (demande de Maël, 4 déc. 2026 : « créer tes propres enchaînements sur 4 raccourcis prédéfinis, comme le croisé ») :
+  // 4 raccourcis à l'écran pendant un match, en attaque ; chacun lance d'un toucher les courses de 1 à 4 partenaires (la commande courses
+  // de match7.js). Une course = {role, pts: [[x, z], …]} dans le repère d'attaque (x : de −10 à 10, z : distance au but attaqué). Les 4
+  // schémas par défaut se modifient dans l'éditeur (editerSchemas) ; ils sont gardés sur l'appareil (« mhc-schemas »).
+  const PLACES = {AG: [-8.7, 2.3], ARG: [-5.2, 10.2], DC: [0, 11.3], ARD: [5.2, 10.2], AD: [8.7, 2.3], PIV: [.9, 6.7]};   // = Match7.ATT
+  const SCHEMAS = [
+    {nom: 'Croisé des arrières', courses: [{role: 'ARG', pts: [[-1.5, 10.6], [1.6, 8.6]]}, {role: 'DC', pts: [[-2.6, 10.8], [-4.6, 8.8]]}]},
+    {nom: 'Rentrée de l’ailier', courses: [{role: 'AG', pts: [[-6.3, 5.4], [-3.2, 7]]}, {role: 'ARG', pts: [[-6.6, 8.4]]}]},
+    {nom: 'Écran du pivot', courses: [{role: 'PIV', pts: [[3.3, 7.3]]}, {role: 'ARD', pts: [[3.6, 9.4], [1.3, 7.7]]}]},
+    {nom: 'Double engagement', courses: [{role: 'ARG', pts: [[-3.8, 7.7]]}, {role: 'ARD', pts: [[3.8, 7.7]]}]}];
+  const schemaSur = (x, d) => { const nb = (v, a, b) => Math.max(a, Math.min(b, +v || 0));
+    const courses = (x && Array.isArray(x.courses) ? x.courses : []).filter(c => c && PLACES[c.role] && Array.isArray(c.pts) && c.pts.length).slice(0, 4).map(c => ({role: c.role, pts: c.pts.slice(0, 8).map(q => [nb(q && q[0], -9.6, 9.6), nb(q && q[1], 0, 14)])}));
+    return {nom: (typeof (x && x.nom) === 'string' ? x.nom.replace(/[<>&"'`]/g, '').trim().slice(0, 22) : '') || d.nom, courses}; };
+  const schemas = () => { let l = null; try { l = JSON.parse(localStorage.getItem('mhc-schemas')); } catch (e) {} return SCHEMAS.map((d, i) => Array.isArray(l) && l[i] ? schemaSur(l[i], d) : schemaSur(d, d)); };
+  const sauverSchemas = l => { try { localStorage.setItem('mhc-schemas', JSON.stringify(l.map((x, i) => schemaSur(x, SCHEMAS[i])))); } catch (e) {} };
+  // l'éditeur : un demi-terrain vu de dessus (le but en haut) ; on pose le doigt sur un joueur et on trace sa course ; un toucher sur un joueur efface la sienne
+  function editerSchemas() {
+    document.querySelector('.dmd')?.remove();
+    const el = document.createElement('div'); el.className = 'dmd sch-ed'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    let L = schemas(), k = 0, trace = null;
+    const dessin = () => { const X = L[k];
+      el.querySelector('.sch-tabs').innerHTML = L.map((x, i) => `<button type="button" data-sch-tab="${i}"${i === k ? ' class="on"' : ''}>${i + 1}</button>`).join('');
+      const nom = el.querySelector('.sch-nom'); if (nom.value !== X.nom) nom.value = X.nom;
+      el.querySelector('.sch-courses').innerHTML = X.courses.map(c => `<polyline points="${[PLACES[c.role], ...c.pts].map(q => q.join(',')).join(' ')}"/><circle class="fin" cx="${c.pts[c.pts.length - 1][0]}" cy="${c.pts[c.pts.length - 1][1]}" r=".28"/>`).join('') + (trace ? `<polyline class="cours" points="${[PLACES[trace.role], ...trace.pts].map(q => q.join(',')).join(' ')}"/>` : '');
+      el.querySelector('.sch-info').textContent = X.courses.length ? `${X.courses.length} course${X.courses.length > 1 ? 's' : ''} sur 4 · touche un joueur pour effacer la sienne` : 'Pose le doigt sur un joueur et trace sa course'; };
+    el.innerHTML = `<div class="dmd-b"><h3>Schémas d’attaque</h3><p>En match, quand tu attaques, les boutons 1 à 4 lancent ces courses d’un toucher. À toi de servir le bon joueur.</p>
+      <div class="sch-tabs"></div><input class="sch-nom" maxlength="22" aria-label="Nom du schéma">
+      <svg class="sch-terrain" viewBox="-10 -0.6 20 15" aria-label="Demi-terrain : le but est en haut"><rect x="-10" y="0" width="20" height="14.4" class="sol"/><path class="zone" d="M -7.5 0 A 6 6 0 0 0 -1.5 6 L 1.5 6 A 6 6 0 0 0 7.5 0 Z"/><path class="neuf" d="M -9.9 2.9 A 9 9 0 0 0 -1.5 9 L 1.5 9 A 9 9 0 0 0 9.9 2.9"/><rect x="-1.5" y="-.5" width="3" height=".5" class="but"/>
+        <g class="sch-courses"></g>${Object.entries(PLACES).map(([r, q]) => `<g class="sch-j" data-role="${r}"><circle cx="${q[0]}" cy="${q[1]}" r=".75"/><text x="${q[0]}" y="${q[1] + .26}">${r}</text></g>`).join('')}</svg>
+      <p class="sch-info"></p>
+      <div class="ed-btns"><button type="button" class="btn ghost" data-sch-defaut>Par défaut</button><button type="button" class="btn ghost" data-sch-vider>Effacer</button><button type="button" class="btn gold" data-sch-ok>Enregistrer</button></div></div>`;
+    const svg = el.querySelector('.sch-terrain'), pt = e => { const r = svg.getBoundingClientRect(); return [Math.round((-10 + (e.clientX - r.left) / r.width * 20) * 10) / 10, Math.round((-.6 + (e.clientY - r.top) / r.height * 15) * 10) / 10]; };
+    svg.addEventListener('pointerdown', e => { const p = pt(e); let role = null, dm = 1.6; for (const [r, q] of Object.entries(PLACES)) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < dm) { dm = d; role = r; } }
+      if (!role) return; trace = {role, pts: [], id: e.pointerId}; try { svg.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+    svg.addEventListener('pointermove', e => { if (!trace || e.pointerId !== trace.id) return; const p = pt(e), d = trace.pts[trace.pts.length - 1] || PLACES[trace.role]; if (Math.hypot(p[0] - d[0], p[1] - d[1]) >= .6) { trace.pts.push([Math.max(-9.6, Math.min(9.6, p[0])), Math.max(0, Math.min(14, p[1]))]); dessin(); } });
+    const leve = e => { if (!trace || e.pointerId !== trace.id) return; const X = L[k], T = trace; trace = null; X.courses = X.courses.filter(c => c.role !== T.role);
+      if (T.pts.length) { const n = Math.min(6, T.pts.length), pts = []; for (let i = 1; i <= n; i++) pts.push(T.pts[Math.round(i * T.pts.length / n) - 1]); if (X.courses.length < 4) X.courses.push({role: T.role, pts}); }
+      dessin(); };
+    svg.addEventListener('pointerup', leve); svg.addEventListener('pointercancel', leve);
+    el.querySelector('.sch-nom').addEventListener('input', e => { L[k].nom = e.target.value; });
+    return new Promise(ok => { el.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.schTab) { k = +b.dataset.schTab; dessin(); } else if ('schDefaut' in b.dataset) { L[k] = schemaSur(SCHEMAS[k], SCHEMAS[k]); dessin(); } else if ('schVider' in b.dataset) { L[k].courses = []; dessin(); }
+      else if ('schOk' in b.dataset) { sauverSchemas(L); el.remove(); ok(schemas()); } });
+      document.body.appendChild(el); dessin(); });
+  }
+  // ── Moments (demande de Maël, 4 déc. 2026) : des fins de match à jouer en mode joueur, contre l'ordinateur. cfg = l'état de départ donné à
+  // Match7.creer (score, secondes restantes, qui a le ballon, joueurs exclus) ; ok(score) = le moment est réussi ; plus = de combien l'adversaire
+  // est plus fort que mon équipe. pieces : la récompense, une seule fois (les mêmes valeurs dans moment_liste(), supabase/schema.sql).
+  const MOMENTS = [
+    {id: 'derniere-attaque', nom: 'Dernière attaque', but: 'Égalité, 20 secondes, ballon à toi : gagne', pieces: 60, cfg: {score: [6, 6], reste: 20, poss: 0}, ok: s => s[0] > s[1]},
+    {id: 'tenir', nom: 'Tenir le score', but: 'Tu mènes d’un but, 30 secondes, ballon à eux : garde la victoire', pieces: 60, cfg: {score: [7, 6], reste: 30, poss: 1}, ok: s => s[0] > s[1]},
+    {id: 'hold-up', nom: 'Le hold-up', but: 'Mené d’un but, 30 secondes, ballon à eux : arrache au moins le nul', pieces: 80, cfg: {score: [5, 6], reste: 30, poss: 1}, ok: s => s[0] >= s[1]},
+    {id: 'remontada', nom: 'Remontada', but: 'Mené de deux buts, 1 minute, ballon à toi : reviens au moins à égalité', pieces: 80, cfg: {score: [4, 6], reste: 60, poss: 0}, ok: s => s[0] >= s[1]},
+    {id: 'inferiorite', nom: 'À six contre sept', but: 'Égalité, 40 secondes, un de tes joueurs est exclu : ne perds pas', pieces: 100, cfg: {score: [6, 6], reste: 40, poss: 1, exclu: [[3, 25]]}, ok: s => s[0] >= s[1]},
+    {id: 'finale', nom: 'La finale', but: '0 – 0, 1 minute, contre plus fort que toi : gagne', pieces: 120, plus: 6, cfg: {score: [0, 0], reste: 60, poss: 0}, ok: s => s[0] > s[1]}];
+  const momentsHtml = faits => `<ul class="mo-liste">${MOMENTS.map(m => `<li class="mo${faits?.includes(m.id) ? ' fait' : ''}"><b>${m.nom}</b><p>${m.but}</p><button type="button" class="tc-jouer" data-moment="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Jouer · +${m.pieces} pièces`}</button></li>`).join('')}</ul>`;
+  return {LISTE, TOUS, par, html, sequence, ouvert, main, reglerMain, demanderMain, appliquerMain, SCHEMAS, schemas, sauverSchemas, editerSchemas, MOMENTS, momentsHtml};
 })();
 if (typeof module !== 'undefined') module.exports = Touches;

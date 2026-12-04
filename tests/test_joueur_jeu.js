@@ -18,7 +18,7 @@ let relaisPid = 0;
   // le serveur du jeu vu par le relais
   const srv = http.createServer((req, res) => { let corps = ''; req.on('data', d => corps += d).on('end', async () => {
     const fn = (req.url.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/) || [])[1], p = JSON.parse(corps || '{}');
-    const args = fn === 'relais_config' ? [p.p_cle, p.p_salle] : fn === 'relais_resultat' ? [p.p_cle, p.p_salle, p.p_a, p.p_b] : null;
+    const args = fn === 'relais_config' ? [p.p_cle, p.p_salle] : fn === 'relais_resultat' ? [p.p_cle, p.p_salle, p.p_a, p.p_b, p.p_stats ? JSON.stringify(p.p_stats) : null] : null;
     const r = args ? await rpcJoueur(db, null, fn, args) : {erreur: 'fonction refusée'};
     res.writeHead(r && r.erreur ? 400 : 200, {'content-type': 'application/json'}); res.end(JSON.stringify(r && r.erreur ? {message: r.erreur} : r)); }); });
   await new Promise(o => srv.listen(PJ, '127.0.0.1', o));
