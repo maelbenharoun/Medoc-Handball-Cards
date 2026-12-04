@@ -138,8 +138,10 @@ export class Salle extends DurableObject {
     if (this.fini) return; this.fini = true; clearInterval(this.veille);
     const s = this.sim, score = [s.e.score[0], s.e.score[1]];
     await this.ctx.storage.put('fini', true);
-    let r = await this.jeu('relais_resultat', {p_salle: this.cfg.id, p_a: score[0], p_b: score[1]});
-    if (r.erreur) r = await this.jeu('relais_resultat', {p_salle: this.cfg.id, p_a: score[0], p_b: score[1]});   // un second essai
+    // avec le score, ce qu'a fait chaque joueur (buts, tirs, passes décisives, ballons récupérés, arrêts), par carte : pour les évolutions des cartes
+    const stats = Match7.bilan(s.e).map(l => l.filter(x => typeof x.c === 'string').map(x => ({c: x.c, b: x.b, t: x.t, p: x.p, i: x.i, a: x.a})));
+    let r = await this.jeu('relais_resultat', {p_salle: this.cfg.id, p_a: score[0], p_b: score[1], p_stats: stats});
+    if (r.erreur) r = await this.jeu('relais_resultat', {p_salle: this.cfg.id, p_a: score[0], p_b: score[1], p_stats: stats});   // un second essai
     const texte = JSON.stringify({t: 'fin', score, ok: !r.erreur, n: s.c, h: Match7.empreinte(s.e), ecart: s.h != null && s.h !== Match7.empreinte(s.e)});
     for (const ws of this.ctx.getWebSockets()) { try { ws.send(texte); } catch (e) {} }
     this.sim = null;

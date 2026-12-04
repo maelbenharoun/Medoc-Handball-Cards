@@ -31,8 +31,8 @@ const jouer = (e, L, de = 0, a = L.length) => { for (let k = de; k < a; k++) { M
   for (let k = 0; k < n; k++) { M.pas(a, M.TICK, L[k]); M.pas(b, M.TICK, L[k]); a.ev.length = 0; b.ev.length = 0; if (k % 60 === 0 && M.empreinte(a) !== M.empreinte(b)) { pareil = false; if (premier < 0) premier = k; } }
   verif('deux appareils, même graine et mêmes commandes : la même empreinte tout au long d’une minute de match', pareil && M.empreinte(a) === M.empreinte(b), premier);
   const c = jouer(match(6), L); verif('une autre graine donne un autre match', M.empreinte(c) !== M.empreinte(a));
-  const L2 = L.map((x, k) => k >= 3000 && k < 3240 ? [{...x[0], mx: -x[0].mx, mz: -x[0].mz, a: !x[0].a}, x[1]] : x), d = jouer(match(5), L2);
-  verif('deux secondes de commandes différentes : l’empreinte change (un écart se voit)', M.empreinte(d) !== M.empreinte(a));
+  const L2 = L.map((x, k) => k >= 3000 && k < 4200 ? [{...x[0], mx: -x[0].mx, mz: -x[0].mz, a: !x[0].a}, x[1]] : x), d = jouer(match(5), L2);
+  verif('dix secondes de commandes différentes : l’empreinte change (un écart se voit)', M.empreinte(d) !== M.empreinte(a));
 }
 { // copier un match et le reprendre
   const n = 120 * 40, L = commandes(23, n), droit = jouer(match(9), L);

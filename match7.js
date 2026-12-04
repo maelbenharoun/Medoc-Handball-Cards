@@ -11,6 +11,29 @@ const Match7 = (() => {
   const D = typeof Duel !== 'undefined' ? Duel : require('./duel.js');
   const Math = D.Maths;   // les calculs identiques sur tous les appareils (voir duel.js) : jamais le Math du navigateur dans ce fichier
   const G = 9.81, R = .095, CHARGE = .45, PASSIF = 30;
+  // Trois pas (demande de Maël, 4 déc. 2026 : « seul en contre-attaque laisse-le dribbler, en attaque placée 3 pas doivent suffire ») :
+  // le porteur dribble librement tant qu'aucun défenseur de champ n'est à moins de SEUL mètres de lui, à sa hauteur ou devant lui ; sinon il a PAS3 mètres (3 pas)
+  // balle en main, puis il s'arrête : 3 secondes pour passer ou tirer (comme un dribble arrêté). Un saut pris avant garde l'élan.
+  const PAS3 = 3.6, SEUL = 3.2, PLACEE = 14;   // PLACEE : à moins de 14 m du but attaqué, c'est l'attaque placée ; plus loin (montée de balle, contre-attaque), le dribble est libre
+  // Styles de jeu (4 déc. 2026) : chaque joueur a un style, celui de sa meilleure stat (à égalité : la première de la liste), qui change
+  // un détail de son jeu. Champ : TIR, PAS, VIT, PHY, MEN, DÉF ; gardien : RÉF, PLA, PHY.
+  const STYLES = {
+    tir: {nom: 'Canonnier', texte: 'Ses tirs partent 6 % plus vite'}, pas: {nom: 'Meneur', texte: 'Ses passes vont 15 % plus vite'},
+    vit: {nom: 'Flèche', texte: '4 pas balle en main au lieu de 3'}, phy: {nom: 'Roc', texte: 'Tient mieux au contact et saute plus haut'},
+    men: {nom: 'Sang-froid', texte: 'Le tir parfait est plus facile à trouver'}, def: {nom: 'Verrou', texte: 'Vole le ballon et contre mieux'},
+    'g-ref': {nom: 'Chat', texte: 'Réagit plus vite aux tirs'}, 'g-pla': {nom: 'Stratège', texte: 'Ferme mieux l’angle'}, 'g-phy': {nom: 'Pieuvre', texte: 'Plus d’envergure'}};
+  function styleDe(s, gardien) { let m = '', v = -1; for (const k of gardien ? ['ref', 'pla', 'phy'] : ['tir', 'pas', 'vit', 'phy', 'men', 'def']) { const x = +(s && s[k]) || 0; if (x > v) { v = x; m = k; } } return gardien ? 'g-' + m : m; }
+  function profil(s, gardien) {
+    const st = styleDe(s, gardien), p = gardien ? D.profilGardien(s) : D.profilChamp(s);
+    if (gardien) { if (st === 'g-ref') p.reac -= .012; else if (st === 'g-pla') p.place += .03; else p.env += .035; return p; }
+    p.pasMax = PAS3 * (st === 'vit' ? 4 / 3 : 1); p.vPasse = st === 'pas' ? 1.15 : 1;
+    if (st === 'tir') p.tir *= 1.06; else if (st === 'phy') { p.tenue = Math.min(1, p.tenue + .15); p.saut *= 1.05; } else if (st === 'men') p.fen *= 1.25; else if (st === 'def') { p.prise = Math.min(1, p.prise + .12); p.bloc += .03; }
+    return p;
+  }
+  // Fatigue (4 déc. 2026) : chaque joueur de champ se fatigue de 0 à 1 sur le terrain (plus vite en courant, moins avec du PHY) et
+  // récupère sur le banc et à la mi-temps ; au-delà de 0,45 il court moins vite, saute moins haut et tire moins fort (fatK : de 0 à 1).
+  const fatK = j => cl(((j.fat || 0) - .45) / .55);
+  const stat0 = () => ({b: 0, t: 0, p: 0, i: 0, a: 0});   // buts, tirs, passes décisives, ballons récupérés, arrêts
   const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
   const u = s => cl(((s ?? 60) - 25) / 74);
   // le hasard du match : son état est e.ra (un entier), la fonction e.r() le fait avancer. Pas de fonction cachée : un match se copie.
@@ -41,7 +64,12 @@ const Match7 = (() => {
     if (c.gardien) r.gardien = true; if (c.dessin) r.dessin = true;
     if (c.main && typeof c.main === 'object') r.main = {x: nb(c.main.x, -12, 12), y: nb(c.main.y, 0, 4)};
     if (c.tir && typeof c.tir === 'object') { const T = c.tir; r.tir = {ax: nb(T.ax, -2, 2), ay: nb(T.ay, -2, 2)}; if (TIRS_OK.indexOf(T.type) >= 0) r.tir.type = T.type; if (+T.cote) r.tir.cote = +T.cote > 0 ? 1 : -1; if (+T.dx) r.tir.dx = nb(T.dx, -1, 1); }
-    if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = {i: Math.floor(nb(c.course.i, 0, 13)), pts: c.course.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))};
+    const course = k => ({i: Math.floor(nb(k.i, 0, 13)), pts: k.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))});
+    if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = course(c.course);
+    // schéma (plusieurs courses lancées d'un toucher, 4 au plus), changements demandés (postes de champ 0 à 5), célébration à passer
+    if (Array.isArray(c.courses)) { const l = c.courses.slice(0, 4).filter(k => k && typeof k === 'object' && Array.isArray(k.pts)).map(course); if (l.length) r.courses = l; }
+    if (Array.isArray(c.chg)) { const l = []; for (const x of c.chg.slice(0, 6)) { const k = Math.floor(nb(x, 0, 5)); if (l.indexOf(k) < 0) l.push(k); } if (l.length) r.chg = l; }
+    if (c.passer) r.passer = true;
     return r;
   }
   function avancer(e, cmds = []) { e.rythme = rythme(e, cmds); return pas(e, TICK * e.rythme, cmds); }
@@ -54,7 +82,7 @@ const Match7 = (() => {
   function empreinte(e) {
     let h = 2166136261 >>> 0; const f = x => { const v = Math.floor((+x || 0) * 100000 + .5) | 0; h = Math.imul(h ^ (v & 255), 16777619); h = Math.imul(h ^ (v >>> 8 & 255), 16777619); h = Math.imul(h ^ (v >>> 16 & 255), 16777619); h = Math.imul(h ^ (v >>> 24), 16777619); };
     f(e.n); f(e.ra); f(e.score[0]); f(e.score[1]); f(e.poss); f(e.b.porteur); f(e.b.x); f(e.b.y); f(e.b.z); f(e.horloge);
-    for (const j of e.J) { f(j.x); f(j.z); f(j.y); f(j.vx); f(j.vz); f(j.air ? 1 : 0); f(j.exclu > e.t ? 1 : 0); }
+    for (const j of e.J) { f(j.x); f(j.z); f(j.y); f(j.vx); f(j.vz); f(j.air ? 1 : 0); f(j.exclu > e.t ? 1 : 0); f(j.fat); f(j.pasD); }
     return h >>> 0;
   }
   const ROLES = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'], CHAINE = ['AG', 'ARG', 'DC', 'ARD', 'AD'];
@@ -77,12 +105,17 @@ const Match7 = (() => {
     for (const eq of [0, 1]) {
       const E = cfg.equipes[eq];
       ROLES.forEach((role, i) => { const j = E.joueurs.find(x => x.role === role) || E.joueurs[i];
-        J.push({i: J.length, eq, role, nom: j.nom, p: D.profilChamp(j.s), x: 0, z: 20, y: 0, vx: 0, vz: 0, vy: 0, ch: 0, btn: false, air: false, tAir: 0, tApex: 0, h: 0, cap: 0, gele: 0, m: {}}); });
-      J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, p: D.profilGardien(E.gb.s), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
+        J.push({i: J.length, eq, role, nom: j.nom, s: j.s, num: j.num, gaucher: !!j.gaucher, c: j.c, style: styleDe(j.s), fat: 0, pasD: 0, st: stat0(), p: profil(j.s), x: 0, z: 20, y: 0, vx: 0, vz: 0, vy: 0, ch: 0, btn: false, air: false, tAir: 0, tApex: 0, h: 0, cap: 0, gele: 0, m: {}}); });
+      J.push({i: J.length, eq, role: 'GB', gb: true, nom: E.gb.nom, s: E.gb.s, c: E.gb.c, style: styleDe(E.gb.s, true), st: stat0(), p: profil(E.gb.s, true), x: 0, z: eq === 0 ? 39.4 : .6, y: 0, vx: 0, vz: 0, vy: 0, air: false, cap: eq === 0 ? Math.PI : 0, hx: 0, hy: 1.15, plonge: null, m: {}});
     }
     const e = {t: 0, ra: (cfg.graine >>> 0) || 1, n: 0, J, duree: cfg.duree || 150, per: 1, horloge: cfg.duree || 150, phase: 'pause', tPause: 1.6, apres: null, score: [0, 0], poss: 0, tPoss: 0,
-      b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || (cfg.duel ? duelSituation(0) : null), duel: cfg.duel ? {n: 0, N: Math.max(1, Math.min(9, +cfg.duel.manches || 5))} : null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}]};
+      b: {x: 0, y: 1, z: 20, porteur: -1, vol: null, libre: null}, tir: null, ctl: [2, 9], bPrev: [false, false], lu: [lecteur(), lecteur()], tuto: cfg.tuto || (cfg.duel ? duelSituation(0) : null), duel: cfg.duel ? {n: 0, N: Math.max(1, Math.min(9, +cfg.duel.manches || 5))} : null, accro: 0, contact: false, serie: 0, ia: [{}, {}], ev: [], stats: [{tirs: 0, arrets: 0}, {tirs: 0, arrets: 0}], appelT: [0, 0], chg: [0, 0], cele: null,
+      // le banc : le remplaçant de chaque poste de champ (ou rien), dans l'ordre des postes ; une équipe sans banc se fatigue moins vite
+      banc: [0, 1].map(eq => { const B = cfg.equipes[eq].banc; return Array.isArray(B) && B.length ? ROLES.map(role => { const r = B.find(x => x && x.role === role); return r ? {nom: r.nom, s: r.s, num: r.num, gaucher: !!r.gaucher, c: r.c, fat: 0, st: stat0()} : null; }) : null; })};
     brancher(e); engagement(e, 0);
+    // Moment (scénario court) : cfg.moment = {score: [a, b], reste (secondes), poss (qui a le ballon), exclu: [[joueur, secondes]]} ; on entre en 2e mi-temps
+    if (cfg.moment && !cfg.tuto && !cfg.duel) { const m = cfg.moment; e.moment = true; e.per = 2; e.score = [Math.max(0, Math.floor(+m.score?.[0] || 0)), Math.max(0, Math.floor(+m.score?.[1] || 0))]; e.horloge = cl(+m.reste || 30, 5, e.duree);
+      engagement(e, m.poss === 1 ? 1 : 0); for (const x of m.exclu || []) { const j = e.J[+x[0]]; if (j && !j.gb) j.exclu = +x[1] || 10; } }
     if (e.tuto) scenario(e);
     return e;
   }
@@ -128,10 +161,28 @@ const Match7 = (() => {
         : {x: DEFX[j.role], z: zoneZ(DEFX[j.role], 6.45)};
       const w = mon(eq, l); j.x = w.x; j.z = w.z; j.cap = j.eq === 0 ? Math.PI : 0;
     }
-    e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}];
+    e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}]; e.cele = null;
     Object.assign(e.b, {porteur: eq * 7 + 2, vol: null, libre: null}); e.ctl = [2, 9]; e.serie++;
     recu(e, eq * 7 + 2);
   }
+  // Changement (4 déc. 2026) : le joueur de champ j sort, le remplaçant de son poste entre à sa place (son nom, ses stats, son style, sa
+  // fatigue) ; le sortant va sur le banc, où il récupère. Demandé par la commande chg, fait au prochain arrêt de jeu (but, mi-temps) ou
+  // quand son gardien a le ballon. L'ordinateur fait tourner tout seul (au début d'un arrêt de jeu) une équipe qui a un banc.
+  function remplacer(e, j) {
+    const B = e.banc[j.eq], k = j.i % 7, r = B && B[k]; if (!r || j.gb) return;
+    B[k] = {nom: j.nom, s: j.s, num: j.num, gaucher: j.gaucher, c: j.c, fat: j.fat, st: j.st};
+    Object.assign(j, {nom: r.nom, s: r.s, num: r.num, gaucher: r.gaucher, c: r.c, fat: r.fat, st: r.st, style: styleDe(r.s), p: profil(r.s)}); e.ev.push(`changement:${j.i}`);
+  }
+  function changements(e) {
+    for (const eq of [0, 1]) { if (!e.banc[eq]) continue;
+      const arret = e.phase === 'pause' || e.b.porteur === gb(eq);
+      if (e.chg[eq] && arret) { for (let k = 0; k < 6; k++) if (e.chg[eq] >> k & 1) remplacer(e, e.J[eq * 7 + k]); e.chg[eq] = 0; }
+      if (!e.humain[eq] && e.phase === 'pause' && e.chgP !== e.tPause + eq) { e.chgP = e.tPause + eq;
+        for (const i of champ(eq)) { const j = e.J[i], r = e.banc[eq][i % 7]; if (r && j.fat > .5 && r.fat < j.fat - .25) remplacer(e, j); } }
+    }
+  }
+  // les statistiques de chaque joueur (titulaires et remplaçants), par équipe : pour le relais, qui les donne au serveur (évolutions)
+  const bilan = e => [0, 1].map(eq => e.J.filter(j => j.eq === eq).map(j => ({c: j.c, ...j.st})).concat((e.banc[eq] || []).filter(Boolean).map(r => ({c: r.c, ...r.st}))));
   const pause = (e, s, apres) => { e.phase = 'pause'; e.tPause = e.t + s; e.apres = e.tuto ? {tuto: true} : apres; };
   // Course dessinée (demande de Maël, 1er déc. 2026 : « dessiner une trajectoire depuis un joueur non porteur de balle le fasse bouger dans cette
   // direction, ça permettrait de faire des enclenchements ») : commandes course = {i: un de mes joueurs de champ sans ballon, pts: 8 points du sol
@@ -143,7 +194,9 @@ const Match7 = (() => {
     if (!pts.length) return; let long = 0, a = j; for (const p of pts) { long += Math.hypot(p.x - a.x, p.z - a.z); a = p; }
     j.m.course = {pts, k: 0, t: e.t + 8, long, fin: false}; e.ev.push(`course:${j.i}`);
   }
-  function recu(e, i) { const j = e.J[i]; if (j.m) j.m.course = null; for (const q of e.J) q.stoppe = false; e.serie++; e.ia[j.eq] = {tDec: e.t + .45 + e.r() * .9}; e.accro = 0; }
+  // (un joueur de l'ordinateur qui reçoit le ballon dans sa course lancée s'engage tout de suite : il a 3 pas et son élan)
+  function recu(e, i) { const j = e.J[i], lance = !!(j.m && j.m.course && j.m.course.auto && !j.m.course.fin); if (j.m) { j.m.course = null; j.m.recuDe = null; } for (const q of e.J) { q.stoppe = false; q.pasD = 0; } e.serie++;
+    e.ia[j.eq] = lance ? {drive: true, t0: null, td: e.t, hold: .12 + e.r() * .2, aim: null, err: null, w: 0, tw: 0} : {tDec: e.t + .45 + e.r() * .9}; e.accro = 0; }
   // ballon rendu à l'autre équipe (zone, jeu passif, tir manqué, arrêt) : son gardien relance
   function rendre(e, eq, pourquoi) {
     if (e.tuto) { if (pourquoi) e.ev.push(pourquoi); e.tir = null; e.b.vol = null; return pause(e, 1.1); }   // tuto : on recommence la situation
@@ -155,7 +208,7 @@ const Match7 = (() => {
   // vers le dernier point (une passe dans la course, ou qui contourne un défenseur)
   // o : {dos (sans interception, plus lente), rebond (au pivot), longue, kungfu (le receveur la prend en l'air)}
   function passer(e, de, a, chemin, o = {}) {
-    const j = e.J[de], c = e.J[a], b = e.b, v = (j.gb ? 15 : 13 + 7 * (1 - (j.p.disp - .1) / .3)) * (o.dos ? .82 : o.longue ? 1.25 : 1);
+    const j = e.J[de], c = e.J[a], b = e.b, v = (j.gb ? 15 : (13 + 7 * (1 - (j.p.disp - .1) / .3)) * (j.p.vPasse || 1)) * (o.dos ? .82 : o.longue ? 1.25 : 1);
     const pts = [{x: j.x, z: j.z}, ...(chemin || [])]; let d = 0; for (let i = 1; i < pts.length; i++) d += dist(pts[i - 1], pts[i]);
     const fin = pts[pts.length - 1]; if (chemin) { c.m.appel = {x: fin.x, z: fin.z, t: e.t + 2.5}; d += Math.min(3, dist(fin, c)) * .5; } else d = dist(j, c);
     b.porteur = -1; b.vol = {type: 'passe', de, a, x0: j.x, y0: j.y + 1.7, z0: j.z, t0: e.t, T: Math.max(o.kungfu ? .5 : .2, d / v), vus: {}, pts: chemin ? pts : null, sansInter: !!o.dos, rebond: !!o.rebond, haut: o.longue ? 1.9 : o.kungfu ? 1.4 : 0};
@@ -195,7 +248,7 @@ const Match7 = (() => {
     // élan (demande de Maël, 2 déc. 2026 : « un malus à la vitesse de tir assez conséquent si je prends le shoot sans courir, sauf tir en
     // appui ») : la vitesse du tireur au moment du tir, 0 à l'arrêt, 1 à 3,2 m/s ou plus ; sans élan le ballon part à 68 % de sa vitesse
     const elan = type === 'appui' ? 1 : cl(Math.hypot(j.vx, j.vz) / 3.2), kElan = .68 + .32 * elan;
-    const v = j.p.tir * (.72 + .28 * q) * kElan * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1);   // de très loin, le tir perd de la force
+    const v = j.p.tir * (.72 + .28 * q) * kElan * cl(1.25 - L.z / 40, .8, 1) * (type === 'hanche' ? .8 : lobe ? .45 : 1) * (1 - .07 * fatK(j));   // de très loin, le tir perd de la force
     // Chabala (Maël, 1er déc. 2026 : « il doit passer juste au-dessus de la tête ») : feinte d'un tir fort vers le bas, le gardien se baisse, le
     // poignet casse et le ballon flotte juste au-dessus de sa tête (1,95 m à sa hauteur), puis retombe sous la barre, dans l'axe du gardien.
     // Ce n'est pas une grande cloche : on prend le vol le plus court qui passe au-dessus de lui.
@@ -231,7 +284,7 @@ const Match7 = (() => {
       // retour de Maël (1er déc. 2026 : « le gardien ne répond pas assez vite, impossible à arrêter pour un humain ») : ses mains vont bien plus vite
       // (4 à 10 m/s selon VIT et RÉF, au lieu de 1 à 4) : un bon gardien touche la lucarne s'il part dans la première moitié du vol
       vitG: pg.vit * cl(2.2 - 4 * (tf - dispo), .5, 1.7) * (lobe2 ? .3 : 1)};
-    e.demoTir = false; e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; e.serie++;
+    e.demoTir = false; e.b.porteur = -1; e.b.vol = {type: 'tir'}; e.stats[f].tirs++; j.st.t++; e.serie++;
     e.ev.push('tir'); if (parfait) e.ev.push('parfait:' + f);
     if (!type) e.ev.push(`geste:tirer:${i}`);
   }
@@ -239,7 +292,7 @@ const Match7 = (() => {
     const b = e.b, dt = e.dt;
     if (b.libre) {   // ballon contré : il retombe, le contreur le ramasse
       volBallon(b.libre.lb, dt); const w = mon(b.libre.f, b.libre.lb); b.x = w.x; b.z = w.z; b.y = b.libre.lb.y;
-      if (e.t >= b.libre.t) { const a = b.libre.a; b.libre = null; b.porteur = a; e.poss = e.J[a].eq; e.tPoss = 0; e.tir = null; recu(e, a); e.ev.push('recupere'); }
+      if (e.t >= b.libre.t && !e.J[b.libre.a].air) { const a = b.libre.a;   /* le contreur le ramasse une fois retombé (en l'air, l'ordinateur tirait aussitôt, de son camp) */ b.libre = null; b.porteur = a; e.poss = e.J[a].eq; e.tPoss = 0; e.tir = null; recu(e, a); e.J[a].st.i++; e.ev.push('recupere'); }
       return;
     }
     if (b.porteur >= 0) { const j = e.J[b.porteur]; b.x = j.x; b.y = j.y + 1.1; b.z = j.z; return; }
@@ -257,8 +310,8 @@ const Match7 = (() => {
       // interception : un adversaire sur la trajectoire, bras tendus
       // (un défenseur qui tente l'interception ou fait de la dissuasion couvre plus large ; une passe dans le dos ne s'intercepte pas)
       if (k > .15 && k < .92 && !v.sansInter) for (const i of champ(1 - c.eq)) { const o = e.J[i], large = e.t < (o.m.inter || 0) ? 1.9 : o.m.gene === v.de ? 1.7 : (o.m.dissu?.ok && o.m.dissu.a === v.a) || o.m.guet === v.a ? 1.6 : 1; if (o.exclu > e.t || v.vus[i] || b.y > o.y + 2.35 || dist(o, b) > (.5 + .35 * o.p.prise) * large) continue;
-        v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); e.ev.push('interception:' + o.eq); if (large > 1.6) e.ev.push(`geste:interception:${i}`); return; } }
-      if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (c.gb) c.m.relance = e.t + .7;
+        v.vus[i] = 1; if (e.r() < .45 + .45 * o.p.prise + (large > 1.6 ? .3 : 0)) { b.vol = null; b.porteur = i; e.poss = o.eq; e.tPoss = 0; recu(e, i); o.st.i++; e.ev.push('interception:' + o.eq); if (large > 1.6) e.ev.push(`geste:interception:${i}`); return; } }
+      if (k >= 1) { b.vol = null; b.porteur = v.a; c.m.appel = null; recu(e, v.a); if (!e.J[v.de].gb) c.m.recuDe = v.de; if (c.gb) c.m.relance = e.t + .7;
         if (c.m.kungfu) { c.m.kungfu = 0; if (c.air) { c.m.volee = true; /* il a le ballon en l'air : son tir fera le kung-fu */ e.ev.push(`geste:reprise-volee:${v.a}`); } } if (v.rebond && e.ia[c.eq]) Object.assign(e.ia[c.eq], {drive: true, t0: null, td: e.t, hold: .2, aim: null, err: null, w: 0, tw: 0}); }
       return;
     }
@@ -279,11 +332,13 @@ const Match7 = (() => {
           lb.vz = Math.abs(lb.vz) * .25; lb.vx *= .3; lb.vy = 3.5; b.vol = null; b.libre = {lb, f, a: i, t: e.t + .5}; e.ev.push('contre:' + o.eq); return; }
       }
       const pl = e.J[gb(1 - f)].plonge;
-      if (z0 > T.zG && lb.z <= T.zG && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; if (T.manuel) e.ev.push(`geste:arreter:${gb(1 - f)}`); rendre(e, 1 - f, 'arret:' + (1 - f)); return; }   // arrêt d'un gardien dirigé : le geste « arrêter »
+      if (z0 > T.zG && lb.z <= T.zG && (T.manuel ? !!pl && Math.hypot(lb.x - pl.x, lb.y - pl.y) < T.rayon : T.sauve)) { e.stats[1 - f].arrets++; e.J[gb(1 - f)].st.a++; if (T.manuel) e.ev.push(`geste:arreter:${gb(1 - f)}`); rendre(e, 1 - f, 'arret:' + (1 - f)); return; }   // arrêt d'un gardien dirigé : le geste « arrêter »
       if (lb.z <= 0) {
         const poteau = (Math.abs(Math.abs(lb.x) - 1.54) < .1 && lb.y < 2.1) || (Math.abs(lb.y - 2.04) < .1 && Math.abs(lb.x) < 1.6);
         if (poteau) { rendre(e, 1 - f, 'poteau'); return; }
-        if (Math.abs(lb.x) < 1.5 && lb.y < 2) { e.score[f]++; T.fini = true; e.but = {f, x: lb.x, y: lb.y, de: T.de}; e.ev.push('but:' + f); pause(e, 2, {eng: 1 - f}); }
+        if (Math.abs(lb.x) < 1.5 && lb.y < 2) { e.score[f]++; T.fini = true; e.but = {f, x: lb.x, y: lb.y, de: T.de}; e.ev.push('but:' + f); const bu = e.J[T.de]; bu.st.b++; if (bu.m.recuDe != null && e.J[bu.m.recuDe].eq === f) e.J[bu.m.recuDe].st.p++;
+          // après un but : la célébration et le ralenti (5,2 s), que les joueurs peuvent passer (commande passer, voir pas) ; 2 s dans un tuto ou un duel
+          e.cele = e.tuto ? null : {f, de: T.de, v: [false, false]}; pause(e, e.tuto ? 2 : 5.2, {eng: 1 - f}); }
         else { rendre(e, 1 - f, 'dehors'); return; }
       }
     }
@@ -293,12 +348,12 @@ const Match7 = (() => {
     if (e.t < j.gele) c = {};
     if (!j.air) {
       let mx = c.mx || 0, mz = c.mz || 0; const n = Math.hypot(mx, mz); if (n > 1) { mx /= n; mz /= n; }
-      const vm = j.p.vmax * (j.btn ? .8 : 1) * frein, dx = mx * vm - j.vx, dz = mz * vm - j.vz, d = Math.hypot(dx, dz), a = j.p.acc * e.dt;
+      const vm = j.p.vmax * (1 - .16 * fatK(j)) * (j.btn ? .8 : 1) * frein, dx = mx * vm - j.vx, dz = mz * vm - j.vz, d = Math.hypot(dx, dz), a = j.p.acc * e.dt;
       if (d > a) { j.vx += dx / d * a; j.vz += dz / d * a; } else { j.vx += dx; j.vz += dz; }
       j.x += j.vx * e.dt; j.z += j.vz * e.dt;
       if (Math.hypot(j.vx, j.vz) > .6) j.cap = Math.atan2(j.vx, j.vz);
       if (c.btn && !(j.btn && j.ch >= 1)) { j.btn = true; j.ch = Math.min(1, j.ch + e.dt / CHARGE); }   // charge pleine : il saute sans attendre le relâché
-      else if (j.btn) { j.h = j.p.saut * (.4 + .6 * j.ch) * (frein < 1 ? .75 : 1); j.vy = Math.sqrt(2 * G * j.h); j.tApex = j.vy / G;
+      else if (j.btn) { j.h = j.p.saut * (1 - .1 * fatK(j)) * (.4 + .6 * j.ch) * (frein < 1 ? .75 : 1); j.vy = Math.sqrt(2 * G * j.h); j.tApex = j.vy / G;
         j.btn = false; j.ch = 0; j.air = true; j.tAir = 0; j.vx *= .92; j.vz *= .92; if (e.b.porteur === j.i) e.ev.push('saut'); }
       horsZones(j);
     } else {
@@ -394,7 +449,7 @@ const Match7 = (() => {
     if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) {
       // une part de chance (demande de Maël, 2 déc. 2026 : à coup sûr, le vol était trop fort) : 50 % à niveau égal, de 20 à 80 % selon ma DÉF
       // contre sa PAS ; raté, la main touche quand même le ballon : il arrête son dribble, comme si je lui avais foncé dessus (3 secondes)
-      if (e.demoVol || e.r() < cl(.5 + .6 * (j.p.prise - p01.pas(por)), .2, .8)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
+      if (e.demoVol || e.r() < cl(.5 + .6 * (j.p.prise - p01.pas(por)), .2, .8)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); j.st.i++; e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
       else { por.stoppe = e.t + 3; por.vx = por.vz = 0; por.btn = false; por.ch = 0; e.ev.push('vol-manque:' + j.eq); e.ev.push('dribble-stoppe:' + por.eq); if (e.ia[por.eq]) Object.assign(e.ia[por.eq], {drive: false, tDec: e.t + .35}); }
     }
     else { coupFranc(e, por); j.gele = e.t + .6; }
@@ -508,16 +563,18 @@ const Match7 = (() => {
         m.aim = {ax: cote * (.72 - r() * .15) + (r() - .5) * br, ay: (bas ? (r() < .4 ? -1 : -.6) : .6) + (r() - .5) * br}; m.err ??= (r() + r() + r() - 1.5) * (.24 - .1 * pa.fen / .14); }
       return {btn: j.tAir >= Math.max(.07, j.tApex + m.err), ax: m.aim.ax, ay: m.aim.ay};
     }
-    if (j.stoppe) { if (D.dZone(L.x, L.z) < 9.2) { m.t0 ??= e.t; m.hold ||= .25; return {btn: e.t - m.t0 < m.hold}; } m.drive = false; }   // dribble arrêté : un tir sur place s'il est assez près, sinon une passe
+    if (j.stoppe) { if (D.dZone(L.x, L.z) < 8.6) { m.t0 ??= e.t; m.hold ||= .25; return {btn: e.t - m.t0 < m.hold}; } m.drive = false; }   // dribble arrêté : un tir sur place s'il est assez près, sinon une passe
     if (L.z > 13.5 && !j.stoppe) { m.drive = false; m.tDec = Math.max(m.tDec || 0, e.t + .3); const c = mon(f, {x: spot[0] * .7, z: Math.max(10.5, spot[1])}); return vers(j, c, .6); }   // la montée de balle
     if (!m.drive) {
-      if (e.t < (m.tDec || 0)) return vers(j, mon(f, {x: spot[0], z: spot[1]}), 1.2);
-      const pD = (['AG', 'AD', 'PIV'].includes(j.role) ? .7 : .2) + e.tPoss * .035;
+      if (e.t < (m.tDec || 0)) return j.pasD > .5 ? {} : vers(j, mon(f, {x: spot[0], z: spot[1]}), 1.2);   // sous pression, il garde ses pas pour s'engager
+      const pD = (['AG', 'AD', 'PIV'].includes(j.role) ? .6 : .08) + e.tPoss * .03;   // parti de l'arrêt, il n'a que 3 pas : il préfère servir un partenaire lancé
       if ((r() < pD || e.tPoss > 22) && !j.stoppe) Object.assign(m, {drive: true, t0: null, td: e.t, hold: .12 + r() * .33, aim: null, err: null, w: 0, tw: 0});
       else {   // une passe : au voisin, ou au pivot s'il est démarqué
         const k = CHAINE.indexOf(placeDe(j)), voisins = (k < 0 ? ['ARG', 'DC', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean);
         if (j.role !== 'PIV' && r() < .22) voisins.push('PIV'); if (k >= 0 && r() < .15) voisins.push(CHAINE[k + 2] || CHAINE[k - 2]);
         const c = voisins.map(x => auPoste(e, f, x)).filter(i => i !== undefined && i !== j.i && !(e.J[i].exclu > e.t) && ligneLibre(e, j.i, i));
+        const lances = c.filter(i => e.J[i].m.course?.auto && !e.J[i].m.course.fin);   // un partenaire lancé vers la zone : servi 7 fois sur 10
+        if (lances.length && r() < .85) return {passeA: lances[0]};
         if (c.length) return {passeA: c[Math.floor(r() * c.length)]};
         m.tDec = e.t + .3; return {};
       }
@@ -526,10 +583,12 @@ const Match7 = (() => {
     const x = L.x * .65, c = {x, z: zoneZ(x, 6.3)};
     let mx = c.x - L.x, mz = c.z - L.z; const n = Math.hypot(mx, mz) || 1; mx /= n; mz /= n;
     const d = defs.filter(q => q.l.z < L.z + .2).sort((a, b) => dist(a.l, L) - dist(b.l, L))[0], dd = d ? dist(d.l, L) : 99, gene = d && dd < 2.6 && Math.abs(d.l.x - L.x) < 1;
-    if (gene) { if (e.t > m.tw) { m.w = m.w ? -m.w : (L.x - d.l.x >= 0 ? 1 : -1); m.tw = e.t + .35 + r() * .5; } mx = m.w * 1.2 + mx * .3; mz = dd < 1.35 ? .7 : Math.min(mz, 0) * .35; }
+    // défenseur devant lui : un seul changement d'appui, du côté libre, sans reculer (il n'a que 3 pas : plus de va-et-vient)
+    if (gene) { if (!m.w) m.w = L.x - d.l.x >= 0 ? 1 : -1; mx = m.w * .9 + mx * .5; mz = Math.min(mz, -.45); const n2 = Math.hypot(mx, mz); mx /= n2; mz /= n2; }
     const duree = e.t - m.td, pret = (D.dZone(L.x, L.z) < 7.3 && !gene) || duree > 3.2;
     if (duree > 2.2 && gene && D.dZone(L.x, L.z) > 8.5) { m.drive = false; m.tDec = e.t; }   // bloqué loin du but : il ressort le ballon
     if (pret && m.t0 === null) m.t0 = e.t;
+    if (m.t0 === null && j.pasD > 0 && pa.pasMax - j.pasD < .24 * Math.hypot(j.vx, j.vz)) { m.t0 = e.t; m.hold = .14; }   // ses 3 pas vont finir : il s'élève avant d'être arrêté
     const s = f === 0 ? 1 : -1;
     return {mx: mx * s, mz: (m.t0 !== null ? Math.min(mz, -.6) : mz) * s, btn: m.t0 !== null && e.t - m.t0 < m.hold};
   }
@@ -539,7 +598,7 @@ const Match7 = (() => {
     if (j.eq === f) {   // en attaque : à sa place (le receveur d'une passe va au ballon)
       if (b.porteur === j.i) return iaPorteur(e, j);
       if (j.m.course) { const co = j.m.course, der = co.k === co.pts.length - 1, pt = co.pts[co.k];   // course dessinée : il suit le trait, puis attend au bout
-        if (Math.hypot(pt.x - j.x, pt.z - j.z) < (der ? .35 : .9)) { if (!der) co.k++; else if (!co.fin) { co.fin = true; co.t = e.t + 2; if (co.long >= 3) e.ev.push(`geste:course:${j.i}`); } }
+        if (Math.hypot(pt.x - j.x, pt.z - j.z) < (der ? .35 : .9)) { if (!der) co.k++; else if (!co.fin) { co.fin = true; co.t = e.t + (co.auto ? .6 : 2); if (co.long >= 3) e.ev.push(`geste:course:${j.i}`); } }
         return vers(j, co.pts[co.k], .3); }
       if (j.m.appel && e.t < j.m.appel.t && (b.vol?.a === j.i || e.t < (j.m.croise || 0))) return vers(j, j.m.appel, .3);   // receveur d'une passe, ou voisin d'un croisé qui passe dans le dos du porteur   // passe dessinée : il court là où elle arrive
       const s = ATT[placeDe(j)], P = b.porteur >= 0 ? loc(f, e.J[b.porteur]) : loc(f, b), recul = Math.max(0, P.z - 16);   // pendant la montée de balle, personne ne part seul devant
@@ -554,7 +613,7 @@ const Match7 = (() => {
     // pris à deux (piéger) : il fonce sur le porteur ; à 1,5 m de lui, avec le joueur qui l'a appelé encore à 2 m : ballon volé
     if (m.piege) { const q = e.J[m.piege.de];
       if (e.t > m.piege.t || !por || por.i !== m.piege.a) m.piege = null;
-      else if (!por.air && dist(por, j) < 1.5 && dist(por, q) < 2) { m.piege = null; b.porteur = q.i; e.poss = q.eq; e.tPoss = 0; recu(e, q.i); e.ev.push('interception:' + q.eq); e.ev.push(`geste:pieger:${q.i}`); return {}; }
+      else if (!por.air && dist(por, j) < 1.5 && dist(por, q) < 2) { m.piege = null; b.porteur = q.i; e.poss = q.eq; e.tPoss = 0; recu(e, q.i); q.st.i++; e.ev.push('interception:' + q.eq); e.ev.push(`geste:pieger:${q.i}`); return {}; }
       else return vers(j, por, .3); }
     if (e.humain?.[j.eq]) c.x = sx + (cl(P.x, -9, 9) - sx) * .25;   // coéquipiers d'un joueur : bas, resserrés vers le ballon
     // homme à homme : entre son attaquant et le porteur. Attaquant proche du porteur : dissuasion (collé à lui, on ne lui passe plus le ballon) ;
@@ -628,7 +687,14 @@ const Match7 = (() => {
     e.dt = dt; e.t += dt; e.n++;
     if (e.phase === 'fin') return e;
     e.humain = [0, 1].map(q => !!cmds[q]); e.demoVol = !!(e.tuto && cmds[0]?.demo);   /* démo d'un tuto : le vol de ballon réussit toujours, pour montrer le geste */ e.gardienH = [0, 1].map(q => !!cmds[q]?.gardien); e.mains = [0, 1].map(q => cmds[q]?.main || null);
-    for (const q of [0, 1]) if (cmds[q]?.course) lancerCourse(e, q, cmds[q].course);
+    for (const q of [0, 1]) { const c = cmds[q]; if (!c) continue;
+      if (c.course) lancerCourse(e, q, c.course);
+      if (c.courses) for (const k of c.courses) lancerCourse(e, q, k);   // un schéma : plusieurs courses d'un toucher
+      if (c.chg) for (const k of c.chg) if (k >= 0 && k < 6) e.chg[q] ^= 1 << k;   // demander un changement, ou l'annuler
+      if (c.passer && e.cele) e.cele.v[q] = true; }
+    // la célébration d'un but se passe quand tous les joueurs aux commandes l'ont demandé (seul : dès que je le demande)
+    if (e.cele && e.phase === 'pause' && e.humain.some(Boolean) && [0, 1].every(q => !e.humain[q] || e.cele.v[q])) { e.tPause = Math.min(e.tPause, e.t + .15); e.cele.v = [false, false]; e.cele.passe = true; }
+    changements(e);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {
       const a = e.apres; e.apres = null; e.phase = 'jeu';
@@ -639,7 +705,7 @@ const Match7 = (() => {
     if (jeu && e.duel) e.tPoss += dt;
     if (jeu && !e.tuto) {
       e.horloge -= dt; e.tPoss += dt;
-      if (e.horloge <= 0 && !e.tir) { if (e.per === 1) { e.per = 2; e.horloge = e.duree; e.ev.push('mi-temps'); pause(e, 3, {eng: 1}); } else { e.horloge = 0; e.ev.push('sifflet-fin'); pause(e, 1.5, {fin: true}); } }
+      if (e.horloge <= 0 && !e.tir) { if (e.per === 1) { e.per = 2; e.horloge = e.duree; e.ev.push('mi-temps'); for (const j of e.J) if (!j.gb) j.fat = Math.max(0, j.fat - .3); for (const B of e.banc) for (const r of B || []) if (r) r.fat = Math.max(0, r.fat - .5); pause(e, 3, {eng: 1}); } else { e.horloge = 0; e.ev.push('sifflet-fin'); pause(e, 1.5, {fin: true}); } }
     }
     diriges(e, cmds);
     // qui sort sur le porteur : le défenseur dont la place est la plus proche de lui
@@ -653,6 +719,18 @@ const Match7 = (() => {
       if (por2 && loc(f, por2).z < 12.5 && (!M || M.exclu > e.t || e.t < (M.gele || 0) || loc(f, M).z > loc(f, por2).z + .3) && autres.length) e.aide[dq] = autres.slice().sort((x, y) => dist(e.J[x], por2) - dist(e.J[y], por2))[0];
       if (dm && dm.m === 'r' && e.t < dm.t) { const A = champ(f).filter(i => i !== b.porteur && !(e.J[i].exclu > e.t));
         for (const i of autres.slice().sort((x, y) => DEFX[e.J[x].role] - DEFX[e.J[y].role])) { if (!A.length) break; A.sort((x, y) => Math.abs(loc(f, e.J[x]).x - DEFX[e.J[i].role]) - Math.abs(loc(f, e.J[y]).x - DEFX[e.J[i].role])); e.marq[i] = A.shift(); } } } }
+    // Courses des partenaires (demande de Maël, 4 déc. 2026 : « en attaque placée favorise des courses avant que je fasse la passe ») : toutes
+    // les 2 à 3 secondes, un voisin du porteur s'engage tout seul vers la zone (un ailier : le long de la zone) ; servi dans sa course, il a
+    // ses 3 pas et son élan. Une seule course à la fois par équipe ; pas dans une situation d'entraînement.
+    if (jeu && !e.tuto && b.porteur >= 0 && !e.J[b.porteur].gb) { const P = e.J[b.porteur], f = P.eq, PL = loc(f, P);
+      if (PL.z < 13.5 && e.t >= e.appelT[f] && !champ(f).some(i => e.J[i].m.course)) {
+        const k = CHAINE.indexOf(placeDe(P)), l = (k < 0 ? ['ARG', 'ARD'] : [CHAINE[k - 1], CHAINE[k + 1]]).filter(Boolean).map(x => auPoste(e, f, x)).filter(i => i !== undefined && !(e.J[i].exclu > e.t) && !e.J[i].air);
+        e.appelT[f] = e.t + 1.8 + e.r() * 1.4;
+        if (l.length) { const a = e.J[l[Math.floor(e.r() * l.length)]], s = ATT[placeDe(a)], aile = Math.abs(s[0]) > 8, x = aile ? s[0] * .72 : s[0] * .55 + PL.x * .2;
+          a.m.course = {pts: [mon(f, {x, z: zoneZ(x, aile ? 7 : 8.3)})], k: 0, t: e.t + 2.4, long: 0, fin: false, auto: true}; e.ev.push(`appel:${a.i}`); } } }
+    // fatigue : sur le terrain elle monte (plus vite en courant, moins avec du PHY ; une équipe sans banc : à 60 %), sur le banc elle redescend
+    if (jeu && !e.tuto) { for (const j of e.J) if (!j.gb && !(j.exclu > e.t)) j.fat = Math.min(1, j.fat + (.0035 + .0045 * cl(Math.hypot(j.vx, j.vz) / j.p.vmax)) * (1.15 - .3 * j.p.tenue) * (e.banc[j.eq] ? 1 : .6) * dt);
+      for (const B of e.banc) for (const r of B || []) if (r) r.fat = Math.max(0, r.fat - .006 * dt); }
     let atterri = -1; e.contact = false;
     for (const j of e.J) {
       if (j.gb) continue;
@@ -684,6 +762,10 @@ const Match7 = (() => {
       if (b.porteur === j.i && j.stoppe && !j.air) frein = 0;
       const enAir = j.air;
       if (bouger(e, j, j.air ? {} : c, frein) && b.porteur === j.i) atterri = j.i;
+      // trois pas : sous la pression d'un défenseur (à moins de SEUL mètres), le porteur n'a que 3 pas ; ensuite il s'arrête, 3 secondes pour passer ou tirer
+      if (actif && b.porteur === j.i && !j.air && !j.stoppe && !g?.elan && loc(j.eq, j).z < PLACEE && champ(1 - j.eq).some(i => !(e.J[i].exclu > e.t) && dist(e.J[i], j) < SEUL && loc(j.eq, e.J[i]).z < loc(j.eq, j).z + .5)) {   /* un défenseur revenu à sa hauteur ou devant lui ; un adversaire qui le poursuit ne compte pas */
+        j.pasD += Math.hypot(j.vx, j.vz) * dt;
+        if (j.pasD >= j.p.pasMax) { j.stoppe = e.t + 3; e.appelT[j.eq] = Math.min(e.appelT[j.eq], e.t + .2); e.ev.push('trois-pas:' + j.eq); } }
       if (h && !enAir && j.air) e.ev.push(`geste:${b.porteur === j.i ? 'sauter' : j.eq !== e.poss ? 'contrer' : 'sauter'}:${j.i}`);
     }
     for (const eq of [0, 1]) e.bPrev[eq] = !!cmds[eq]?.b;
@@ -766,6 +848,6 @@ const Match7 = (() => {
       arreter: () => Object.assign([{c: N, t: 30, j: e => !!(e.tir && e.tir.f === 1 && !e.tir.fini)}, {gardien: true}], {boucle: true}),
     };
   })();
-  return {creer, pas, avancer, rythme, TICK, copier, empreinte, propre, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS};
+  return {creer, pas, avancer, rythme, TICK, copier, empreinte, propre, loc, qualite, ciblePasse: cibleePasse, ROLES, ATT, PASSIF, CHARGE, NOM_TIR, DEMOS, STYLES, styleDe, bilan, fatK, PAS3};
 })();
 if (typeof module !== 'undefined') module.exports = Match7;

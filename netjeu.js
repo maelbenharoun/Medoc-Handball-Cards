@@ -16,7 +16,9 @@ const NetJeu = (() => {
     if (!place || !c) return c;
     const r = {...c, mx: -(c.mx || 0), mz: -(c.mz || 0)};
     if (c.main) r.main = {x: -c.main.x, y: c.main.y};
-    if (c.course) r.course = {i: autre(c.course.i), pts: c.course.pts.map(p => ({x: -p.x, z: 40 - p.z}))};
+    const course = k => ({i: autre(k.i), pts: k.pts.map(p => ({x: -p.x, z: 40 - p.z}))});
+    if (c.course) r.course = course(c.course);
+    if (c.courses) r.courses = c.courses.map(course);   // un schéma : plusieurs courses (les changements, eux, se disent par poste : rien à retourner)
     return r;
   }
   // le match vu de la place 1 : équipes échangées, terrain retourné (x → −x, z → 40 − z). Les valeurs données « du point de vue de l'équipe
@@ -34,6 +36,9 @@ const NetJeu = (() => {
     if (b.libre && b.libre.f !== undefined) b.libre.f = eq(b.libre.f);
     if (v.tir) { v.tir.f = eq(v.tir.f); v.tir.de = autre(v.tir.de); }
     v.ctl = [autre(v.ctl[1]), autre(v.ctl[0])]; v.score = [v.score[1], v.score[0]]; v.poss = eq(v.poss); if (v.stats) v.stats = [v.stats[1], v.stats[0]];
+    if (v.but) { v.but.f = eq(v.but.f); v.but.de = autre(v.but.de); }
+    if (v.cele) { v.cele.f = eq(v.cele.f); v.cele.de = autre(v.cele.de); v.cele.v = [v.cele.v[1], v.cele.v[0]]; }
+    if (v.banc) v.banc = [v.banc[1], v.banc[0]]; if (v.chg) v.chg = [v.chg[1], v.chg[0]]; if (v.appelT) v.appelT = [v.appelT[1], v.appelT[0]];
     v.ev = [];
     return v;
   }
@@ -42,7 +47,7 @@ const NetJeu = (() => {
     if (!place) return x;
     const p = x.split(':'), d = p[p.length - 1];
     if (p.length < 2 || !/^\d+$/.test(d)) return x;
-    p[p.length - 1] = String(p[0] === 'geste' || p[0] === 'course' ? autre(+d) : 1 - +d);
+    p[p.length - 1] = String(p[0] === 'geste' || p[0] === 'course' || p[0] === 'changement' || p[0] === 'appel' ? autre(+d) : 1 - +d);
     return p.join(':');
   }
 
@@ -130,7 +135,8 @@ const NetJeu = (() => {
     const stats = (s, cles) => { const r = {}; for (const k of cles) { const v = Math.round(+(s && s[k])); r[k] = v >= 1 ? Math.min(99, v) : 60; } return r; };
     const un = (j, cles, d) => { const n = Math.round(+(j && j.num)); return {nom: texte(j && j.nom, d), num: n >= 1 && n <= 99 ? n : undefined, gaucher: !!(j && j.gaucher), s: stats(j && j.s, cles)}; };
     const l = E && Array.isArray(E.joueurs) ? E.joueurs : [];
-    return {joueurs: roles.map((role, i) => ({role, ...un(l.find(x => x && x.role === role) || l[i], CHAMP, 'Joueur')})), gb: un(E && E.gb, GB, 'Gardien')};
+    const banc = E && Array.isArray(E.banc) ? roles.map(role => E.banc.find(x => x && x.role === role)).filter(Boolean).map(j => ({role: j.role, ...un(j, CHAMP, 'Joueur')})) : [];
+    return {joueurs: roles.map((role, i) => ({role, ...un(l.find(x => x && x.role === role) || l[i], CHAMP, 'Joueur')})), gb: un(E && E.gb, GB, 'Gardien'), ...(banc.length ? {banc} : {})};
   }
   // La liaison d'un match à deux : j'entre dans la salle du relais (relais/relais.js), nous échangeons nos équipes (o.moi = {e, g, nom}),
   // ou o.lui les donne d'avance (défi du jeu : le serveur donne les deux équipes) ; o.ouvrir(L) ouvre le terrain (L.lui = l'équipe adverse, L.net = à donner à match7 : cfg.net), et la partie commence quand les deux
