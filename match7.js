@@ -13,8 +13,11 @@ const Match7 = (() => {
   const G = 9.81, R = .095, CHARGE = .45, PASSIF = 30;
   // Trois pas (demande de Maël, 4 déc. 2026 : « seul en contre-attaque laisse-le dribbler, en attaque placée 3 pas doivent suffire ») :
   // le porteur dribble librement tant qu'aucun défenseur de champ n'est à moins de SEUL mètres de lui, à sa hauteur ou devant lui ; sinon il a PAS3 mètres (3 pas)
-  // balle en main, puis il s'arrête : 3 secondes pour passer ou tirer (comme un dribble arrêté). Un saut pris avant garde l'élan.
-  const PAS3 = 3.6, SEUL = 3.2, PLACEE = 14;   // PLACEE : à moins de 14 m du but attaqué, c'est l'attaque placée ; plus loin (montée de balle, contre-attaque), le dribble est libre
+  // balle en main (ballon tenu : y mettre la main est une faute). Au-delà (demande de Maël, 6 déc. 2026 : « si on dépasse les 3 pas il faut lancer
+  // automatiquement le dribble, par contre le dribble devant un joueur est risqué car il peut piquer la balle ») : il dribble tout seul (pasD >= pasMax,
+  // événement dribble) et continue d'avancer ; un défenseur à portée peut alors lui prendre le ballon : harceler (B) pour un joueur, avec DRIB_BONUS de
+  // chance en plus ; un défenseur de l'ordinateur essaie tout seul, DRIB_REAC s après le début du dribble, à DRIB_ORDI fois la chance d'un joueur.
+  const PAS3 = 3.6, SEUL = 3.2, PLACEE = 14, DRIB_BONUS = .1, DRIB_ORDI = .6, DRIB_REAC = .45;   // PLACEE : à moins de 14 m du but attaqué, c'est l'attaque placée ; plus loin (montée de balle, contre-attaque), le dribble est libre
   // Styles de jeu (4 déc. 2026) : chaque joueur a un style, celui de sa meilleure stat (à égalité : la première de la liste), qui change
   // un détail de son jeu. Champ : TIR, PAS, VIT, PHY, MEN, DÉF ; gardien : RÉF, PLA, PHY.
   const STYLES = {
@@ -66,10 +69,9 @@ const Match7 = (() => {
     if (c.tir && typeof c.tir === 'object') { const T = c.tir; r.tir = {ax: nb(T.ax, -2, 2), ay: nb(T.ay, -2, 2)}; if (TIRS_OK.indexOf(T.type) >= 0) r.tir.type = T.type; if (+T.cote) r.tir.cote = +T.cote > 0 ? 1 : -1; if (+T.dx) r.tir.dx = nb(T.dx, -1, 1); }
     const course = k => ({i: Math.floor(nb(k.i, 0, 13)), pts: k.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))});
     if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = course(c.course);
-    // schéma (plusieurs courses lancées d'un toucher, 4 au plus), changements demandés (postes de champ 0 à 5), célébration à passer
+    // schéma (plusieurs courses lancées d'un toucher, 4 au plus), changements demandés (postes de champ 0 à 5)
     if (Array.isArray(c.courses)) { const l = c.courses.slice(0, 4).filter(k => k && typeof k === 'object' && Array.isArray(k.pts)).map(course); if (l.length) r.courses = l; }
     if (Array.isArray(c.chg)) { const l = []; for (const x of c.chg.slice(0, 6)) { const k = Math.floor(nb(x, 0, 5)); if (l.indexOf(k) < 0) l.push(k); } if (l.length) r.chg = l; }
-    if (c.passer) r.passer = true;
     return r;
   }
   function avancer(e, cmds = []) { e.rythme = rythme(e, cmds); return pas(e, TICK * e.rythme, cmds); }
@@ -161,7 +163,7 @@ const Match7 = (() => {
         : {x: DEFX[j.role], z: zoneZ(DEFX[j.role], 6.45)};
       const w = mon(eq, l); j.x = w.x; j.z = w.z; j.cap = j.eq === 0 ? Math.PI : 0;
     }
-    e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}]; e.cele = null;
+    e.poss = eq; e.tPoss = 0; e.tir = null; e.accro = 0; e.ia = [{}, {}];
     Object.assign(e.b, {porteur: eq * 7 + 2, vol: null, libre: null}); e.ctl = [2, 9]; e.serie++;
     recu(e, eq * 7 + 2);
   }
@@ -337,8 +339,7 @@ const Match7 = (() => {
         const poteau = (Math.abs(Math.abs(lb.x) - 1.54) < .1 && lb.y < 2.1) || (Math.abs(lb.y - 2.04) < .1 && Math.abs(lb.x) < 1.6);
         if (poteau) { rendre(e, 1 - f, 'poteau'); return; }
         if (Math.abs(lb.x) < 1.5 && lb.y < 2) { e.score[f]++; T.fini = true; e.but = {f, x: lb.x, y: lb.y, de: T.de}; e.ev.push('but:' + f); const bu = e.J[T.de]; bu.st.b++; if (bu.m.recuDe != null && e.J[bu.m.recuDe].eq === f) e.J[bu.m.recuDe].st.p++;
-          // après un but : la célébration et le ralenti (5,2 s), que les joueurs peuvent passer (commande passer, voir pas) ; 2 s dans un tuto ou un duel
-          e.cele = e.tuto ? null : {f, de: T.de, v: [false, false]}; pause(e, e.tuto ? 2 : 5.2, {eng: 1 - f}); }
+          pause(e, 2, {eng: 1 - f}); }
         else { rendre(e, 1 - f, 'dehors'); return; }
       }
     }
@@ -439,17 +440,18 @@ const Match7 = (() => {
   // place si tu es trop loin de lui ») : la main part vers le ballon, à n'importe quelle distance. À portée (1,3 à 1,8 m selon la DÉF) d'un porteur
   // qui dribble (au sol, en mouvement, pas stoppé) : ballon récupéré. Trop loin : mon joueur reste sur place 0,6 s. À portée d'un porteur qui ne
   // dribble pas (ballon tenu, en l'air) : la main touche le bras, coup franc.
-  function voler(e, j, por) {
+  function voler(e, j, por, k = 1) {
     // une tentative à la fois (demande de Maël, 2 déc. 2026) : le geste (main vers le ballon) dure 0,9 s et ne se relance pas avant sa fin ;
     // pendant ce temps mon joueur, penché vers le ballon, se déplace à moitié moins vite
     if (e.t < (j.m.volT || 0)) return;
     j.m.volT = e.t + .9; geste(e, j, 'vol-ballon-essai', .9);
     const d = Math.hypot(por.x - j.x, por.z - j.z), portee = 1.3 + .5 * j.p.prise;
     if (d > portee) { j.gele = e.t + .6; j.vx = j.vz = 0; e.ev.push('vol-rate:' + j.eq); return; }
-    if (!por.air && !por.stoppe && Math.hypot(por.vx, por.vz) > .8) {
+    const sousP = por.pasD > 0 && !e.tuto && !e.duel, tenu = sousP && por.pasD < por.p.pasMax;   /* ses 3 pas, ballon en main : pas de vol possible, c'est une faute */
+    if (!por.air && !por.stoppe && !tenu && Math.hypot(por.vx, por.vz) > .8) {
       // une part de chance (demande de Maël, 2 déc. 2026 : à coup sûr, le vol était trop fort) : 50 % à niveau égal, de 20 à 80 % selon ma DÉF
       // contre sa PAS ; raté, la main touche quand même le ballon : il arrête son dribble, comme si je lui avais foncé dessus (3 secondes)
-      if (e.demoVol || e.r() < cl(.5 + .6 * (j.p.prise - p01.pas(por)), .2, .8)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); j.st.i++; e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
+      if (e.demoVol || e.r() < k * cl(.5 + (sousP ? DRIB_BONUS : 0) + .6 * (j.p.prise - p01.pas(por)), .2, .85)) { e.b.porteur = j.i; e.poss = j.eq; e.tPoss = 0; recu(e, j.i); j.st.i++; e.ev.push('interception:' + j.eq); e.ev.push(`geste:vol-ballon:${j.i}`); }
       else { por.stoppe = e.t + 3; por.vx = por.vz = 0; por.btn = false; por.ch = 0; e.ev.push('vol-manque:' + j.eq); e.ev.push('dribble-stoppe:' + por.eq); if (e.ia[por.eq]) Object.assign(e.ia[por.eq], {drive: false, tDec: e.t + .35}); }
     }
     else { coupFranc(e, por); j.gele = e.t + .6; }
@@ -589,7 +591,7 @@ const Match7 = (() => {
     const duree = e.t - m.td, pret = (D.dZone(L.x, L.z) < 7.3 && !gene) || duree > 3.2;
     if (duree > 2.2 && gene && D.dZone(L.x, L.z) > 8.5) { m.drive = false; m.tDec = e.t; }   // bloqué loin du but : il ressort le ballon
     if (pret && m.t0 === null) m.t0 = e.t;
-    if (m.t0 === null && j.pasD > 0 && pa.pasMax - j.pasD < .24 * Math.hypot(j.vx, j.vz)) { m.t0 = e.t; m.hold = .14; }   // ses 3 pas vont finir : il s'élève avant d'être arrêté
+    if (m.t0 === null && j.pasD > 0 && pa.pasMax - j.pasD < .24 * Math.hypot(j.vx, j.vz)) { m.t0 = e.t; m.hold = .14; }   // ses 3 pas vont finir : il s'élève plutôt que de dribbler devant un défenseur
     const s = f === 0 ? 1 : -1;
     return {mx: mx * s, mz: (m.t0 !== null ? Math.min(mz, -.6) : mz) * s, btn: m.t0 !== null && e.t - m.t0 < m.hold};
   }
@@ -691,10 +693,7 @@ const Match7 = (() => {
     for (const q of [0, 1]) { const c = cmds[q]; if (!c) continue;
       if (c.course) lancerCourse(e, q, c.course);
       if (c.courses) for (const k of c.courses) lancerCourse(e, q, k);   // un schéma : plusieurs courses d'un toucher
-      if (c.chg) for (const k of c.chg) if (k >= 0 && k < 6) e.chg[q] ^= 1 << k;   // demander un changement, ou l'annuler
-      if (c.passer && e.cele) e.cele.v[q] = true; }
-    // la célébration d'un but se passe quand tous les joueurs aux commandes l'ont demandé (seul : dès que je le demande)
-    if (e.cele && e.phase === 'pause' && e.humain.some(Boolean) && [0, 1].every(q => !e.humain[q] || e.cele.v[q])) { e.tPause = Math.min(e.tPause, e.t + .15); e.cele.v = [false, false]; e.cele.passe = true; }
+      if (c.chg) for (const k of c.chg) if (k >= 0 && k < 6) e.chg[q] ^= 1 << k; }   // demander un changement, ou l'annuler
     changements(e);
     const b = e.b, jeu = e.phase === 'jeu';
     if (e.phase === 'pause' && e.t >= e.tPause) {
@@ -763,10 +762,12 @@ const Match7 = (() => {
       if (b.porteur === j.i && j.stoppe && !j.air) frein = 0;
       const enAir = j.air;
       if (bouger(e, j, j.air ? {} : c, frein) && b.porteur === j.i) atterri = j.i;
-      // trois pas : sous la pression d'un défenseur (à moins de SEUL mètres), le porteur n'a que 3 pas ; ensuite il s'arrête, 3 secondes pour passer ou tirer
+      // trois pas : sous la pression d'un défenseur (à moins de SEUL mètres), le porteur a 3 pas balle en main ; ensuite il dribble tout seul, et un défenseur à portée peut lui prendre le ballon
       if (actif && !e.duel /* duel 1 contre 1 : personne à qui passer, le dribble reste libre */ && b.porteur === j.i && !j.air && !j.stoppe && !g?.elan && loc(j.eq, j).z < PLACEE && champ(1 - j.eq).some(i => !(e.J[i].exclu > e.t) && dist(e.J[i], j) < SEUL && loc(j.eq, e.J[i]).z < loc(j.eq, j).z + .5)) {   /* un défenseur revenu à sa hauteur ou devant lui ; un adversaire qui le poursuit ne compte pas */
         j.pasD += Math.hypot(j.vx, j.vz) * dt;
-        if (j.pasD >= j.p.pasMax) { j.stoppe = e.t + 3; e.appelT[j.eq] = Math.min(e.appelT[j.eq], e.t + .2); e.ev.push('trois-pas:' + j.eq); } }
+        if (j.pasD >= j.p.pasMax && j.pasD - Math.hypot(j.vx, j.vz) * dt < j.p.pasMax) { e.dribT = e.t; e.appelT[j.eq] = Math.min(e.appelT[j.eq], e.t + .2); e.ev.push('dribble:' + j.eq); }   /* ses 3 pas sont faits : il dribble */
+        /* dribble devant un défenseur : celui de l'ordinateur le plus proche, à portée, tente de prendre le ballon */
+        if (j.pasD >= j.p.pasMax && Math.hypot(j.vx, j.vz) > .8 && !e.humain[1 - j.eq] && !e.tuto && e.t - (e.dribT || 0) > DRIB_REAC) { const d = champ(1 - j.eq).map(i => e.J[i]).filter(q => !(q.exclu > e.t) && !q.air && !(q.gele > e.t) && dist(q, j) < 1.3 + .5 * q.p.prise).sort((x, y) => dist(x, j) - dist(y, j))[0]; if (d) voler(e, d, j, DRIB_ORDI); } }
       if (h && !enAir && j.air) e.ev.push(`geste:${b.porteur === j.i ? 'sauter' : j.eq !== e.poss ? 'contrer' : 'sauter'}:${j.i}`);
     }
     for (const eq of [0, 1]) e.bPrev[eq] = !!cmds[eq]?.b;

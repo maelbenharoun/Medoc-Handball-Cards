@@ -37,7 +37,6 @@ const NetJeu = (() => {
     if (v.tir) { v.tir.f = eq(v.tir.f); v.tir.de = autre(v.tir.de); }
     v.ctl = [autre(v.ctl[1]), autre(v.ctl[0])]; v.score = [v.score[1], v.score[0]]; v.poss = eq(v.poss); if (v.stats) v.stats = [v.stats[1], v.stats[0]];
     if (v.but) { v.but.f = eq(v.but.f); v.but.de = autre(v.but.de); }
-    if (v.cele) { v.cele.f = eq(v.cele.f); v.cele.de = autre(v.cele.de); v.cele.v = [v.cele.v[1], v.cele.v[0]]; }
     if (v.banc) v.banc = [v.banc[1], v.banc[0]]; if (v.chg) v.chg = [v.chg[1], v.chg[0]]; if (v.appelT) v.appelT = [v.appelT[1], v.appelT[0]];
     v.ev = [];
     return v;

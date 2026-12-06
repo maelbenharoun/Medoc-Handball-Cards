@@ -2435,9 +2435,9 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .m7-banc small { position: absolute; right: -6px; top: -6px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #ff6a4d; color: #fff; font: 800 .72rem/18px system-ui, sans-serif; }
 .m7-banc small:empty { display: none; }
 .m7-banc.alerte button { border-color: #ff6a4d; }
-.du-pov .m7-banc, .du-pov .m7-sch, .du-fini .m7-banc, .du-fini .m7-sch, .m7-ralenti .m7-banc { display: none; }
+.du-pov .m7-banc, .du-pov .m7-sch, .du-fini .m7-banc, .du-fini .m7-sch { display: none; }
 .m7-bancp { left: 10px; right: 10px; top: calc(140px + env(safe-area-inset-top)); z-index: 6; max-width: 420px; margin: 0 auto; padding: 12px; border-radius: 16px; background: rgba(12, 18, 28, .94); border: 1px solid var(--line); display: grid; gap: 6px; }
-.m7-bancp[hidden], .m7-banc[hidden], .m7-cele[hidden] { display: none; }
+.m7-bancp[hidden], .m7-banc[hidden] { display: none; }
 .m7-bancp h3 { margin: 0; display: flex; justify-content: space-between; align-items: center; font-size: 1rem; }
 .m7-bancp h3 button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
 .m7-bancp p { margin: 0 0 4px; font-size: .78rem; color: var(--muted); }
@@ -2451,11 +2451,6 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .m7-chg .fr { font-style: normal; font-size: .74rem; font-weight: 700; color: #8af2b2; }
 .m7-chg .fr.orange { color: #ffb347; } .m7-chg .fr.rouge { color: #ff6a4d; }
 .m7-tous { margin-top: 4px; padding: 10px; border-radius: 10px; border: 1px solid rgba(255, 210, 87, .5); background: rgba(255, 210, 87, .1); color: #ffd257; font: 800 .86rem system-ui, sans-serif; cursor: pointer; }
-.m7-cele { left: 0; right: 0; bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; pointer-events: none; }
-.m7-cele b { font: 800 1.1rem "Barlow Condensed", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 8px #000; }
-.m7-cele b:empty { display: none; }
-.m7-cele button { pointer-events: auto; padding: 12px 22px; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .8); background: rgba(12, 18, 28, .7); color: #fff; font: 800 .95rem system-ui, sans-serif; cursor: pointer; }
-.t3:has(.m7-cele:not([hidden])) .du-btn, .t3:has(.m7-cele:not([hidden])) .du-btn2, .t3:has(.m7-cele:not([hidden])) .du-joy, .t3:has(.m7-cele:not([hidden])) .du-temps { opacity: 0; pointer-events: none; }
 /* éditeur de schémas (touches.js) : demi-terrain vu de dessus, le but en haut */
 .sch-ed .dmd-b { width: min(100%, 420px); display: grid; gap: 10px; max-height: 96vh; overflow: auto; }
 .sch-ed h3, .sch-ed p { margin: 0; } .sch-ed p { font-size: .84rem; color: var(--muted); }

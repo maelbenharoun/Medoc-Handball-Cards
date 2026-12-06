@@ -1410,13 +1410,12 @@ export async function match7(sc, cfg) {
   let e = null, J3 = [], pars = [null, null], porAvant = -1, fini = false, aideVue = 0;
   // ── Ajouts du 4 déc. 2026 (demandes de Maël). Les éléments sont créés ici : les pages qui ouvrent un match n'ont rien à changer.
   // Pastilles des 3 pas ; schémas (4 raccourcis qui lancent des courses de partenaires, ceux de Touches.schemas) ; banc (fraîcheur et
-  // changements) ; après un but : célébration du buteur, ralenti du but (rejoué d'après des copies du match), bouton « Passer ».
+  // changements).
   const ui = (cls, html) => { let n = z.querySelector('.' + cls); if (!n) { n = document.createElement('div'); n.className = cls + ' m7-ui'; z.appendChild(n); } n.innerHTML = html; return n; };
   const vraiMatch = !TU && !cfg.duel, SCH = vraiMatch && typeof Touches !== 'undefined' && Touches.schemas ? Touches.schemas() : [];
   const pasEl = ui('m7-pas', '<i></i><i></i><i></i><i></i>');
   const schEl = ui('m7-sch', SCH.map((x, i) => `<button type="button" data-m7-sch="${i}" aria-label="Schéma ${i + 1} : ${x.nom}">${i + 1}</button>`).join(''));
   const bancBtn = ui('m7-banc', '<button type="button" data-m7-banc aria-label="Banc et changements">🔁<small></small></button>'), bancP = ui('m7-bancp', ''); bancP.hidden = true; bancBtn.hidden = true;
-  const celeEl = ui('m7-cele', '<b></b><button type="button" data-m7-passer>Passer ›</button>'); celeEl.hidden = true;
   const fr = x => Math.round(100 - 100 * (x || 0)), zoneFr = x => x > .6 ? ' rouge' : x > .35 ? ' orange' : '';
   let bancVu = '';
   const majBanc = () => { const B = e.banc?.[0]; bancBtn.hidden = !vraiMatch || !B || fini; if (bancBtn.hidden) { bancP.hidden = true; return; }
@@ -1427,14 +1426,7 @@ export async function match7(sc, cfg) {
       return `<button type="button" class="m7-chg${dem >> k & 1 ? ' dem' : ''}" ${r ? `data-m7-chg="${k}"` : 'disabled'}><em>${j.role}</em><span><b>${j.nom}</b><i class="fr${zoneFr(j.fat)}">${fr(j.fat)} %</i></span><u>${dem >> k & 1 ? 'demandé' : '⇄'}</u><span>${r ? `<b>${r.nom}</b><i class="fr${zoneFr(r.fat)}">${fr(r.fat)} %</i>` : '<b>—</b>'}</span></button>`; }).join('') +
       '<button type="button" class="m7-tous" data-m7-tous>⇄ Sortir tous les fatigués</button>';
     if (h !== bancVu) { bancVu = h; bancP.innerHTML = h; } };
-  // après un but : cele = {t0 (temps réel), f, de, ral: les copies du ralenti}. hist : les copies du match (30 par seconde de jeu, 2,2 s)
-  let cele = null, camRep = null, hist = [], histT = -9;
-  const noter = () => { if (!vraiMatch || S.leger || cele || e.phase === 'fin' || Math.abs(e.t - histT) < 1 / 30) return; histT = e.t; hist.push(M.copier(e)); while (hist.length > 1 && e.t - hist[0].t > 2.2) hist.shift(); };
-  const entre = (A, B, t) => { const k = cl((t - A.t) / Math.max(1e-6, B.t - A.t)), l = (a, b) => a + (b - a) * k;
-    return {...A, t, J: A.J.map((j, i) => ({...j, x: l(j.x, B.J[i].x), y: l(j.y, B.J[i].y), z: l(j.z, B.J[i].z)})), b: {...A.b, x: l(A.b.x, B.b.x), y: l(A.b.y, B.b.y), z: l(A.b.z, B.b.z)}}; };
-  const finCele = () => { cele = null; camRep = null; celeEl.hidden = true; z.classList.remove('m7-ralenti'); hist = []; };
   const toucherUI = ev => { const t = ev.target, d = k => t.closest(`[${k}]`);
-    if (d('data-m7-passer')) { C.passer = true; if (NET && cfg.duo && !NET.info?.parti) celeEl.querySelector('button').textContent = 'En attente de l’adversaire…'; return; }
     if (d('data-m7-banc')) { bancP.hidden = !bancP.hidden; bancVu = ''; majBanc(); return; }
     if (d('data-m7-chg')) { C.chg = [+d('data-m7-chg').dataset.m7Chg]; vibrer(10); return; }
     if (d('data-m7-tous')) { const B = e.banc?.[0] || [], dem = e.chg?.[0] || 0, l = []; e.J.slice(0, 6).forEach((j, k) => { if (B[k] && !(dem >> k & 1) && j.fat > .35 && B[k].fat < j.fat - .15) l.push(k); }); if (l.length) C.chg = l; else A.toast('Personne à sortir : tes joueurs sont frais'); return; }
@@ -1468,7 +1460,7 @@ export async function match7(sc, cfg) {
     else if (TU) { annonce(M.DEMOS[TU.geste] ? 'À toi !' : TU.nom, TU.cote === 'def' ? 'Situation d’entraînement : fais le geste en défense' : 'Situation d’entraînement : tu as le ballon', null, 1800); miniAide(''); }
     else if (cfg.duel) { annonce('Attaque', `${noms[0]} contre ${noms[1]}`, null, 1300); miniAide('A : saute, puis dessine ton tir jusqu’au but'); }
     else { annonce('Coup d’envoi', `${noms[0]} contre ${noms[1]}`, null, 1500); miniAide('A : saute, puis dessine ton tir · B : passe'); }
-    vue = ''; vueFin = 0; C.tir = C.main = C.course = C.courses = C.chg = null; C.passer = false; effacerTrait(); finCele(); histT = -9; bancP.hidden = true; bancVu = ''; majBanc();
+    vue = ''; vueFin = 0; C.tir = C.main = C.course = C.courses = C.chg = null; effacerTrait(); bancP.hidden = true; bancVu = ''; majBanc();
     if (cfg.moment) { annonce(cfg.moment.nom, cfg.moment.but, null, 2600); miniAide(cfg.moment.but); }
   }
   function evenements() {
@@ -1483,12 +1475,12 @@ export async function match7(sc, cfg) {
       }
       if (n === 'tuto-ok') { okT ||= tReel || 1e-3; continue; }
       if (n === 'appel') continue;
-      if (n === 'trois-pas') { if (moi && !demo) { vibrer(15); if (TU) { miniAide('3 pas : passe ou tire, tu as 3 secondes'); aideVue = e.t; } else annonce('3 pas !', 'Passe ou tire : 3 secondes', 'r-rate', 900); } continue; }
+      if (n === 'dribble') { if (moi && !demo && !fini) { vibrer(15); miniAide('Tu dribbles : devant un défenseur, il peut te prendre le ballon'); aideVue = e.t; } continue; }
       if (n === 'changement') { const i = +qui, j = e.J[i], o = J3[i]; if (o) { const pris = new Set(e.J.filter(x => x.eq === j.eq && x.i !== i).map(x => J3[x.i].numJ)); let k = Number.isInteger(j.num) && j.num > 0 && j.num < 100 ? j.num : 2; while (pris.has(k)) k++; o.numJ = k; o.numero(k, j.eq !== 0); o.gauche(!!j.gaucher); }
         if (j.eq === 0) { miniAide(`Changement : ${j.nom} entre`); aideVue = e.t; } bancVu = ''; continue; }   // le geste est fait : on laisse voir son résultat (boucle)
       if (n === 'exclusion') { son('sifflet'); annonce(moi ? '2 minutes !' : '2 minutes pour eux', moi ? 'Ton joueur sort un moment' : '', moi ? 'r-rate' : 'r-but', 1500); continue; }
       if (TU && ['mi-temps', 'fin', 'engagement', 'zone', 'passif'].includes(n)) continue;
-      if (n === 'but') { J3[e.but.de].joieT = e.t; if (vraiMatch) { cele = {t0: tReel, f: +qui, de: e.but.de, tBut: e.t, ral: hist.length > 8 ? hist : null}; hist = []; celeEl.hidden = false; celeEl.querySelector('b').textContent = ''; celeEl.querySelector('button').textContent = 'Passer ›'; } S.buts[+qui].bosse(M.loc(+qui, {x: e.but.x, z: 0}).x, Math.min(1.9, e.but.y)); annonce(moi ? 'BUT !' : 'But encaissé', `${e.J[e.but.de].nom} · ${e.score[0]} – ${e.score[1]}`, moi ? 'r-but' : 'r-rate', 1800); son(moi ? 'but' : 'encaisse'); vibrer(moi ? [30, 40, 60] : 40); majScore(); }
+      if (n === 'but') { J3[e.but.de].joieT = e.t; S.buts[+qui].bosse(M.loc(+qui, {x: e.but.x, z: 0}).x, Math.min(1.9, e.but.y)); annonce(moi ? 'BUT !' : 'But encaissé', `${e.J[e.but.de].nom} · ${e.score[0]} – ${e.score[1]}`, moi ? 'r-but' : 'r-rate', 1800); son(moi ? 'but' : 'encaisse'); vibrer(moi ? [30, 40, 60] : 40); majScore(); }
       else if (n === 'arret') { son(moi ? 'parade' : 'arret'); annonce(moi ? 'Arrêt !' : 'Arrêté !', '', moi ? 'r-but' : 'r-rate', 900); }
       else if (n === 'contre') { son('arret'); annonce(moi ? 'Contre !' : 'Contré !', '', moi ? 'r-but' : 'r-rate', 900); }
       else if (n === 'poteau') { son('poteau'); annonce('Poteau !', '', null, 900); }
@@ -1501,10 +1493,10 @@ export async function match7(sc, cfg) {
       else if (n === 'parfait' && moi) { vibrer([15, 20, 30]); z.classList.add('du-parfait'); MJ.timers.push(setTimeout(() => z.classList.remove('du-parfait'), 700)); }
       else if (n === 'tir') { son('tap'); if (e.tir?.f === 0 && e.tir.elan < .4 && !demo) { miniAide('Tir sans élan : cours avant de sauter, le ballon part bien plus fort'); aideVue = e.t; } if (e.tir?.f === 1) { vibrer(12); miniAide('Mode gardien : déplace ta parade au stick, ou dessine-la jusqu’au ballon'); aideVue = e.t; } }
       else if (n === 'saut' && e.poss === 0 && !sansTir) { vibrer(12); miniAide('Dessine ton tir : de ton joueur jusqu’au but'); aideVue = e.t; }
-      else if (n === 'engagement') { finCele(); son('sifflet'); }
+      else if (n === 'engagement') son('sifflet');
       else if (n === 'manche') { const att = e.duel.n % 2 === 0; son('sifflet'); majScore(); annonce(att ? 'Attaque' : 'Défense', att ? 'À toi de marquer' : `${noms[1]} attaque`, null, 1200); miniAide(att ? 'A : saute, puis dessine ton tir jusqu’au but' : 'A : neutralise ou contre · B : vole le ballon · dessine la parade de ton gardien'); aideVue = e.t; }
       else if (n === 'perdu') annonce(moi ? 'Ballon perdu' : 'Ballon récupéré !', '', moi ? 'r-rate' : 'r-but', 900);
-      else if (n === 'mi-temps') { finCele(); son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
+      else if (n === 'mi-temps') { son('sifflet'); annonce('Mi-temps', `${e.score[0]} – ${e.score[1]}`, null, 2600); }
       else if (n === 'fin' && !TU) bilan();
     }
   }
@@ -1521,7 +1513,7 @@ export async function match7(sc, cfg) {
   function bilan() {
     fini = true; const [a, b] = e.score, g = a > b, nul = a === b, st = e.stats;
     annonce(nul ? 'Match nul' : g ? 'Victoire !' : 'Défaite', `${noms[0]} ${a} – ${b} ${noms[1]}`, nul ? null : g ? 'r-but' : 'r-rate'); son(g ? 'but' : nul ? 'sifflet' : 'encaisse'); majScore();
-    finCele(); bancBtn.hidden = true; bancP.hidden = true;
+    bancBtn.hidden = true; bancP.hidden = true;
     const MO = cfg.moment, moOk = MO ? !!MO.ok(e.score) : false;
     if (MO) { annonce(moOk ? 'Moment réussi !' : 'Raté…', `${noms[0]} ${a} – ${b} ${noms[1]}`, moOk ? 'r-but' : 'r-rate'); if (moOk) Promise.resolve(MO.reussi?.()).then(txt => { if (MJ.el === el && txt) annonce('Moment réussi !', txt, 'r-but'); }); }
     bas.innerHTML = `<p class="j7-bilan">Tirs ${st[0].tirs} – ${st[1].tirs} · arrêts ${st[0].arrets} – ${st[1].arrets}${MO ? ` · ${MO.but}` : NET ? '' : ` · ${cfg.duel ? 'duel' : 'match'} d’essai, sans pièces`}</p>${NET ? '' : `<button class="btn gold large du-rejouer">${MO && !moOk ? 'Réessayer' : 'Rejouer'}</button>`}<button class="btn ghost large du-fin">Fermer</button>`;
@@ -1559,7 +1551,7 @@ export async function match7(sc, cfg) {
       const but = j.eq === 0 ? 0 : 40, def = j.eq !== e.poss, a = por === j;
       if (a) {   // le porteur : il dribble en courant, tient le ballon à l'arrêt, charge son saut, arme en l'air
         if (j.air || v < .6) o.regarder(0, but); else o.regarder(j.x + j.vx, j.z + j.vz);
-        fondChamp(o, j, {porteur: true, dribble: !j.btn});
+        fondChamp(o, j, {porteur: true, dribble: !j.btn && !(j.pasD > 0 && j.pasD < j.p.pasMax)});   /* ses 3 pas : ballon en main, ensuite il dribble */
         if (o.gs && gesteCombo(o, o.gs, e.t)) { if (GESTES[o.gs.nom]?.de === 'contact') gesteSaut(o, j); }   // débordement, demi-tour, feintes, tirs au sol, reprise de volée
         else { gesteSaut(o, j);
           if (e.t - o.recT < .5) o.geste('reception_droite', suivre(e.t - o.recT, [0, rep.reception_droite.contact], [.5, 1])); }
@@ -1572,13 +1564,13 @@ export async function match7(sc, cfg) {
         else if (o.gs && gesteCombo(o, o.gs, e.t)) {}
         else if (e.t - o.passeT < .35) o.geste('passe_epaule_droite', rythme('passe', ['lacher', 'fin'], e.t - o.passeT, [0, rep.passe_epaule_droite.lacher], [.35, 1]));
         else if (def) gesteContre(o, j, pret, j.m.unBras && e.t < j.m.unBras.t);
-        if (e.t - o.joieT < 1.8 && e.t >= o.joieT) o.geste(cele && i % 2 ? 'joie_but_deux_bras' : 'joie_but_un_bras', (e.t - o.joieT) / 1.8, .15);   // le buteur fête son but
+        if (e.t - o.joieT < 1.8 && e.t >= o.joieT) o.geste('joie_but_un_bras', (e.t - o.joieT) / 1.8, .15);   // le buteur fête son but
       }
     });
     if (por) S.ballon.position.copy(J3[por.i].ballon());
     else { if (e.b.vol) S.enVol = e.b.vol.type === 'passe' ? 'passe' : 'suspension'; S.ballon.position.set(b.x, b.y, b.z); }
     // anneaux : mon joueur ; le receveur de la passe quand j'ai le ballon
-    anMoi.visible = !fini && !vue && !moi.absent && !cele; anMoi.position.set(moi.x, .03, moi.z);
+    anMoi.visible = !fini && !vue && !moi.absent; anMoi.position.set(moi.x, .03, moi.z);
     const cible = jeu && !vue && por === moi ? M.ciblePasse(e, moi, C.mx, C.mz) : -1;
     anPasse.visible = cible >= 0; if (cible >= 0) anPasse.position.set(e.J[cible].x, .03, e.J[cible].z);
     // caméra : haute, derrière le ballon, tournée vers le but que j'attaque
@@ -1589,8 +1581,7 @@ export async function match7(sc, cfg) {
     const mg = large ? 6 : 1.6, pres = v => Math.max(b.x - mg, Math.min(b.x + mg, v));
     cam.x += (pres(b.x * .6) - cam.x) * c; cam.z += (Math.min(50.5, b.z + recul) - cam.z) * c; cam.cx += (pres(b.x * .5) - cam.cx) * c; cam.cz += (b.z - (att ? 3.5 : 1) - cam.cz) * c;
     cam.y = (cam.y || 10) + ((large ? 6.5 : att ? 10 : 11.5) - (cam.y || 10)) * c;
-    const fov = camRep ? camRep.fov : vue === 'tir' ? 66 : vue === 'gb' ? (large ? 46 : 60) : 58; if (S.cam.fov !== fov) { S.cam.fov = fov; S.cam.updateProjectionMatrix(); }
-    if (camRep) S.regarder(camRep.x, camRep.y, camRep.z, camRep.cx, camRep.cy, camRep.cz);   // célébration, ralenti du but
+    const fov = vue === 'tir' ? 66 : vue === 'gb' ? (large ? 46 : 60) : 58; if (S.cam.fov !== fov) { S.cam.fov = fov; S.cam.updateProjectionMatrix(); }
     else if (vue === 'tir' && tireur >= 0) {   // vue du tireur : à hauteur de ses yeux, vers le but ; elle ne bouge plus une fois le tir parti
       // (par-dessus son épaule gauche, 1,5 m derrière lui : on voit son bras, le ballon, et les défenseurs montés au contre devant lui ;
       // Maël, 1er déc. 2026 : « quand il y a des joueurs au contre on doit les voir sur l'écran du tireur » ; aux yeux du tireur, ils étaient hors champ)
@@ -1609,7 +1600,7 @@ export async function match7(sc, cfg) {
     if (bB.lastElementChild.textContent !== lb) bB.lastElementChild.textContent = lb;
     z.classList.toggle('du-def', !att); z.classList.toggle('m7-att', att && jeu && !vue && vraiMatch && !fini);
     // pastilles des 3 pas : autant que de pas permis (3, ou 4 pour une Flèche), allumées à mesure qu'ils sont faits
-    { const mp = por === moi && jeu && !moi.air && !vue && (moi.pasD > .05 || moi.stoppe), np = Math.round((moi.p?.pasMax || 3.6) / 1.2), fait = moi.stoppe ? np : Math.floor((moi.pasD || 0) / 1.2 + .02), cls = 'm7-pas m7-ui' + (mp ? ' on' : '') + (moi.stoppe ? ' fin' : '');
+    { const mp = por === moi && jeu && !moi.air && !vue && (moi.pasD > .05 || moi.stoppe), np = Math.round((moi.p?.pasMax || 3.6) / 1.2), fait = moi.stoppe ? np : Math.min(np, Math.floor((moi.pasD || 0) / 1.2 + .02)), cls = 'm7-pas m7-ui' + (mp ? ' on' : '') + (moi.stoppe || fait >= np ? ' fin' : '');
       if (pasEl.className !== cls) pasEl.className = cls; if (mp) for (let k = 0; k < 4; k++) { const c2 = k >= np ? 'x' : k < fait ? 'f' : ''; if (pasEl.children[k].className !== c2) pasEl.children[k].className = c2; } }
     temps.style.transform = `scaleX(${cl(1 - e.tPoss / M.PASSIF)})`;
     accro.style.transform = `scaleX(${cl(e.accro / (e.seuil || 1))})`; z.classList.toggle('du-contact', e.accro > .05 && jeu && att);
@@ -1694,24 +1685,14 @@ export async function match7(sc, cfg) {
       } else accPas = Math.min(accPas + dt, M.TICK * 12);
       while (!NET && accPas >= M.TICK) { accPas -= M.TICK; M.avancer(e, [{sansTir, dessin, mx: sg ? 0 : K.mx || 0, mz: sg ? 0 : K.mz || 0, a: !!K.a && !(sansTir && moi.air), b: !!K.b, ax: K.mx || 0, ay: -(K.mz || 0), tir: C.tir, course: C.course, courses: C.courses, chg: C.chg, passer: C.passer, demo: !!demo, gardien: !sansGb, main: vue === 'gb' ? C.main : null}]); C.tir = null; C.course = null; C.courses = C.chg = null; C.passer = false; }
       for (const k of ['a', 'b']) { if (C[k]) vuBtn[k]++; if (relBtn[k] && vuBtn[k] > 0) { C[k] = false; relBtn[k] = false; } }
-      noter(); evenements();
+      evenements();
       // tuto : le geste est fait, son résultat reste à l'écran (le tir va au bout, le but est annoncé…), puis « Réussi ! » ; après la démo : à moi
       if (TU && okT && !fini) { if (e.phase === 'pause' && !pauseT) pauseT = tReel; const vol = e.tir && !e.tir.fini && !e.b.libre;
         if ((tReel - okT > 2.4 && !vol && !pauseT) || (pauseT && tReel - pauseT > .9) || tReel - okT > 4.5) { if (demo) { mode = 'jeu'; nouveau(); } else reussi(); } }
       else if (demo && (demo.fini > 2.5 || e.t > 30)) { mode = 'jeu'; nouveau(); }   // la démo n'a pas abouti : à moi
       if (e.t - tScore > .25 || e.t < tScore) { tScore = e.t; majScore(); majBanc(); if (aideVue && e.t - aideVue > 2.5) { miniAide(''); aideVue = 0; } if (!aideVue && e.t > 9 && e.t < 9.4) miniAide(''); }
     }
-    // Après un but (demande de Maël, 4 déc. 2026 : célébration et ralenti, « la possibilité de les passer comme dans FUT ») : 1,6 s sur le buteur
-    // qui fête son but, puis le but rejoué à demi-vitesse depuis le côté du but (les copies du match gardées par noter) ; « Passer » : la
-    // commande passer, que le moteur applique (à deux : quand les deux joueurs l'ont demandé)
-    if (cele && !fini) { const dc = tReel - cele.t0, bu = e.J[cele.de], versBut = cele.f === 0 ? -1 : 1, R0 = cele.ral;
-      if (dc < 1.6 || !R0) { camRep = {x: bu.x * .7, y: 3.3, z: bu.z + versBut * 4.6, cx: bu.x, cy: 1.3, cz: bu.z, fov: 42};   /* de haut : par-dessus les défenseurs restés devant lui */ z.classList.remove('m7-ralenti'); montrer(dt); }
-      else { const t0 = Math.max(R0[0].t, cele.tBut - 1.5), tr = Math.min(R0[R0.length - 1].t, t0 + (dc - 1.6) * .5); let k = 0; while (k < R0.length - 2 && R0[k + 1].t <= tr) k++;
-        const vrai = e, pa = porAvant, zb = cele.f === 0 ? 0 : 40, cote = (e.but?.x || 0) >= 0 ? 1 : -1;
-        if (!z.classList.contains('m7-ralenti')) { z.classList.add('m7-ralenti'); celeEl.querySelector('b').textContent = 'Ralenti'; }
-        e = entre(R0[k], R0[k + 1], tr); camRep = {x: -cote * 6.5 * (cele.f === 0 ? 1 : -1), y: 2.4, z: zb - versBut * 11, cx: e.b.x * .5, cy: 1.2, cz: zb - versBut * 4, fov: S.w > S.h ? 40 : 62};   /* écran étroit : champ large, pour voir le tireur et le but */
-        const v0 = vue; vue = ''; montrer(dt); vue = v0; e = vrai; porAvant = pa; }
-    } else montrer(dt);
+    montrer(dt);
     MJ.raf = requestAnimationFrame(boucle);
   };
   MJ.raf = requestAnimationFrame(boucle);

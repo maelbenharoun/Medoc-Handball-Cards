@@ -18,13 +18,25 @@ const eq = (n, banc) => ({joueurs: M.ROLES.map(role => ({role, nom: role, s: st(
     const p = e.J[2]; e.phase = 'jeu'; e.poss = 0; Object.assign(e.b, {porteur: 2, vol: null, libre: null}); Object.assign(p, {x: 0, z: 12, vx: 0, vz: 0, pasD: 0, stoppe: false});
     let stop = 0, z0 = p.z;
     for (let k = 0; k < 120 * 4 && !stop; k++) { const d = e.J[9]; Object.assign(d, {x: p.x, z: p.z - 1.6}); M.pas(e, 1 / 120, [{mx: 0, mz: -1}]);
-      for (const x of e.ev.splice(0)) if (x.startsWith('trois-pas')) stop = z0 - p.z; }
-    verif('trois pas sous pression : mon porteur s’arrête après ~3,6 m (3 secondes pour passer ou tirer)', stop > 2.5 && stop < 4.6 && !!p.stoppe, stop);
+      for (const x of e.ev.splice(0)) if (x.startsWith('dribble:')) stop = z0 - p.z; }
+    verif('trois pas sous pression : après ~3,6 m mon porteur dribble tout seul, sans s’arrêter', stop > 2.5 && stop < 4.6 && !p.stoppe && p.pasD >= p.p.pasMax, stop);
+    // le dribble devant un défenseur de l'ordinateur est risqué : sur 40 essais, le ballon est pris ou le dribble arrêté plusieurs fois
+    { let pris = 0, arr = 0;
+      for (let g = 1; g <= 40; g++) { const e3 = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: g}); for (let k = 0; k < 120 * 3; k++) { M.pas(e3, 1 / 120, []); e3.ev.length = 0; }
+        const q = e3.J[2]; e3.phase = 'jeu'; e3.poss = 0; Object.assign(e3.b, {porteur: 2, vol: null, libre: null}); Object.assign(q, {x: 0, z: 13, vx: 0, vz: 0, pasD: 0, stoppe: false});
+        for (let k = 0; k < 120 * 2.5 && e3.b.porteur === 2 && !q.stoppe; k++) { Object.assign(e3.J[9], {x: q.x + .3, z: q.z - 1.2}); M.pas(e3, 1 / 120, [{mx: 1, mz: 0}]); e3.ev.length = 0; }
+        if (e3.b.porteur !== 2) pris++; else if (q.stoppe) arr++; }
+      verif('dribbler devant un défenseur est risqué : ballon pris 5 à 25 fois sur 40, dribble arrêté d’autres fois', pris >= 5 && pris <= 25 && arr >= 3, [pris, arr]); }
+    // ballon tenu pendant les 3 pas : y mettre la main est une faute, pas un vol
+    { const e4 = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 7}); for (let k = 0; k < 120 * 3; k++) { M.pas(e4, 1 / 120, []); e4.ev.length = 0; }
+      const q = e4.J[9]; e4.phase = 'jeu'; e4.poss = 1; Object.assign(e4.b, {porteur: 9, vol: null, libre: null}); Object.assign(q, {x: 0, z: 28, vx: 0, vz: 2.5, pasD: 1, stoppe: false}); Object.assign(e4.J[2], {x: 0, z: 29});
+      const ev = []; M.pas(e4, 1 / 120, [{mx: 0, mz: 0, b: true}]); M.pas(e4, 1 / 120, [{mx: 0, mz: 0}]); for (let k = 0; k < 60; k++) { M.pas(e4, 1 / 120, [{mx: 0, mz: 0}]); ev.push(...e4.ev.splice(0)); }
+      verif('pendant ses 3 pas (ballon en main), harceler ne prend pas le ballon', e4.b.porteur !== 2 && !ev.some(x => x.startsWith('geste:vol-ballon:')), ev.filter(x => !x.startsWith('appel')).slice(0, 6)); }
     // seul (aucun défenseur près) : il dribble tant qu'il veut
     const e2 = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 5});
     for (let k = 0; k < 120 * 3; k++) { M.pas(e2, 1 / 120, [{mx: 0, mz: 0}]); e2.ev.length = 0; }
     const p2 = e2.J[2]; e2.phase = 'jeu'; e2.poss = 0; Object.assign(e2.b, {porteur: 2, vol: null, libre: null}); Object.assign(p2, {x: 0, z: 30, pasD: 0});
-    let arr = false; for (let k = 0; k < 120 * 2; k++) { for (const d of e2.J) if (d.eq === 1 && !d.gb) Object.assign(d, {x: 8, z: 2}); M.pas(e2, 1 / 120, [{mx: 0, mz: -1}]); if (e2.ev.splice(0).some(x => x.startsWith('trois-pas'))) arr = true; }
+    let arr = false; for (let k = 0; k < 120 * 2; k++) { for (const d of e2.J) if (d.eq === 1 && !d.gb) Object.assign(d, {x: 8, z: 2}); M.pas(e2, 1 / 120, [{mx: 0, mz: -1}]); if (e2.ev.splice(0).some(x => x.startsWith('dribble:'))) arr = true; }
     verif('seul en contre-attaque : il dribble sans limite', !arr && p2.z < 24, p2.z); }
   // changements : demandé pendant le jeu, fait à l'arrêt de jeu suivant
   { const e = M.creer({equipes: [eq(75, true), eq(75)], duree: 90, graine: 11}); let fait = 0, t = 0;
@@ -34,12 +46,6 @@ const eq = (n, banc) => ({joueurs: M.ROLES.map(role => ({role, nom: role, s: st(
     const B = M.bilan(e);
     verif('bilan du match : une ligne par carte (titulaires et banc), avec buts, tirs, passes, ballons, arrêts', Array.isArray(B) && B.length === 2 && B[0].length >= 13 && B[0].every(x => typeof x.c === 'string' && ['b', 't', 'p', 'i', 'a'].every(k => Number.isFinite(x[k]))), B[0]?.slice(0, 2));
     const buts = B[0].reduce((a, x) => a + x.b, 0); verif('les buts du bilan font le score', buts === e.score[0], [buts, e.score]); }
-  // célébration : passée d'une commande
-  { const duree = passe => { const e = M.creer({equipes: [eq(92), eq(55)], duree: 90, graine: 3}); let t0 = null;
-      for (let k = 0; k < 120 * 200 && e.phase !== 'fin'; k++) { M.pas(e, 1 / 120, e.cele ? [{mx: 0, mz: 0, passer: passe}] : []); e.ev.length = 0;
-        if (e.cele && t0 === null) t0 = e.t; if (t0 !== null && !e.cele) return e.t - t0; } return -1; };
-    const a = duree(false), b = duree(true);
-    verif('après un but : célébration et ralenti (~5 s), qu’on peut passer', a > 3.5 && b >= 0 && b < 1.5, [a, b]); }
   // moment : on entre en fin de match, au score donné
   { const e = M.creer({equipes: [eq(75), eq(75)], duree: 90, graine: 2, moment: {score: [2, 3], reste: 20, poss: 0}});
     verif('moment : 2e mi-temps, score et temps donnés', e.per === 2 && e.score[0] === 2 && e.score[1] === 3 && Math.abs(e.horloge - 20) < .01, [e.per, e.score, e.horloge]);
