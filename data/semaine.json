@@ -1,5 +1,5 @@
 {
- "maj": "2026-11-30",
+ "maj": "2026-12-07",
  "saison": "2026-2027",
  "semaines": [
   {
@@ -1122,6 +1122,96 @@
      }
     }
    }
+  },
+  {
+   "lundi": "2026-11-30",
+   "equipes": {
+    "-18F1": {
+     "carte": "yael-canciani",
+     "nom": "Yaël Canciani",
+     "buts": 6,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-06",
+      "adv": "Lacanau/St Médard",
+      "score": [
+       33,
+       24
+      ],
+      "lieu": "ext"
+     }
+    },
+    "SF1": {
+     "carte": "fabienne-hecho",
+     "nom": "Fabienne Hecho",
+     "buts": 4,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Libourne",
+      "score": [
+       35,
+       24
+      ],
+      "lieu": "ext"
+     }
+    },
+    "SF2": {
+     "carte": "annaele-bibey",
+     "nom": "Annaele Bibey",
+     "buts": 7,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Bazadais",
+      "score": [
+       31,
+       34
+      ],
+      "lieu": "ext"
+     }
+    },
+    "SG1": {
+     "carte": "antoine-bourquet",
+     "nom": "Antoine Bourquet",
+     "buts": 1,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Gond Pontouvre",
+      "score": [
+       32,
+       36
+      ],
+      "lieu": "ext"
+     }
+    },
+    "SG2": {
+     "carte": "lucas-voisin",
+     "nom": "Lucas Voisin",
+     "buts": 1,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Arsac",
+      "score": [
+       32,
+       39
+      ],
+      "lieu": "ext"
+     }
+    }
+   }
   }
  ],
  "buteurs": {
@@ -1157,6 +1247,10 @@
    "carte": "enguerran-chaigneau",
    "buts": 11
   },
+  "2635776": {
+   "carte": "enguerran-chaigneau",
+   "buts": 17
+  },
   "2636263": {
    "carte": "elodie-perez",
    "buts": 11
@@ -1184,6 +1278,10 @@
   "2636302": {
    "carte": "lea-perez",
    "buts": 4
+  },
+  "2636309": {
+   "carte": "annaele-bibey",
+   "buts": 7
   },
   "2645736": {
    "carte": "zadig-stora-simonet",
@@ -1217,6 +1315,10 @@
    "carte": "maxime-rabut",
    "buts": 12
   },
+  "2645786": {
+   "carte": "maxime-rabut",
+   "buts": 7
+  },
   "2647793": {
    "carte": "cecilia-ennelin",
    "buts": 6
@@ -1244,6 +1346,10 @@
   "2647829": {
    "carte": "norah-de-wilde",
    "buts": 6
+  },
+  "2647843": {
+   "carte": "norah-de-wilde",
+   "buts": 9
   },
   "2691901": {
    "carte": "paloma-boudaud",
@@ -1352,6 +1458,10 @@
   "2709754": {
    "carte": "margot-arzel",
    "buts": 7
+  },
+  "2709756": {
+   "carte": "nathanaelle-dalibot",
+   "buts": 8
   },
   "2710189": {
    "carte": "taho-gradit",
