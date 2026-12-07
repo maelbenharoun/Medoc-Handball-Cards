@@ -121,8 +121,9 @@ function demander(texte, oui = 'Confirmer') {
   });
 }
 function toast(t) {
+  t = String(t ?? ''); if (t.length > 260) t = t.slice(0, 259) + '…';   // jamais un pavé (un message d'erreur inattendu resterait des heures à l'écran)
   const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t);
-  toast.t = setTimeout(() => el.classList.remove('on'), Math.max(2200, t.length * 60));   // le temps de lire
+  toast.t = setTimeout(() => el.classList.remove('on'), Math.min(9000, Math.max(2200, t.length * 60)));   // le temps de lire
 }
 // niveaux de compte gagnés pendant une action : récompenses à annoncer
 function celebrer(niveaux) {
@@ -5054,7 +5055,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=172').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=173').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

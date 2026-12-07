@@ -90,6 +90,14 @@ const CompteServeur = (() => {
       sb.rpc('mon_etat').then(r => { if (r.data) majEtat(r.data); }).catch(() => {});   // l'action a peut-être eu lieu : on relit l'état
       throw new Error('Le serveur ne répond pas : vérifie ta connexion et réessaie');
     }
+    // Réponse arrivée incomplète (capture de Rémi, 7 déc. 2026, après un échange entre ami(e)s : tout l'écran rempli de texte brut) : la
+    // réponse fait ~300 Ko pour un joueur qui a 1 500 cartes ; coupée en route, elle n'est plus lisible et la bibliothèque la donne telle
+    // quelle comme message d'erreur (sans code, à la différence d'une vraie erreur du serveur). L'action a le plus souvent été faite :
+    // on relit l'état et on le dit, sans montrer ce texte.
+    if (error && !error.code && typeof error.message === 'string' && (error.message.length > 400 || /^\s*[[{]/.test(error.message))) {
+      sb.rpc('mon_etat').then(r => { if (r.data && r.data.profil !== false) majEtat(r.data); }).catch(() => {});
+      throw new Error('Réponse du serveur incomplète (connexion instable). L’action a peut-être été faite : regarde avant de recommencer');
+    }
     if (error) throw new Error(texteErreur(error));
     if (data && data.etat) majEtat(data.etat);
     return data;

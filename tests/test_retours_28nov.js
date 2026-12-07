@@ -188,6 +188,11 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
   if (SP) await p.screenshot({path: SP + '/r28-echange-2.png'});
   await p.click('.ech [data-act=envoyer-echange]'); await p.waitForFunction(() => !document.querySelector('.ech'), null, {timeout: 10000});
   verif('proposition envoyée avec la carte choisie', (await q("select donne from echanges where de = $1 and statut = 'ouvert'", [al]))[0]?.donne === e2.donne);
+  // réponse coupée en route (capture de Rémi, 7 déc. 2026) : jamais le texte brut à l'écran
+  { await p.route('**/rpc/mes_amis*', r => r.fulfill({status: 200, contentType: 'application/json', body: '{"amis": [{"id": "d2e46fc8", "xp": 0, "note": 50, "carte": "julie-valentin", ' + '"palier": "bronze", '.repeat(40)}));
+    const m = await p.evaluate(() => Compte.mesAmis().then(() => 'ok', e => e.message)); await p.unroute('**/rpc/mes_amis*');
+    verif('réponse incomplète : un message court, sans le texte brut', /incomplète/.test(m) && !m.includes('{') && m.length < 200, m.slice(0, 120));
+    await p.evaluate(() => toast('x'.repeat(5000))); verif('un message trop long est coupé', (await p.evaluate(() => document.querySelector('#toast').textContent.length)) <= 260); }
   // vendre une carte : regroupées aussi
   await p.evaluate(() => { fermerOverlay(); fenetreVendre(); }); await p.waitForSelector('#mk-vliste [data-mk-choisir]');
   const v = await p.evaluate(id => [...document.querySelectorAll(`#mk-vliste .card[data-id="${id}"]`)].map(c => ({pal: c.className.match(/r-(\w+)/)?.[1], qty: c.querySelector('.qty')?.textContent || '×1'})), cU);
