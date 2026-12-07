@@ -1126,6 +1126,40 @@
   {
    "lundi": "2026-11-30",
    "equipes": {
+    "-15F": {
+     "carte": "edwyna-coudray",
+     "nom": "Edwyna Coudray",
+     "buts": 3,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Parempuyre 1",
+      "score": [
+       28,
+       18
+      ],
+      "lieu": "dom"
+     }
+    },
+    "-15G": {
+     "carte": "luca-camille-daroux",
+     "nom": "Luca Camille Daroux",
+     "buts": 5,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-05",
+      "adv": "Cm Floirac Cenon",
+      "score": [
+       32,
+       30
+      ],
+      "lieu": "dom"
+     }
+    },
     "-18F1": {
      "carte": "yael-canciani",
      "nom": "Yaël Canciani",
@@ -1383,6 +1417,10 @@
    "carte": "paloma-boudaud",
    "buts": 6
   },
+  "2691926": {
+   "carte": "pauline-rautureau",
+   "buts": 8
+  },
   "2692254": {
    "carte": "quentin-chacun",
    "buts": 15
@@ -1410,6 +1448,10 @@
   "2692276": {
    "carte": "quentin-chacun",
    "buts": 12
+  },
+  "2692280": {
+   "carte": "ewen-tanniou",
+   "buts": 11
   },
   "2706344": {
    "carte": "emma-guerrier-tournier",
