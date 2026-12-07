@@ -5002,23 +5002,6 @@
   {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647869",
-   "j": 14,
-   "date": "2027-02-06",
-   "heure": null,
-   "dom": "Marmande 2",
-   "ext": "Médoc Handball",
-   "medoc": "ext",
-   "p": [
-    0.163,
-    0.036,
-    0.802
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647871",
    "j": 14,
    "date": "2027-02-06",
@@ -5353,6 +5336,23 @@
     0.8,
     0.038,
     0.162
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647869",
+   "j": 14,
+   "date": "2027-02-06",
+   "heure": "20:30",
+   "dom": "Marmande 2",
+   "ext": "Médoc Handball",
+   "medoc": "ext",
+   "p": [
+    0.163,
+    0.036,
+    0.802
    ],
    "score": null
   },

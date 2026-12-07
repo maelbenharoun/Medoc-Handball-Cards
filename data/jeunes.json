@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-04",
+ "maj": "2026-12-07",
  "saison": "2026-2027",
  "equipes": {
   "-15F": {
@@ -485,6 +485,64 @@
       ],
       "a": []
      }
+    },
+    {
+     "rid": "2691926",
+     "date": "2026-12-05",
+     "home": "medoc",
+     "away": "1828754",
+     "hs": 28,
+     "as": 18,
+     "sheet": {
+      "h": [
+       [
+        "Paloma Boudaud",
+        "3",
+        0
+       ],
+       [
+        "Mae Bornes",
+        "14",
+        5
+       ],
+       [
+        "Joane Labeyrie",
+        "18",
+        3
+       ],
+       [
+        "Anah Mougnol",
+        "22",
+        0
+       ],
+       [
+        "Melia Sajdak",
+        "23",
+        6
+       ],
+       [
+        "Pauline Rautureau",
+        "24",
+        8
+       ],
+       [
+        "Camille Dezauzier",
+        "25",
+        3
+       ],
+       [
+        "Edwyna Coudray",
+        "33",
+        3
+       ],
+       [
+        "Lola Dartois",
+        "55",
+        0
+       ]
+      ],
+      "a": []
+     }
     }
    ]
   },
@@ -502,6 +560,9 @@
     },
     "1829457": {
      "nom": "Bruges 33 2"
+    },
+    "1829456": {
+     "nom": "Cm Floirac Cenon"
     }
    },
    "played_club": [
@@ -981,6 +1042,64 @@
         "Leo Fortinon Falliere",
         "12",
         1
+       ]
+      ],
+      "a": []
+     }
+    },
+    {
+     "rid": "2692280",
+     "date": "2026-12-05",
+     "home": "medoc",
+     "away": "1829456",
+     "hs": 32,
+     "as": 30,
+     "sheet": {
+      "h": [
+       [
+        "Kais Jean-Alphonse",
+        "1",
+        0
+       ],
+       [
+        "Sacha Lucas",
+        "4",
+        0
+       ],
+       [
+        "Ralph-Louis Epee Bokambe",
+        "5",
+        10
+       ],
+       [
+        "Ewen Tanniou",
+        "6",
+        11
+       ],
+       [
+        "Camille Daroux Luca",
+        "7",
+        5
+       ],
+       [
+        "Raphael Chevet",
+        "8",
+        4
+       ],
+       [
+        "Samuel Mathivat Dulas",
+        "10",
+        0
+       ],
+       [
+        "Romeo Rouze Le Gall",
+        "11",
+        0
+       ],
+       [
+        "Leo Fortinon Falliere",
+        "12",
+        2
        ]
       ],
       "a": []
