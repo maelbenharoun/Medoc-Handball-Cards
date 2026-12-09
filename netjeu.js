@@ -10,7 +10,7 @@ const NetJeu = (() => {
   const RETARD = 3, GROUPE = 2, ATTENTE = 90, CONTROLE = 240;   // pas : retard de mes commandes (25 ms), envoi par 2 pas, arrêt à 0,75 s sans nouvelles, empreinte toutes les 2 s
   const autre = i => i < 0 ? i : (i + 7) % 14;
   // ce qui reste d'une commande quand on la devine : le joystick et les boutons tenus, pas les gestes d'un instant (tir dessiné, course)
-  const tenue = c => c ? {mx: c.mx, mz: c.mz, a: c.a, b: c.b, ax: c.ax, ay: c.ay, gardien: c.gardien, main: c.main, dessin: c.dessin} : c;
+  const tenue = c => c ? {mx: c.mx, mz: c.mz, a: c.a, b: c.b, ax: c.ax, ay: c.ay, gardien: c.gardien, main: c.main, dessin: c.dessin, simple: c.simple} : c;
   // mes commandes, de mon écran (où je suis toujours l'équipe 0) vers le vrai match : pour la place 1, le terrain est retourné
   function versMatch(c, place) {
     if (!place || !c) return c;

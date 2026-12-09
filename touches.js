@@ -15,11 +15,11 @@ const Touches = (() => {
     {groupe: 'Les bases', mouvements: [
       {id: 'courir', avec: {}, nom: 'Courir', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy'], effet: 'Tu diriges le joueur à l’anneau doré : le porteur en attaque, le défenseur du porteur en défense.'},
       {id: 'sauter', avec: {}, nom: 'Sauter', tuto: 'att', role: 'DC', pieces: 20, seq: ['V'], effet: 'A : un appui suffit. Maintiens pour charger : plus tu charges, plus tu montes.', stat: 'PHY'},
-      {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'tr'], effet: 'En l’air, tu vois par les yeux du tireur, au ralenti : dessine ton tir au doigt, jusqu’au but. Le ballon va où finit le trait ; trait vert au sommet du saut : tir parfait. Prends de l’élan : un tir sans courir part bien moins fort. Un ailier ou un pivot tire en plongeant vers la zone, avec plus d’angle.', stat: 'TIR'},
+      {id: 'tirer', avec: {a: ['GB']}, nom: 'Tirer', tuto: 'att', role: 'DC', pieces: 20, seq: ['air', 'V'], effet: 'En l’air, appuie encore sur A pour tirer : le joystick vise (un rond montre où part le ballon). Bouton doré = sommet du saut : tir parfait. Prends de l’élan : un tir sans courir part bien moins fort.', stat: 'TIR'},
       {id: 'passer', avec: {n: ['ARG']}, nom: 'Passer', tuto: 'att', role: 'DC', pieces: 20, seq: ['joy', 'R'], effet: 'Joystick vers un coéquipier (anneau blanc), puis B.', stat: 'PAS'},
       {id: 'contrer', avec: {n: ['GB'], a: ['DC']}, nom: 'Contrer', tuto: 'def', role: 'DC', pieces: 20, seq: ['V'], effet: 'En défense, le A protège ton but. Quand il arme son tir ou saute : saute bras levés devant lui. Tu es toujours le défenseur du porteur.', stat: 'DÉF'},
     ]},
-    {groupe: 'En attaque, au sol', mouvements: [
+    {groupe: 'En attaque, au sol', note: 'Facultatif : des gestes en plus, pour aller plus loin.', mouvements: [
       {id: 'debordement', avec: {a: ['D']}, nom: 'Débordement', tuto: 'att', role: 'ARG', pieces: 50, seq: ['g', 'd', 'ou', 'd', 'g'], effet: 'Avance, arrête-toi, puis gauche et droite (ou l’inverse) : feinte d’un côté, départ de l’autre, le défenseur en face est pris à contre-pied.', stat: 'VIT'},
       {id: 'demi-tour-contact', avec: {a: ['D']}, nom: 'Demi-tour contact', tuto: 'att', role: 'DC', pieces: 50, seq: ['demi'], effet: 'Près du défenseur, un demi-tour du joystick : pivot dos à lui, tu ressors de l’autre côté en protégeant le ballon.', stat: 'PHY'},
       {id: 'feinte-tir', avec: {a: ['D', 'GB']}, nom: 'Feinte de tir', tuto: 'att', role: 'DC', pieces: 50, seq: ['Vm', 'R'], effet: 'Arme ton saut (A tenu) puis annule avec le B : le défenseur saute, le gardien réagit, tu gardes le ballon.', stat: 'MEN'},
@@ -32,14 +32,14 @@ const Touches = (() => {
       {id: 'passe-longue', avec: {n: ['AG']}, nom: 'Passe longue', tuto: 'att', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'Maintiens puis relâche : passe de contre-attaque vers le joueur le plus avancé.', stat: 'PAS'},
       {id: 'course', avec: {n: ['PIV']}, nom: 'Lancer un partenaire', tuto: 'att', role: 'DC', pieces: 50, seq: ['depj'], effet: 'Pose ton doigt sur un partenaire sans ballon et dessine sa course : il la suit en sprintant, puis attend au bout. Pour lancer un enclenchement : il arrive lancé, tu lui passes le ballon.', stat: 'VIT'},
     ]},
-    {groupe: 'En l’air, après un saut', mouvements: [
+    {groupe: 'En l’air, après un saut', note: 'Tirs dessinés au doigt : ils demandent les commandes « Expert » (fenêtre du compte).', mouvements: [
       {id: 'roucoulette', avec: {a: ['GB']}, nom: 'Roucoulette', tuto: 'att', role: 'AD', pieces: 50, seq: ['air', 'angle'], effet: 'Dessine un angle droit posé au sol, dans la zone. Tir en vrille : le ballon tourne au rebond et contourne le gardien. Surtout à l’aile.', stat: 'PAS'},
       {id: 'lob', avec: {a: ['GB']}, nom: 'Lob', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'courbe'], effet: 'Dessine une courbe qui passe au-dessus de la barre et retombe dans le but. Par-dessus un gardien sorti. Raté s’il est resté sur sa ligne.', stat: 'MEN'},
       {id: 'tir-desaxe', avec: {a: ['D', 'GB']}, nom: 'Tir désaxé', tuto: 'att', role: 'ARD', pieces: 50, seq: ['air', 'crochet'], effet: 'Commence ton trait à côté de ton joueur, du côté libre : le ballon part de là. Tu te penches hors du contre : le ballon passe à côté des bras, avec moins de précision.', stat: 'PHY'},
       {id: 'chabala', avec: {a: ['GB']}, nom: 'Chabala', tuto: 'att', role: 'DC', pieces: 50, seq: ['air', 'tete'], effet: 'Finis ton trait juste au-dessus de la tête du gardien. Tu feintes un tir fort, il se baisse, et le ballon flotte au-dessus de lui : punit un gardien qui plonge trop tôt.', stat: 'MEN'},
       {id: 'kung-fu', avec: {n: ['PIV'], a: ['GB']}, nom: 'Kung-fu', tuto: 'att', role: 'ARG', pieces: 50, seq: ['air', 'R', 'tr'], effet: 'Passe en suspension vers un partenaire qui saute tout seul dans la zone, puis dessine son tir avant qu’il retombe : c’est son tir qui fait le kung-fu.', stat: 'PAS'},
     ]},
-    {groupe: 'En défense', mouvements: [
+    {groupe: 'En défense', note: 'Facultatif : A protège le but, B récupère le ballon.', mouvements: [
       {id: 'stopper', avec: {a: ['DC']}, nom: 'Neutraliser', tuto: 'def', role: 'DC', pieces: 50, seq: ['pres', 'V'], effet: 'A près du porteur qui dribble (ou fonce-lui dessus) : il arrête son dribble et ne peut plus avancer. Il a 3 secondes pour passer ou tirer. Par-derrière, tu risques 2 minutes. Après un A, tes coéquipiers restent bas, prêts à t’aider.', stat: 'PHY'},
       {id: 'vol-ballon', avec: {a: ['DC']}, nom: 'Harceler', tuto: 'def', role: 'DC', pieces: 50, seq: ['R'], effet: 'Le B sert à récupérer le ballon. B bref près d’un joueur qui dribble : main sur le ballon. Le geste dure presque une seconde : pas de nouvelle tentative avant qu’il soit fini. Une chance sur deux à niveau égal de le récupérer (ta DÉF contre sa PAS) ; raté, il arrête quand même son dribble. Trop loin, ton joueur reste sur place un instant ; s’il ne dribble pas, c’est une faute. Après un B, tes coéquipiers passent en homme à homme.', stat: 'DÉF'},
       {id: 'gener', avec: {a: ['DC']}, nom: 'Gêner', tuto: 'def', role: 'DC', pieces: 50, seq: ['Rm'], effet: 'B tenu devant le porteur : bras écartés, tu interceptes mieux ses passes. Pendant ce temps tes coéquipiers collent les attaquants proches (on ne leur passe plus le ballon) et guettent la passe vers les plus éloignés.', stat: 'DÉF'},
@@ -86,9 +86,15 @@ const Touches = (() => {
     <button type="button" class="tc-jouer" data-geste="${m.id}" disabled>🔒 Réussis d’abord « ${avant(m.id).nom} »</button></li>` : `<li class="tc${faits?.includes(m.id) ? ' fait' : ''}"><div class="tc-t"><b>${m.nom}</b>${m.stat ? `<span class="tc-stat">${m.stat}</span>` : ''}</div>
     <div class="tc-s">${sequence(m)}</div><p>${m.effet}</p>
     <button type="button" class="tc-jouer" data-geste="${m.id}">${faits?.includes(m.id) ? '✓ Réussi · rejouer' : `Faire le tuto · +${m.pieces} pièces`}</button></li>`;
-  const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2><ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
+  const html = faits => LISTE.map(g => `<section class="t-groupe"><h2>${g.groupe} <small>${g.mouvements.filter(m => faits?.includes(m.id)).length}/${g.mouvements.length}</small></h2>${g.note ? `<p class="t-note">${g.note}</p>` : ''}<ul>${g.mouvements.map(m => mouvement(m, faits)).join('')}</ul></section>`).join('');
   // Droitier ou gaucher (demande de Maël, 1er déc. 2026 : « demander si un joueur est droitier ou gaucher pour inverser les commandes ») : gardé sur
   // l'appareil (« mhc-main » : 'D' ou 'G') ; pour un gaucher, les deux boutons passent à gauche (classe main-g sur la page), le joystick à droite.
+  // Commandes simples ou expert (9 déc. 2026) : simples par défaut (A saute puis tire, le joystick vise, gardien joué par l'ordinateur, pas de
+  // ralenti) ; expert = le tir et la parade dessinés au doigt, avec leurs ralentis (seulement contre l'ordinateur). Gardé sur l'appareil (« mhc-cmd »).
+  const expert = () => { try { return localStorage.getItem('mhc-cmd') === 'expert'; } catch (e) { return false; } };
+  const reglerExpert = v => { try { localStorage.setItem('mhc-cmd', v ? 'expert' : 'simple'); } catch (e) {} };
+  // les gestes qui se dessinent : leurs tutos gardent les commandes « expert »
+  const DESSINES = ['roucoulette', 'lob', 'tir-desaxe', 'chabala', 'tir-hanche', 'kung-fu', 'arreter'];
   const main = () => { try { const v = localStorage.getItem('mhc-main'); return v === 'D' || v === 'G' ? v : null; } catch (e) { return null; } };
   const appliquerMain = () => { if (typeof document !== 'undefined') document.body?.classList.toggle('main-g', main() === 'G'); };
   const reglerMain = v => { try { localStorage.setItem('mhc-main', v === 'G' ? 'G' : 'D'); } catch (e) {} appliquerMain(); };
@@ -102,6 +108,6 @@ const Touches = (() => {
     document.body.appendChild(el);
   });
   if (typeof document !== 'undefined') { if (document.body) appliquerMain(); else document.addEventListener('DOMContentLoaded', appliquerMain); }
-  return {LISTE, TOUS, par, html, sequence, ouvert, main, reglerMain, demanderMain, appliquerMain};
+  return {LISTE, TOUS, par, html, sequence, ouvert, main, reglerMain, demanderMain, appliquerMain, expert, reglerExpert, DESSINES};
 })();
 if (typeof module !== 'undefined') module.exports = Touches;

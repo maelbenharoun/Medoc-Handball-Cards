@@ -2337,7 +2337,7 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .du-air .du-btn { border-color: #ff6a4d; background: rgba(255, 106, 77, .45); }
 .du-fini .du-btn, .du-fini .du-temps { display: none; }
 .du-vis { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; }
-.du-vise .du-vis { opacity: 1; }
+.du-vise .du-vis, .du-cible .du-vis { opacity: 1; }
 .du-vis i { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
 .du-vis.or { border-color: var(--accent); background: rgba(255, 210, 87, .45); } .du-vis.or i { border-color: var(--accent); }
 .du-vis.rebond { border-style: dashed; }
@@ -2360,6 +2360,19 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .mj-match .du-btn, .mj-match .du-air .du-btn { background: rgba(46, 190, 110, .55); border-color: #8af2b2; }
 .mj-match .du-btn2 { background: rgba(232, 72, 60, .55); border-color: #ffa298; }
 /* joueur gaucher (Touches.main) : les deux boutons à gauche, le joystick se pose à droite */
+/* commandes simples : en l'air, le bouton A devient doré au sommet du saut (tir parfait) */
+.mj-match .du-top .du-btn { border-color: var(--accent); background: rgba(255, 210, 87, .6); box-shadow: 0 0 22px rgba(255, 210, 87, .7); }
+/* un but pour moi : un éclair blanc très court */
+.du-flash::after { content: ""; position: absolute; inset: 0; z-index: 2600; background: #fff; pointer-events: none; animation: du-flash .32s ease-out forwards; }
+@keyframes du-flash { from { opacity: .55; } to { opacity: 0; } }
+/* mode paysage : téléphone tenu droit, l'écran du match est tourné d'un quart de tour (largeur et hauteur posées par le jeu) */
+.j7.paysage { inset: auto; top: 0; left: 100%; transform-origin: 0 0; transform: rotate(90deg); }
+.j7.paysage .j7-haut { top: 10px; left: calc(16px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-bottom)); }
+.j7.paysage .du-btn { right: calc(22px + env(safe-area-inset-bottom)); bottom: 26px; } .j7.paysage .du-btn2 { right: calc(118px + env(safe-area-inset-bottom)); bottom: 104px; }
+.main-g .j7.paysage .du-btn { right: auto; left: calc(22px + env(safe-area-inset-top)); } .main-g .j7.paysage .du-btn2 { right: auto; left: calc(118px + env(safe-area-inset-top)); }
+.j7.paysage .j7-aide { top: 48px; font-size: .78rem; } .j7.paysage .du-temps { top: 42px; left: 32%; right: 32%; }
+body.jeu-paysage .dmd-b { transform: rotate(90deg); }
+.t-note { margin: -4px 0 10px; font-size: .82rem; color: var(--muted); }
 .main-g .du-btn { right: auto; left: 22px; } .main-g .du-btn2 { right: auto; left: 118px; }
 
 /* ── Touches et tutos du match (touches.js) : une ligne par geste (nom, stat, séquence de jetons, effet, bouton du tuto) ; vert et rouge =

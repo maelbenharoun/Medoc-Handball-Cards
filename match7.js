@@ -24,8 +24,12 @@ const Match7 = (() => {
   // d'un partenaire (commande dessin) : × 0,6.
   function rythme(e, cmds = []) {
     const T = e.tir && !e.tir.fini && !e.b.libre ? e.tir : null;
-    if (T) return cmds[1 - T.f] ? .22 : .3;
-    if (e.phase === 'jeu') for (const q of [0, 1]) { const c = cmds[q]; if (!c || c.sansTir) continue; const j = e.J[e.ctl[q]]; if (j.air && e.b.porteur === j.i) return .25; }
+    // commandes simples (9 déc. 2026 : le rythme n'est plus cassé à chaque saut et à chaque tir) : quand tous les joueurs aux commandes les
+    // ont (commande simple), aucun ralenti, sauf un instant sur un tir parfait ; avec les commandes « expert » (tir et parade dessinés), les
+    // ralentis d'avant
+    const simple = cmds.some(c => c) && cmds.every(c => !c || c.simple);
+    if (T) return simple ? (T.parfait ? .45 : 1) : cmds[1 - T.f] ? .22 : .3;
+    if (e.phase === 'jeu' && !simple) for (const q of [0, 1]) { const c = cmds[q]; if (!c || c.sansTir || c.simple) continue; const j = e.J[e.ctl[q]]; if (j.air && e.b.porteur === j.i) return .25; }
     return cmds.some(c => c && c.dessin) ? .6 : 1;
   }
   // un pas du match à deux joueurs ou seul : toujours TICK de temps réel, le temps de jeu suit le ralenti (e.rythme : celui de ce pas)
@@ -38,7 +42,7 @@ const Match7 = (() => {
     const nb = (x, a, b) => { x = +x; return x > a ? (x < b ? (x === 0 ? 0 : x) : b) : x <= a ? a : 0; };
     let mx = nb(c.mx, -1, 1), mz = nb(c.mz, -1, 1); const n = Math.hypot(mx, mz); if (n > 1.001) { mx = mx / n; mz = mz / n; }
     const r = {mx, mz, a: !!c.a, b: !!c.b, ax: nb(c.ax, -1, 1), ay: nb(c.ay, -1, 1)};
-    if (c.gardien) r.gardien = true; if (c.dessin) r.dessin = true;
+    if (c.gardien) r.gardien = true; if (c.dessin) r.dessin = true; if (c.simple) r.simple = true;
     if (c.main && typeof c.main === 'object') r.main = {x: nb(c.main.x, -12, 12), y: nb(c.main.y, 0, 4)};
     if (c.tir && typeof c.tir === 'object') { const T = c.tir; r.tir = {ax: nb(T.ax, -2, 2), ay: nb(T.ay, -2, 2)}; if (TIRS_OK.indexOf(T.type) >= 0) r.tir.type = T.type; if (+T.cote) r.tir.cote = +T.cote > 0 ? 1 : -1; if (+T.dx) r.tir.dx = nb(T.dx, -1, 1); }
     if (c.course && typeof c.course === 'object' && Array.isArray(c.course.pts)) r.course = {i: Math.floor(nb(c.course.i, 0, 13)), pts: c.course.pts.slice(0, 8).map(p => ({x: nb(p && p.x, -12, 12), z: nb(p && p.z, 0, 40)}))};
@@ -718,7 +722,7 @@ const Match7 = (() => {
     return {
       courir: () => [{c: G, t: .9}, {c: H, t: .7}],
       sauter: () => [{c: N, t: .5}, {c: {a: true}, t: .3}, {c: N, t: .3}],
-      tirer: () => tir('tir'),
+      tirer: () => [...saut(), {c: {mx: .55, mz: -.45}, t: 1, j: (e, j) => !j.air || j.tAir >= j.tApex - .03}, {c: {mx: .55, mz: -.45, a: true}, t: .15}],   // en l'air : il vise au joystick et appuie sur A au sommet
       passer: () => [{c: N, t: .5}, {c: G, t: .25}, {c: {mx: -1, b: true}, t: .2}, {c: G, t: .3}],
       contrer: () => [{c: N, t: 14, j: e => { const q = porteur(e); return !!q && (q.air || q.btn); }}, {c: {a: true}, t: .2}, {c: N, t: .5}],
       debordement: () => [{c: H, t: 1.6, j: (e, j) => adv(e, j) < 2.4}, {c: N, t: .1}, {c: G, t: .12}, {c: Dr, t: .14}, {c: N, t: .8}],   // il avance, s'arrête, gauche puis droite

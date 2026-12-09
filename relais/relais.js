@@ -24,7 +24,7 @@ import Match7 from '../match7.js';
 const DEBUT_DUO = 3;         // à deux, les commandes commencent au pas 3 (RETARD de netjeu.js) ; avant : aucune commande
 const SILENCE = 20000;       // ms sans commande d'un joueur : l'ordinateur le remplace (90 s tant qu'il n'a rien envoyé : son terrain charge)
 const ABSENT = 25000;        // ms : à deux, un joueur seul dans la salle joue contre l'ordinateur si l'autre n'est pas venu
-const tenue = c => c ? {mx: c.mx, mz: c.mz, a: c.a, b: c.b, ax: c.ax, ay: c.ay, gardien: c.gardien, main: c.main, dessin: c.dessin} : c;
+const tenue = c => c ? {mx: c.mx, mz: c.mz, a: c.a, b: c.b, ax: c.ax, ay: c.ay, gardien: c.gardien, main: c.main, dessin: c.dessin, simple: c.simple} : c;
 
 export default {
   async fetch(req, env) {

@@ -3687,6 +3687,7 @@ function fenetreCompte() {
       <p class="sub petit">Les autres les voient dans les classements et les clubs. Débloque-en dans le passe et les albums.</p></details>
     <button class="son-b presence${S().invisible ? '' : ' on'}" data-act="presence" aria-pressed="${!S().invisible}"><span aria-hidden="true">🟢</span>Les autres me voient en ligne<b>${S().invisible ? 'Non' : 'Oui'}</b></button>
     <button class="son-b on" data-act="main"><span aria-hidden="true">✋</span>Commandes des matchs<b>${typeof Touches !== 'undefined' && Touches.main() === 'G' ? 'Gaucher' : 'Droitier'}</b></button>
+    <button class="son-b on" data-act="cmd"><span aria-hidden="true">🎮</span>Tir et gardien<b>${typeof Touches !== 'undefined' && Touches.expert() ? 'Expert (dessinés)' : 'Simples (boutons)'}</b></button>
     ${blocGraphismes()}
     <div class="sons">${[['musique', '🎵', 'Musique'], ['effets', '🔊', 'Bruitages']].map(([k, ic, l]) =>
       `<button class="son-b${Son.reglages[k] ? ' on' : ''}" data-act="son-${k}" aria-pressed="${Son.reglages[k]}"><span aria-hidden="true">${ic}</span>${l}<b>${Son.reglages[k] ? 'Oui' : 'Non'}</b></button>`).join('')}</div>
@@ -4510,6 +4511,7 @@ document.addEventListener('click', e => {
   if (a === 'pvp-reprendre') return reprendrePvp();
   if (d.pvpInv) { const [id, oui] = d.pvpInv.split(':'); return repondreInvitation(id, oui === '1'); }
   if (a === 'masquer-ultime') { masquerUltime = !masquerUltime; try { localStorage.setItem('mhc-fus-ult', masquerUltime ? '1' : '0'); } catch (er) {} return route(true); }
+  if (a === 'cmd') { Touches.reglerExpert(!Touches.expert()); toast(Touches.expert() ? 'Expert : tu dessines tes tirs et tes parades, au ralenti (contre l’ordinateur)' : 'Simples : A saute puis tire, le joystick vise, ton gardien joue seul'); return fenetreCompte(); }
   if (a === 'main') { Touches.reglerMain(Touches.main() === 'G' ? 'D' : 'G'); toast(Touches.main() === 'G' ? 'Gaucher : boutons à gauche, joystick à droite' : 'Droitier : boutons à droite, joystick à gauche'); return fenetreCompte(); }
   if (a === 'gfx') { Graphismes.regler(d.g); J3?.then(m => m.graphismesChanges?.()).catch(() => {}); return fenetreCompte(); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
@@ -4874,7 +4876,7 @@ function ouvrirMini(jeu, demo) {
   tuto(jeu, el).then(() => { if (MJ.el === el) miniEssai(); });
 }
 const coucheMini = () => fermerMini(true);
-function fermerMini(parRetour) { if (DJ.L) { DJ.L.fermer(); DJ.L = null; if (DJ.d) { const d = DJ.d; toast(d.solo ? 'Match quitté : l’ordinateur le termine à ta place…' : 'Match quitté : l’ordinateur joue ton équipe jusqu’à la fin'); if (d.solo) setTimeout(() => attendreResultatJoueur(d), 600); else { DJ.d = null; Compte.rafraichir().then(() => route(true)).catch(() => {}); } } } if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
+function fermerMini(parRetour) { document.body.classList.remove('jeu-paysage'); if (DJ.L) { DJ.L.fermer(); DJ.L = null; if (DJ.d) { const d = DJ.d; toast(d.solo ? 'Match quitté : l’ordinateur le termine à ta place…' : 'Match quitté : l’ordinateur joue ton équipe jusqu’à la fin'); if (d.solo) setTimeout(() => attendreResultatJoueur(d), 600); else { DJ.d = null; Compte.rafraichir().then(() => route(true)).catch(() => {}); } } } if (parRetour !== true) quitterCouche(coucheMini); Son.discret(false); MJ.timers.forEach(clearTimeout); cancelAnimationFrame(MJ.raf); J3?.then(m => m.fermer()).catch(() => {}); MJ.el?.remove(); MJ.el = null; document.body.classList.remove('avec-intro'); route(true); }
 const SERIE = 5;   // l'arrêt réflexe : 5 tirs enchaînés par série
 function scoreMini() {
   const ok = MJ.liste.filter(x => x === MINI[MJ.jeu].succes).length;
@@ -4968,7 +4970,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=165').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=166').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }
