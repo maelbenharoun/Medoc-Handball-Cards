@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-08",
+ "maj": "2026-12-10",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3795,23 +3795,6 @@
   {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647850",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Brive",
-   "ext": "Léognan",
-   "medoc": null,
-   "p": [
-    0.357,
-    0.052,
-    0.591
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647852",
    "j": 11,
    "date": "2027-01-09",
@@ -3823,23 +3806,6 @@
     0.786,
     0.037,
     0.177
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647855",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Sarlat",
-   "ext": "Agen",
-   "medoc": null,
-   "p": [
-    0.454,
-    0.054,
-    0.492
    ],
    "score": null
   },
@@ -3874,40 +3840,6 @@
     0.558,
     0.053,
     0.389
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF2",
-   "competition": "+16 Féminines Honneur · Poule Unique",
-   "rid": "2636322",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Saint Médard d'Eyrans",
-   "ext": "Fronsadais",
-   "medoc": null,
-   "p": [
-    0.895,
-    0.023,
-    0.083
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645793",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Pana Loisirs",
-   "ext": "Objat Correze 2",
-   "medoc": null,
-   "p": [
-    0.059,
-    0.019,
-    0.922
    ],
    "score": null
   },
@@ -4010,6 +3942,57 @@
     0.968,
     0.009,
     0.024
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647850",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Brive",
+   "ext": "Léognan",
+   "medoc": null,
+   "p": [
+    0.357,
+    0.052,
+    0.591
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF2",
+   "competition": "+16 Féminines Honneur · Poule Unique",
+   "rid": "2636322",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Saint Médard d'Eyrans",
+   "ext": "Fronsadais",
+   "medoc": null,
+   "p": [
+    0.895,
+    0.023,
+    0.083
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645793",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Pana Loisirs",
+   "ext": "Objat Correze 2",
+   "medoc": null,
+   "p": [
+    0.059,
+    0.019,
+    0.922
    ],
    "score": null
   },
@@ -4167,6 +4150,23 @@
    "score": null
   },
   {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647855",
+   "j": 11,
+   "date": "2027-01-10",
+   "heure": "14:00",
+   "dom": "Sarlat",
+   "ext": "Agen",
+   "medoc": null,
+   "p": [
+    0.454,
+    0.054,
+    0.492
+   ],
+   "score": null
+  },
+  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635787",
@@ -4197,23 +4197,6 @@
     0.579,
     0.052,
     0.369
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647860",
-   "j": 12,
-   "date": "2027-01-23",
-   "heure": null,
-   "dom": "Sarlat",
-   "ext": "Coulounieix-Chamiers",
-   "medoc": null,
-   "p": [
-    0.818,
-    0.034,
-    0.148
    ],
    "score": null
   },
@@ -4537,6 +4520,23 @@
     0.628,
     0.05,
     0.322
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647860",
+   "j": 12,
+   "date": "2027-01-23",
+   "heure": "21:00",
+   "dom": "Sarlat",
+   "ext": "Coulounieix-Chamiers",
+   "medoc": null,
+   "p": [
+    0.818,
+    0.034,
+    0.148
    ],
    "score": null
   },
