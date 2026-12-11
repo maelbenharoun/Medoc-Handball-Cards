@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-10",
+ "maj": "2026-12-11",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3912,6 +3912,23 @@
    "score": null
   },
   {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647855",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "14:00",
+   "dom": "Sarlat",
+   "ext": "Agen",
+   "medoc": null,
+   "p": [
+    0.454,
+    0.054,
+    0.492
+   ],
+   "score": null
+  },
+  {
    "equipe": "SG1",
    "competition": "Excellence Régionale Masculine · Poule B",
    "rid": "2645794",
@@ -4146,23 +4163,6 @@
     0.251,
     0.045,
     0.704
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647855",
-   "j": 11,
-   "date": "2027-01-10",
-   "heure": "14:00",
-   "dom": "Sarlat",
-   "ext": "Agen",
-   "medoc": null,
-   "p": [
-    0.454,
-    0.054,
-    0.492
    ],
    "score": null
   },
