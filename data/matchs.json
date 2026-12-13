@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-11",
+ "maj": "2026-12-13",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3411,12 +3411,12 @@
    "dom": "Objat Correze 2",
    "ext": "Léognan",
    "medoc": null,
-   "p": [
-    0.785,
-    0.04,
-    0.175
+   "p": null,
+   "score": [
+    37,
+    33
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF2",
@@ -3428,12 +3428,12 @@
    "dom": "Arcachon la Teste",
    "ext": "Bazadais",
    "medoc": null,
-   "p": [
-    0.165,
-    0.036,
-    0.799
+   "p": null,
+   "score": [
+    28,
+    21
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG1",
@@ -3445,12 +3445,12 @@
    "dom": "Béglais",
    "ext": "Gond Pontouvre",
    "medoc": null,
-   "p": [
-    0.389,
-    0.057,
-    0.554
+   "p": null,
+   "score": [
+    30,
+    27
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF1",
@@ -3462,12 +3462,12 @@
    "dom": "Léognan",
    "ext": "Montpon-Ménestérol",
    "medoc": null,
-   "p": [
-    0.805,
-    0.035,
-    0.16
+   "p": null,
+   "score": [
+    35,
+    22
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF2",
@@ -3479,12 +3479,12 @@
    "dom": "Avenir Pailleton 2",
    "ext": "Pe2M 2",
    "medoc": null,
-   "p": [
-    0.508,
-    0.054,
-    0.438
+   "p": null,
+   "score": [
+    22,
+    18
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG1",
@@ -3496,12 +3496,12 @@
    "dom": "Médoc Handball",
    "ext": "Palais s/ Vienne",
    "medoc": "dom",
-   "p": [
-    0.925,
-    0.018,
-    0.057
+   "p": null,
+   "score": [
+    32,
+    25
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF2",
@@ -3513,12 +3513,12 @@
    "dom": "Fronsadais",
    "ext": "Lormont Hauts de Garonne",
    "medoc": null,
-   "p": [
-    0.002,
-    0.001,
-    0.998
+   "p": null,
+   "score": [
+    26,
+    44
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF2",
@@ -3530,12 +3530,12 @@
    "dom": "Pays Castillonnais",
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
-   "p": [
-    0.739,
-    0.042,
-    0.218
+   "p": null,
+   "score": [
+    27,
+    23
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF1",
@@ -3547,12 +3547,12 @@
    "dom": "Agen",
    "ext": "Libourne",
    "medoc": null,
-   "p": [
-    0.728,
-    0.043,
-    0.229
+   "p": null,
+   "score": [
+    31,
+    23
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG2",
@@ -3564,12 +3564,12 @@
    "dom": "Béglais 2",
    "ext": "Canejan 3",
    "medoc": null,
-   "p": [
-    0.478,
-    0.058,
-    0.464
+   "p": null,
+   "score": [
+    30,
+    29
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF1",
@@ -3581,12 +3581,12 @@
    "dom": "Créon",
    "ext": "Brive",
    "medoc": null,
-   "p": [
-    0.316,
-    0.05,
-    0.634
+   "p": null,
+   "score": [
+    21,
+    36
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SF1",
@@ -3598,12 +3598,12 @@
    "dom": "Médoc Handball",
    "ext": "Sarlat",
    "medoc": "dom",
-   "p": [
-    0.863,
-    0.028,
-    0.11
+   "p": null,
+   "score": [
+    34,
+    22
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG1",
@@ -3615,12 +3615,12 @@
    "dom": "Territoire Charente 3",
    "ext": "Capo Limoges 2",
    "medoc": null,
-   "p": [
-    0.646,
-    0.052,
-    0.302
+   "p": null,
+   "score": [
+    33,
+    28
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG1",
@@ -3632,12 +3632,12 @@
    "dom": "Grand Périgueux Erm",
    "ext": "Isle 2",
    "medoc": null,
-   "p": [
-    0.782,
-    0.04,
-    0.178
+   "p": null,
+   "score": [
+    36,
+    26
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG2",
@@ -3649,12 +3649,12 @@
    "dom": "Belin-Beliet 2",
    "ext": "Eysines 2",
    "medoc": null,
-   "p": [
-    0.458,
-    0.058,
-    0.484
+   "p": null,
+   "score": [
+    25,
+    31
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG2",
@@ -3666,12 +3666,12 @@
    "dom": "Langonnais 2",
    "ext": "Arsac",
    "medoc": null,
-   "p": [
-    0.396,
-    0.057,
-    0.548
+   "p": null,
+   "score": [
+    31,
+    20
    ],
-   "score": null
+   "forfait": null
   },
   {
    "equipe": "SG2",
@@ -3684,9 +3684,9 @@
    "ext": "Talence",
    "medoc": "dom",
    "p": [
-    0.176,
+    0.179,
     0.04,
-    0.784
+    0.781
    ],
    "score": null
   },
@@ -3701,9 +3701,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": "dom",
    "p": [
-    0.558,
+    0.567,
     0.053,
-    0.389
+    0.38
    ],
    "score": null
   },
@@ -3718,9 +3718,9 @@
    "ext": "Blanquefort 2",
    "medoc": null,
    "p": [
-    0.456,
+    0.457,
     0.054,
-    0.49
+    0.489
    ],
    "score": null
   },
@@ -3735,9 +3735,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.535,
-    0.054,
-    0.412
+    0.536,
+    0.053,
+    0.411
    ],
    "score": null
   },
@@ -3752,9 +3752,9 @@
    "ext": "Cadillac Cérons",
    "medoc": null,
    "p": [
-    0.803,
+    0.797,
     0.038,
-    0.16
+    0.165
    ],
    "score": null
   },
@@ -3769,9 +3769,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.591,
+    0.594,
     0.055,
-    0.354
+    0.351
    ],
    "score": null
   },
@@ -3786,9 +3786,9 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.784,
-    0.038,
-    0.178
+    0.75,
+    0.041,
+    0.209
    ],
    "score": null
   },
@@ -3803,9 +3803,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.827,
-    0.033,
-    0.14
+    0.729,
+    0.043,
+    0.228
    ],
    "score": null
   },
@@ -3820,9 +3820,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.558,
+    0.566,
     0.053,
-    0.389
+    0.381
    ],
    "score": null
   },
@@ -3837,9 +3837,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.241,
-    0.047,
-    0.712
+    0.222,
+    0.045,
+    0.733
    ],
    "score": null
   },
@@ -3854,9 +3854,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.591,
+    0.585,
     0.055,
-    0.354
+    0.36
    ],
    "score": null
   },
@@ -3871,9 +3871,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.437,
-    0.058,
-    0.505
+    0.392,
+    0.057,
+    0.551
    ],
    "score": null
   },
@@ -3888,9 +3888,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.726,
+    0.728,
     0.046,
-    0.228
+    0.226
    ],
    "score": null
   },
@@ -3905,9 +3905,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.677,
-    0.05,
-    0.273
+    0.661,
+    0.051,
+    0.288
    ],
    "score": null
   },
@@ -3922,9 +3922,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.967,
-    0.009,
-    0.024
+    0.962,
+    0.01,
+    0.028
    ],
    "score": null
   },
@@ -3939,9 +3939,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.357,
-    0.052,
-    0.591
+    0.402,
+    0.053,
+    0.545
    ],
    "score": null
   },
@@ -3956,9 +3956,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.894,
-    0.023,
-    0.083
+    0.886,
+    0.024,
+    0.09
    ],
    "score": null
   },
@@ -3973,9 +3973,9 @@
    "ext": "Objat Correze 2",
    "medoc": null,
    "p": [
-    0.062,
-    0.02,
-    0.919
+    0.068,
+    0.021,
+    0.911
    ],
    "score": null
   },
@@ -3990,9 +3990,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.681,
-    0.05,
-    0.269
+    0.646,
+    0.052,
+    0.302
    ],
    "score": null
   },
@@ -4007,9 +4007,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.364,
-    0.056,
-    0.58
+    0.359,
+    0.055,
+    0.586
    ],
    "score": null
   },
@@ -4024,9 +4024,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.811,
-    0.037,
-    0.153
+    0.835,
+    0.033,
+    0.131
    ],
    "score": null
   },
@@ -4041,9 +4041,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.956,
-    0.012,
-    0.032
+    0.935,
+    0.016,
+    0.048
    ],
    "score": null
   },
@@ -4058,9 +4058,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.233,
+    0.241,
     0.047,
-    0.721
+    0.712
    ],
    "score": null
   },
@@ -4075,9 +4075,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.788,
-    0.037,
-    0.175
+    0.77,
+    0.039,
+    0.191
    ],
    "score": null
   },
@@ -4092,9 +4092,9 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.502,
+    0.49,
     0.054,
-    0.444
+    0.456
    ],
    "score": null
   },
@@ -4109,9 +4109,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.879,
-    0.025,
-    0.096
+    0.818,
+    0.034,
+    0.148
    ],
    "score": null
   },
@@ -4126,9 +4126,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.251,
-    0.045,
-    0.704
+    0.234,
+    0.044,
+    0.723
    ],
    "score": null
   },
@@ -4143,9 +4143,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.455,
-    0.054,
-    0.491
+    0.404,
+    0.053,
+    0.542
    ],
    "score": null
   },
@@ -4160,9 +4160,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.794,
-    0.039,
-    0.167
+    0.777,
+    0.041,
+    0.182
    ],
    "score": null
   },
@@ -4177,9 +4177,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.579,
-    0.052,
-    0.369
+    0.566,
+    0.053,
+    0.382
    ],
    "score": null
   },
@@ -4194,9 +4194,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.469,
+    0.446,
     0.054,
-    0.477
+    0.5
    ],
    "score": null
   },
@@ -4211,9 +4211,9 @@
    "ext": "Bazadais",
    "medoc": null,
    "p": [
-    0.351,
-    0.052,
-    0.597
+    0.43,
+    0.054,
+    0.516
    ],
    "score": null
   },
@@ -4228,9 +4228,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.516,
+    0.525,
     0.054,
-    0.43
+    0.421
    ],
    "score": null
   },
@@ -4245,9 +4245,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.773,
-    0.039,
-    0.188
+    0.74,
+    0.042,
+    0.218
    ],
    "score": null
   },
@@ -4262,9 +4262,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.95,
-    0.012,
-    0.037
+    0.944,
+    0.014,
+    0.042
    ],
    "score": null
   },
@@ -4279,9 +4279,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.997,
-    0.001,
-    0.002
+    0.993,
+    0.002,
+    0.005
    ],
    "score": null
   },
@@ -4296,9 +4296,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.402,
+    0.404,
     0.053,
-    0.545
+    0.543
    ],
    "score": null
   },
@@ -4313,9 +4313,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.172,
-    0.039,
-    0.788
+    0.185,
+    0.041,
+    0.774
    ],
    "score": null
   },
@@ -4330,9 +4330,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.439,
-    0.058,
-    0.504
+    0.401,
+    0.057,
+    0.542
    ],
    "score": null
   },
@@ -4347,9 +4347,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.795,
-    0.039,
-    0.167
+    0.775,
+    0.041,
+    0.184
    ],
    "score": null
   },
@@ -4364,9 +4364,9 @@
    "ext": "Arsac",
    "medoc": null,
    "p": [
-    0.837,
-    0.033,
-    0.13
+    0.893,
+    0.024,
+    0.083
    ],
    "score": null
   },
@@ -4381,9 +4381,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.797,
-    0.038,
-    0.165
+    0.777,
+    0.041,
+    0.182
    ],
    "score": null
   },
@@ -4398,9 +4398,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.79,
-    0.039,
-    0.17
+    0.803,
+    0.038,
+    0.159
    ],
    "score": null
   },
@@ -4415,9 +4415,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.33,
+    0.336,
     0.054,
-    0.616
+    0.609
    ],
    "score": null
   },
@@ -4432,9 +4432,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.817,
-    0.036,
-    0.148
+    0.766,
+    0.042,
+    0.192
    ],
    "score": null
   },
@@ -4449,9 +4449,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.351,
-    0.052,
-    0.597
+    0.291,
+    0.048,
+    0.661
    ],
    "score": null
   },
@@ -4466,9 +4466,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.262,
-    0.049,
-    0.689
+    0.266,
+    0.05,
+    0.684
    ],
    "score": null
   },
@@ -4483,9 +4483,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.597,
+    0.601,
     0.055,
-    0.348
+    0.344
    ],
    "score": null
   },
@@ -4500,9 +4500,9 @@
    "ext": "Créon",
    "medoc": null,
    "p": [
-    0.628,
-    0.05,
-    0.322
+    0.682,
+    0.047,
+    0.271
    ],
    "score": null
   },
@@ -4517,9 +4517,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.817,
-    0.034,
-    0.149
+    0.796,
+    0.036,
+    0.168
    ],
    "score": null
   },
@@ -4534,9 +4534,9 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.927,
-    0.017,
-    0.056
+    0.938,
+    0.015,
+    0.047
    ],
    "score": null
   },
@@ -4551,9 +4551,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.431,
-    0.057,
-    0.512
+    0.447,
+    0.058,
+    0.495
    ],
    "score": null
   },
@@ -4568,9 +4568,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.8,
-    0.038,
-    0.162
+    0.764,
+    0.042,
+    0.194
    ],
    "score": null
   },
@@ -4585,9 +4585,9 @@
    "ext": "Léognan",
    "medoc": "dom",
    "p": [
-    0.541,
-    0.053,
-    0.406
+    0.528,
+    0.054,
+    0.418
    ],
    "score": null
   },
@@ -4602,26 +4602,9 @@
    "ext": "Sarlat",
    "medoc": null,
    "p": [
-    0.481,
+    0.432,
     0.054,
-    0.464
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647866",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Agen",
-   "ext": "Montpon-Ménestérol",
-   "medoc": null,
-   "p": [
-    0.57,
-    0.053,
-    0.377
+    0.515
    ],
    "score": null
   },
@@ -4636,9 +4619,9 @@
    "ext": "Blanquefort 2",
    "medoc": null,
    "p": [
-    0.29,
+    0.293,
     0.048,
-    0.662
+    0.659
    ],
    "score": null
   },
@@ -4653,9 +4636,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.441,
+    0.438,
     0.054,
-    0.505
+    0.508
    ],
    "score": null
   },
@@ -4670,9 +4653,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.65,
-    0.049,
-    0.301
+    0.564,
+    0.053,
+    0.383
    ],
    "score": null
   },
@@ -4687,9 +4670,9 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.124,
-    0.03,
-    0.846
+    0.136,
+    0.032,
+    0.832
    ],
    "score": null
   },
@@ -4704,9 +4687,9 @@
    "ext": "Cubzaguais",
    "medoc": "dom",
    "p": [
-    0.593,
+    0.599,
     0.052,
-    0.355
+    0.35
    ],
    "score": null
   },
@@ -4721,9 +4704,9 @@
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
    "p": [
-    0.385,
-    0.053,
-    0.562
+    0.477,
+    0.054,
+    0.469
    ],
    "score": null
   },
@@ -4738,8 +4721,8 @@
    "ext": "Pana Loisirs",
    "medoc": null,
    "p": [
-    0.992,
-    0.003,
+    0.993,
+    0.002,
     0.005
    ],
    "score": null
@@ -4755,9 +4738,9 @@
    "ext": "Gond Pontouvre",
    "medoc": null,
    "p": [
-    0.45,
+    0.46,
     0.058,
-    0.492
+    0.483
    ],
    "score": null
   },
@@ -4772,9 +4755,9 @@
    "ext": "Objat Correze 2",
    "medoc": "dom",
    "p": [
-    0.541,
+    0.538,
     0.057,
-    0.403
+    0.405
    ],
    "score": null
   },
@@ -4789,9 +4772,9 @@
    "ext": "Palais s/ Vienne",
    "medoc": null,
    "p": [
-    0.777,
-    0.041,
-    0.182
+    0.764,
+    0.042,
+    0.193
    ],
    "score": null
   },
@@ -4806,9 +4789,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.516,
+    0.542,
     0.057,
-    0.427
+    0.401
    ],
    "score": null
   },
@@ -4823,9 +4806,9 @@
    "ext": "Talence",
    "medoc": null,
    "p": [
-    0.234,
-    0.047,
-    0.72
+    0.188,
+    0.041,
+    0.771
    ],
    "score": null
   },
@@ -4840,9 +4823,9 @@
    "ext": "Cadillac Cérons",
    "medoc": null,
    "p": [
-    0.683,
-    0.05,
-    0.267
+    0.662,
+    0.051,
+    0.287
    ],
    "score": null
   },
@@ -4857,9 +4840,9 @@
    "ext": "Bruges 33 3",
    "medoc": "dom",
    "p": [
-    0.478,
+    0.477,
     0.058,
-    0.464
+    0.465
    ],
    "score": null
   },
@@ -4874,9 +4857,9 @@
    "ext": "Canejan 3",
    "medoc": null,
    "p": [
-    0.473,
-    0.058,
-    0.469
+    0.542,
+    0.057,
+    0.401
    ],
    "score": null
   },
@@ -4891,9 +4874,9 @@
    "ext": "Lormont Hauts de Garonne",
    "medoc": null,
    "p": [
-    0.025,
-    0.009,
-    0.966
+    0.035,
+    0.012,
+    0.953
    ],
    "score": null
   },
@@ -4908,9 +4891,9 @@
    "ext": "Isle 2",
    "medoc": null,
    "p": [
-    0.47,
+    0.509,
     0.058,
-    0.472
+    0.434
    ],
    "score": null
   },
@@ -4925,9 +4908,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.16,
-    0.038,
-    0.802
+    0.154,
+    0.037,
+    0.81
    ],
    "score": null
   },
@@ -4942,9 +4925,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.818,
+    0.816,
     0.036,
-    0.146
+    0.148
    ],
    "score": null
   },
@@ -4959,9 +4942,26 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.306,
-    0.049,
-    0.645
+    0.238,
+    0.044,
+    0.718
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647866",
+   "j": 13,
+   "date": "2027-01-31",
+   "heure": "14:00",
+   "dom": "Agen",
+   "ext": "Montpon-Ménestérol",
+   "medoc": null,
+   "p": [
+    0.636,
+    0.05,
+    0.315
    ],
    "score": null
   },
@@ -4976,9 +4976,9 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.365,
-    0.052,
-    0.583
+    0.274,
+    0.047,
+    0.679
    ],
    "score": null
   },
@@ -4993,9 +4993,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.81,
-    0.035,
-    0.156
+    0.818,
+    0.034,
+    0.148
    ],
    "score": null
   },
@@ -5010,9 +5010,9 @@
    "ext": "Créon",
    "medoc": null,
    "p": [
-    0.68,
-    0.047,
-    0.273
+    0.747,
+    0.041,
+    0.211
    ],
    "score": null
   },
@@ -5027,9 +5027,9 @@
    "ext": "Pe2M 2",
    "medoc": null,
    "p": [
-    0.718,
-    0.044,
-    0.238
+    0.725,
+    0.043,
+    0.232
    ],
    "score": null
   },
@@ -5044,9 +5044,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.955,
-    0.011,
-    0.033
+    0.947,
+    0.013,
+    0.04
    ],
    "score": null
   },
@@ -5061,9 +5061,9 @@
    "ext": "Bazadais",
    "medoc": null,
    "p": [
-    0.946,
-    0.013,
-    0.041
+    0.962,
+    0.01,
+    0.028
    ],
    "score": null
   },
@@ -5078,9 +5078,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.518,
+    0.514,
     0.054,
-    0.428
+    0.433
    ],
    "score": null
   },
@@ -5095,9 +5095,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.603,
-    0.051,
-    0.346
+    0.572,
+    0.053,
+    0.376
    ],
    "score": null
   },
@@ -5112,9 +5112,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.86,
-    0.028,
-    0.112
+    0.796,
+    0.036,
+    0.168
    ],
    "score": null
   },
@@ -5129,9 +5129,9 @@
    "ext": "Pana Loisirs",
    "medoc": null,
    "p": [
-    0.963,
-    0.01,
-    0.027
+    0.957,
+    0.012,
+    0.031
    ],
    "score": null
   },
@@ -5146,9 +5146,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.779,
-    0.041,
-    0.18
+    0.809,
+    0.037,
+    0.154
    ],
    "score": null
   },
@@ -5163,9 +5163,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.307,
-    0.053,
-    0.64
+    0.338,
+    0.054,
+    0.608
    ],
    "score": null
   },
@@ -5180,9 +5180,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.839,
-    0.033,
-    0.128
+    0.813,
+    0.036,
+    0.151
    ],
    "score": null
   },
@@ -5197,9 +5197,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.818,
-    0.036,
-    0.147
+    0.799,
+    0.038,
+    0.163
    ],
    "score": null
   },
@@ -5214,9 +5214,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.559,
-    0.056,
-    0.384
+    0.544,
+    0.057,
+    0.399
    ],
    "score": null
   },
@@ -5231,9 +5231,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.678,
-    0.05,
-    0.272
+    0.642,
+    0.053,
+    0.305
    ],
    "score": null
   },
@@ -5248,9 +5248,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.933,
-    0.017,
-    0.05
+    0.923,
+    0.019,
+    0.058
    ],
    "score": null
   },
@@ -5265,9 +5265,9 @@
    "ext": "Arsac",
    "medoc": null,
    "p": [
-    0.655,
-    0.052,
-    0.294
+    0.717,
+    0.047,
+    0.236
    ],
    "score": null
   },
@@ -5282,9 +5282,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.706,
+    0.705,
     0.048,
-    0.246
+    0.248
    ],
    "score": null
   },
@@ -5299,9 +5299,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.361,
-    0.055,
-    0.584
+    0.386,
+    0.056,
+    0.558
    ],
    "score": null
   },
@@ -5316,9 +5316,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.798,
-    0.038,
-    0.164
+    0.743,
+    0.044,
+    0.212
    ],
    "score": null
   },
@@ -5333,9 +5333,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.165,
-    0.036,
-    0.799
+    0.152,
+    0.034,
+    0.814
    ],
    "score": null
   },
@@ -5350,9 +5350,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.89,
-    0.023,
-    0.086
+    0.866,
+    0.027,
+    0.107
    ],
    "score": null
   },
@@ -5367,9 +5367,9 @@
    "ext": "Lormont Hauts de Garonne",
    "medoc": null,
    "p": [
-    0.037,
-    0.012,
-    0.951
+    0.039,
+    0.013,
+    0.948
    ],
    "score": null
   },
@@ -5384,9 +5384,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.653,
-    0.052,
-    0.295
+    0.616,
+    0.054,
+    0.33
    ],
    "score": null
   },
@@ -5401,9 +5401,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.392,
-    0.053,
-    0.555
+    0.45,
+    0.054,
+    0.496
    ],
    "score": null
   },
@@ -5418,9 +5418,9 @@
    "ext": "Sarlat",
    "medoc": null,
    "p": [
-    0.535,
-    0.054,
-    0.412
+    0.543,
+    0.053,
+    0.404
    ],
    "score": null
   },
@@ -5435,9 +5435,9 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.779,
-    0.038,
-    0.183
+    0.796,
+    0.036,
+    0.168
    ],
    "score": null
   },
@@ -5452,9 +5452,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.066,
-    0.019,
-    0.915
+    0.056,
+    0.017,
+    0.927
    ],
    "score": null
   },
@@ -5469,9 +5469,9 @@
    "ext": "Montpon-Ménestérol",
    "medoc": null,
    "p": [
-    0.356,
-    0.052,
-    0.593
+    0.324,
+    0.05,
+    0.625
    ],
    "score": null
   },
@@ -5486,9 +5486,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.912,
-    0.02,
-    0.068
+    0.897,
+    0.022,
+    0.08
    ],
    "score": null
   },
@@ -5503,9 +5503,9 @@
    "ext": "Lormont Hauts de Garonne",
    "medoc": null,
    "p": [
-    0.079,
-    0.022,
-    0.898
+    0.087,
+    0.024,
+    0.889
    ],
    "score": null
   },
@@ -5520,9 +5520,9 @@
    "ext": "Pays Castillonnais",
    "medoc": "dom",
    "p": [
-    0.574,
+    0.588,
     0.052,
-    0.373
+    0.36
    ],
    "score": null
   },
@@ -5537,9 +5537,9 @@
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
    "p": [
-    0.809,
-    0.035,
-    0.156
+    0.734,
+    0.043,
+    0.224
    ],
    "score": null
   },
@@ -5554,9 +5554,9 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.278,
-    0.047,
-    0.674
+    0.369,
+    0.052,
+    0.579
    ],
    "score": null
   },
@@ -5571,9 +5571,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.392,
-    0.053,
-    0.555
+    0.43,
+    0.054,
+    0.516
    ],
    "score": null
   },
@@ -5588,9 +5588,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.08,
-    0.024,
-    0.896
+    0.089,
+    0.026,
+    0.885
    ],
    "score": null
   },
@@ -5605,9 +5605,9 @@
    "ext": "Palais s/ Vienne",
    "medoc": null,
    "p": [
-    0.911,
-    0.021,
-    0.068
+    0.892,
+    0.025,
+    0.083
    ],
    "score": null
   },
@@ -5622,9 +5622,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.183,
+    0.184,
     0.041,
-    0.776
+    0.775
    ],
    "score": null
   },
@@ -5639,9 +5639,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.754,
-    0.043,
-    0.203
+    0.746,
+    0.044,
+    0.21
    ],
    "score": null
   },
@@ -5656,9 +5656,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.758,
-    0.043,
-    0.199
+    0.734,
+    0.045,
+    0.22
    ],
    "score": null
   },
@@ -5673,9 +5673,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.49,
+    0.495,
     0.058,
-    0.452
+    0.448
    ],
    "score": null
   },
@@ -5690,9 +5690,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.583,
-    0.056,
-    0.361
+    0.624,
+    0.054,
+    0.323
    ],
    "score": null
   },
@@ -5707,9 +5707,9 @@
    "ext": "Cadillac Cérons",
    "medoc": null,
    "p": [
-    0.852,
+    0.849,
     0.031,
-    0.117
+    0.12
    ],
    "score": null
   },
@@ -5724,9 +5724,9 @@
    "ext": "Béglais 2",
    "medoc": "dom",
    "p": [
-    0.701,
-    0.048,
-    0.251
+    0.679,
+    0.05,
+    0.271
    ],
    "score": null
   },
@@ -5741,9 +5741,9 @@
    "ext": "Canejan 3",
    "medoc": null,
    "p": [
-    0.669,
-    0.051,
-    0.28
+    0.601,
+    0.055,
+    0.344
    ],
    "score": null
   },
@@ -5758,9 +5758,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.357,
-    0.055,
-    0.587
+    0.43,
+    0.057,
+    0.512
    ],
    "score": null
   },
@@ -5775,9 +5775,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.707,
-    0.048,
-    0.245
+    0.687,
+    0.049,
+    0.263
    ],
    "score": null
   },
@@ -5792,9 +5792,9 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.406,
-    0.053,
-    0.541
+    0.303,
+    0.049,
+    0.647
    ],
    "score": null
   },
@@ -5811,7 +5811,7 @@
    "p": [
     0.784,
     0.038,
-    0.178
+    0.179
    ],
    "score": null
   },
@@ -5826,9 +5826,9 @@
    "ext": "Libourne",
    "medoc": null,
    "p": [
-    0.631,
-    0.05,
-    0.319
+    0.65,
+    0.049,
+    0.301
    ],
    "score": null
   },
@@ -5843,9 +5843,9 @@
    "ext": "Créon",
    "medoc": null,
    "p": [
-    0.923,
-    0.018,
-    0.059
+    0.956,
+    0.011,
+    0.032
    ],
    "score": null
   },
@@ -5860,9 +5860,9 @@
    "ext": "Pe2M 2",
    "medoc": null,
    "p": [
-    0.985,
-    0.004,
-    0.01
+    0.984,
+    0.005,
+    0.011
    ],
    "score": null
   },
@@ -5877,9 +5877,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.096,
-    0.025,
-    0.879
+    0.104,
+    0.027,
+    0.869
    ],
    "score": null
   },
@@ -5894,9 +5894,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.384,
+    0.394,
     0.053,
-    0.564
+    0.553
    ],
    "score": null
   },
@@ -5911,9 +5911,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.87,
-    0.027,
-    0.103
+    0.804,
+    0.035,
+    0.161
    ],
    "score": null
   },
@@ -5928,9 +5928,9 @@
    "ext": "Bazadais",
    "medoc": null,
    "p": [
-    0.465,
-    0.054,
-    0.481
+    0.558,
+    0.053,
+    0.389
    ],
    "score": null
   },
@@ -5945,9 +5945,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.711,
-    0.045,
-    0.245
+    0.677,
+    0.047,
+    0.276
    ],
    "score": null
   },
@@ -5962,9 +5962,9 @@
    "ext": "Palais s/ Vienne",
    "medoc": null,
    "p": [
-    0.419,
+    0.405,
     0.057,
-    0.523
+    0.538
    ],
    "score": null
   },
@@ -5979,9 +5979,9 @@
    "ext": "Béglais",
    "medoc": "dom",
    "p": [
-    0.803,
-    0.038,
-    0.159
+    0.771,
+    0.041,
+    0.187
    ],
    "score": null
   },
@@ -5998,7 +5998,7 @@
    "p": [
     0.626,
     0.053,
-    0.32
+    0.321
    ],
    "score": null
   },
@@ -6013,9 +6013,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.863,
+    0.868,
     0.029,
-    0.108
+    0.104
    ],
    "score": null
   },
@@ -6030,9 +6030,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.612,
+    0.624,
     0.054,
-    0.334
+    0.323
    ],
    "score": null
   },
@@ -6047,9 +6047,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.854,
-    0.031,
-    0.115
+    0.843,
+    0.032,
+    0.125
    ],
    "score": null
   },
@@ -6064,9 +6064,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.366,
-    0.056,
-    0.579
+    0.335,
+    0.054,
+    0.611
    ],
    "score": null
   },
@@ -6081,9 +6081,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.888,
-    0.025,
-    0.087
+    0.885,
+    0.026,
+    0.09
    ],
    "score": null
   },
@@ -6098,9 +6098,9 @@
    "ext": "Talence",
    "medoc": null,
    "p": [
-    0.178,
-    0.04,
-    0.782
+    0.183,
+    0.041,
+    0.776
    ],
    "score": null
   },
@@ -6115,9 +6115,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.599,
-    0.055,
-    0.346
+    0.552,
+    0.057,
+    0.392
    ],
    "score": null
   },
@@ -6132,9 +6132,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.559,
-    0.056,
-    0.385
+    0.49,
+    0.058,
+    0.452
    ],
    "score": null
   },
@@ -6149,9 +6149,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.477,
+    0.497,
     0.058,
-    0.465
+    0.446
    ],
    "score": null
   },
@@ -6166,9 +6166,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.738,
+    0.735,
     0.042,
-    0.22
+    0.222
    ],
    "score": null
   },
@@ -6183,9 +6183,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.625,
-    0.05,
-    0.325
+    0.679,
+    0.047,
+    0.274
    ],
    "score": null
   },
@@ -6200,9 +6200,9 @@
    "ext": "Blanquefort 2",
    "medoc": null,
    "p": [
-    0.563,
-    0.053,
-    0.384
+    0.535,
+    0.054,
+    0.412
    ],
    "score": null
   },
@@ -6217,9 +6217,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.078,
-    0.022,
-    0.9
+    0.071,
+    0.02,
+    0.908
    ],
    "score": null
   },
@@ -6234,9 +6234,9 @@
    "ext": "Montpon-Ménestérol",
    "medoc": null,
    "p": [
-    0.407,
-    0.053,
-    0.54
+    0.43,
+    0.054,
+    0.516
    ],
    "score": null
   },
@@ -6251,9 +6251,9 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.588,
-    0.052,
-    0.36
+    0.51,
+    0.054,
+    0.436
    ],
    "score": null
   },
@@ -6268,9 +6268,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.443,
+    0.427,
     0.054,
-    0.503
+    0.519
    ],
    "score": null
   },
@@ -6285,9 +6285,9 @@
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
    "p": [
-    0.989,
-    0.003,
-    0.008
+    0.986,
+    0.004,
+    0.01
    ],
    "score": null
   },
@@ -6302,9 +6302,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.777,
-    0.038,
-    0.185
+    0.83,
+    0.032,
+    0.138
    ],
    "score": null
   },
@@ -6319,9 +6319,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.542,
+    0.545,
     0.053,
-    0.405
+    0.402
    ],
    "score": null
   },
@@ -6336,9 +6336,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.374,
-    0.052,
-    0.574
+    0.42,
+    0.054,
+    0.527
    ],
    "score": null
   },
@@ -6353,9 +6353,9 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.719,
-    0.044,
-    0.237
+    0.635,
+    0.05,
+    0.315
    ],
    "score": null
   },
@@ -6370,9 +6370,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.215,
-    0.045,
-    0.741
+    0.2,
+    0.043,
+    0.757
    ],
    "score": null
   },
@@ -6387,9 +6387,9 @@
    "ext": "Isle 2",
    "medoc": null,
    "p": [
-    0.171,
-    0.039,
-    0.79
+    0.2,
+    0.043,
+    0.757
    ],
    "score": null
   },
@@ -6404,9 +6404,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.466,
+    0.499,
     0.058,
-    0.476
+    0.444
    ],
    "score": null
   },
@@ -6421,9 +6421,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.712,
-    0.047,
-    0.241
+    0.693,
+    0.049,
+    0.258
    ],
    "score": null
   },
@@ -6438,9 +6438,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.166,
-    0.039,
-    0.795
+    0.154,
+    0.037,
+    0.809
    ],
    "score": null
   },
@@ -6455,9 +6455,9 @@
    "ext": "Objat Correze 2",
    "medoc": null,
    "p": [
-    0.361,
-    0.055,
-    0.584
+    0.362,
+    0.056,
+    0.582
    ],
    "score": null
   },
@@ -6472,9 +6472,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.882,
-    0.026,
-    0.092
+    0.899,
+    0.023,
+    0.078
    ],
    "score": null
   },
@@ -6489,9 +6489,9 @@
    "ext": "Canejan 3",
    "medoc": null,
    "p": [
-    0.724,
+    0.723,
     0.046,
-    0.229
+    0.231
    ],
    "score": null
   },
@@ -6506,9 +6506,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.15,
-    0.036,
-    0.813
+    0.201,
+    0.043,
+    0.755
    ],
    "score": null
   },
@@ -6523,9 +6523,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.867,
+    0.865,
     0.029,
-    0.104
+    0.106
    ],
    "score": null
   },
@@ -6540,9 +6540,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.87,
-    0.028,
-    0.102
+    0.844,
+    0.032,
+    0.124
    ],
    "score": null
   },
@@ -6557,9 +6557,9 @@
    "ext": "Arsac",
    "medoc": null,
    "p": [
-    0.633,
-    0.053,
-    0.314
+    0.693,
+    0.049,
+    0.258
    ],
    "score": null
   },
@@ -6574,9 +6574,9 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.42,
-    0.054,
-    0.527
+    0.342,
+    0.051,
+    0.607
    ],
    "score": null
   },
@@ -6591,9 +6591,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.887,
-    0.024,
-    0.089
+    0.897,
+    0.022,
+    0.081
    ],
    "score": null
   },
@@ -6608,9 +6608,9 @@
    "ext": "Sarlat",
    "medoc": null,
    "p": [
-    0.697,
-    0.046,
-    0.257
+    0.683,
+    0.047,
+    0.27
    ],
    "score": null
   },
@@ -6625,9 +6625,9 @@
    "ext": "Créon",
    "medoc": "dom",
    "p": [
-    0.909,
-    0.02,
-    0.071
+    0.944,
+    0.014,
+    0.042
    ],
    "score": null
   },
@@ -6642,9 +6642,9 @@
    "ext": "Libourne",
    "medoc": null,
    "p": [
-    0.901,
-    0.022,
-    0.077
+    0.924,
+    0.018,
+    0.059
    ],
    "score": null
   },
@@ -6659,9 +6659,9 @@
    "ext": "Pe2M 2",
    "medoc": null,
    "p": [
-    0.535,
-    0.054,
-    0.412
+    0.553,
+    0.053,
+    0.394
    ],
    "score": null
   },
@@ -6676,9 +6676,9 @@
    "ext": "Arcachon la Teste",
    "medoc": "dom",
    "p": [
-    0.869,
-    0.027,
-    0.104
+    0.811,
+    0.034,
+    0.154
    ],
    "score": null
   },
@@ -6693,9 +6693,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.97,
-    0.008,
-    0.022
+    0.966,
+    0.009,
+    0.025
    ],
    "score": null
   },
@@ -6710,9 +6710,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.214,
-    0.042,
-    0.745
+    0.203,
+    0.04,
+    0.757
    ],
    "score": null
   },
@@ -6727,9 +6727,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.5,
+    0.504,
     0.054,
-    0.446
+    0.442
    ],
    "score": null
   },
@@ -6744,9 +6744,9 @@
    "ext": "Bazadais",
    "medoc": null,
    "p": [
-    0.484,
-    0.054,
-    0.462
+    0.569,
+    0.053,
+    0.379
    ],
    "score": null
   },
@@ -6761,9 +6761,9 @@
    "ext": "Pana Loisirs",
    "medoc": null,
    "p": [
-    0.969,
-    0.009,
-    0.022
+    0.964,
+    0.01,
+    0.026
    ],
    "score": null
   },
@@ -6778,9 +6778,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.48,
+    0.491,
     0.058,
-    0.462
+    0.451
    ],
    "score": null
   },
@@ -6795,9 +6795,9 @@
    "ext": "Palais s/ Vienne",
    "medoc": null,
    "p": [
-    0.848,
-    0.032,
-    0.121
+    0.835,
+    0.033,
+    0.132
    ],
    "score": null
   },
@@ -6812,9 +6812,9 @@
    "ext": "Pessacais 2",
    "medoc": "dom",
    "p": [
-    0.82,
-    0.035,
-    0.144
+    0.806,
+    0.037,
+    0.157
    ],
    "score": null
   },
@@ -6829,9 +6829,9 @@
    "ext": "Gond Pontouvre",
    "medoc": null,
    "p": [
-    0.681,
-    0.05,
-    0.27
+    0.688,
+    0.049,
+    0.262
    ],
    "score": null
   },
@@ -6846,9 +6846,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.89,
-    0.025,
-    0.085
+    0.907,
+    0.022,
+    0.071
    ],
    "score": null
   },
@@ -6863,9 +6863,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.242,
-    0.047,
-    0.711
+    0.218,
+    0.045,
+    0.737
    ],
    "score": null
   },
@@ -6880,9 +6880,9 @@
    "ext": "Langonnais 2",
    "medoc": "dom",
    "p": [
-    0.705,
-    0.048,
-    0.247
+    0.639,
+    0.053,
+    0.308
    ],
    "score": null
   },
@@ -6897,9 +6897,9 @@
    "ext": "Cadillac Cérons",
    "medoc": null,
    "p": [
-    0.568,
+    0.567,
     0.056,
-    0.376
+    0.377
    ],
    "score": null
   },
@@ -6914,9 +6914,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.73,
-    0.046,
-    0.224
+    0.743,
+    0.044,
+    0.213
    ],
    "score": null
   },
@@ -6948,9 +6948,9 @@
    "ext": "Arsac",
    "medoc": null,
    "p": [
-    0.4,
-    0.057,
-    0.543
+    0.492,
+    0.058,
+    0.45
    ],
    "score": null
   },
@@ -6965,9 +6965,9 @@
    "ext": "Coulounieix-Chamiers",
    "medoc": null,
    "p": [
-    0.909,
-    0.02,
-    0.07
+    0.938,
+    0.015,
+    0.047
    ],
    "score": null
   },
@@ -6982,9 +6982,9 @@
    "ext": "Montpon-Ménestérol",
    "medoc": null,
    "p": [
-    0.462,
+    0.507,
     0.054,
-    0.484
+    0.439
    ],
    "score": null
   },
@@ -6999,9 +6999,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.362,
-    0.052,
-    0.586
+    0.271,
+    0.047,
+    0.682
    ],
    "score": null
   },
@@ -7016,9 +7016,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.213,
-    0.042,
-    0.746
+    0.17,
+    0.037,
+    0.794
    ],
    "score": null
   },
@@ -7033,9 +7033,9 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.639,
-    0.05,
-    0.311
+    0.62,
+    0.051,
+    0.33
    ],
    "score": null
   },
@@ -7050,9 +7050,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.784,
-    0.038,
-    0.178
+    0.693,
+    0.046,
+    0.261
    ],
    "score": null
   },
@@ -7067,9 +7067,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.418,
+    0.425,
     0.054,
-    0.529
+    0.521
    ],
    "score": null
   },
@@ -7084,9 +7084,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.376,
+    0.409,
     0.053,
-    0.572
+    0.538
    ],
    "score": null
   },
@@ -7101,9 +7101,9 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.977,
+    0.973,
     0.007,
-    0.017
+    0.019
    ],
    "score": null
   },
@@ -7118,9 +7118,9 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    0.973,
-    0.007,
-    0.019
+    0.949,
+    0.013,
+    0.038
    ],
    "score": null
   },
@@ -7135,9 +7135,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.593,
+    0.598,
     0.052,
-    0.356
+    0.351
    ],
    "score": null
   },
@@ -7152,9 +7152,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.14,
-    0.035,
-    0.825
+    0.135,
+    0.034,
+    0.831
    ],
    "score": null
   },
@@ -7169,9 +7169,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.74,
-    0.045,
-    0.215
+    0.721,
+    0.047,
+    0.233
    ],
    "score": null
   },
@@ -7186,9 +7186,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.569,
-    0.056,
-    0.374
+    0.548,
+    0.057,
+    0.396
    ],
    "score": null
   },
@@ -7203,9 +7203,9 @@
    "ext": "Objat Correze 2",
    "medoc": null,
    "p": [
-    0.136,
-    0.034,
-    0.83
+    0.156,
+    0.037,
+    0.807
    ],
    "score": null
   },
@@ -7220,9 +7220,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.414,
+    0.418,
     0.057,
-    0.529
+    0.525
    ],
    "score": null
   },
@@ -7237,9 +7237,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.35,
-    0.055,
-    0.595
+    0.308,
+    0.053,
+    0.64
    ],
    "score": null
   },
@@ -7254,9 +7254,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.931,
-    0.017,
-    0.052
+    0.918,
+    0.02,
+    0.062
    ],
    "score": null
   },
@@ -7271,9 +7271,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.48,
+    0.484,
     0.058,
-    0.462
+    0.459
    ],
    "score": null
   },
@@ -7288,9 +7288,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.799,
-    0.038,
-    0.162
+    0.784,
+    0.04,
+    0.176
    ],
    "score": null
   },
@@ -7305,9 +7305,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.617,
+    0.622,
     0.054,
-    0.329
+    0.325
    ],
    "score": null
   },
@@ -7322,9 +7322,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.297,
-    0.052,
-    0.651
+    0.246,
+    0.048,
+    0.706
    ],
    "score": null
   },
@@ -7339,9 +7339,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.955,
-    0.012,
-    0.033
+    0.948,
+    0.014,
+    0.038
    ],
    "score": null
   },
@@ -7356,9 +7356,9 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.534,
-    0.054,
-    0.413
+    0.409,
+    0.053,
+    0.538
    ],
    "score": null
   },
@@ -7373,9 +7373,9 @@
    "ext": "Créon",
    "medoc": null,
    "p": [
-    0.39,
-    0.053,
-    0.557
+    0.471,
+    0.054,
+    0.475
    ],
    "score": null
   },
@@ -7390,9 +7390,9 @@
    "ext": "Blanquefort 2",
    "medoc": null,
    "p": [
-    0.875,
-    0.026,
-    0.1
+    0.892,
+    0.023,
+    0.085
    ],
    "score": null
   },
@@ -7403,13 +7403,13 @@
    "j": 20,
    "date": "2027-05-01",
    "heure": null,
-   "dom": "Marmande 2",
-   "ext": "Sarlat",
+   "dom": "Sarlat",
+   "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.47,
-    0.054,
-    0.476
+    0.652,
+    0.049,
+    0.299
    ],
    "score": null
   },
@@ -7424,9 +7424,9 @@
    "ext": "Libourne",
    "medoc": "dom",
    "p": [
-    0.885,
-    0.024,
-    0.091
+    0.904,
+    0.021,
+    0.075
    ],
    "score": null
   },
@@ -7441,9 +7441,9 @@
    "ext": "Pe2M 2",
    "medoc": null,
    "p": [
-    0.687,
+    0.697,
     0.046,
-    0.266
+    0.257
    ],
    "score": null
   },
@@ -7458,9 +7458,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.411,
-    0.053,
-    0.536
+    0.472,
+    0.054,
+    0.474
    ],
    "score": null
   },
@@ -7475,9 +7475,9 @@
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
    "p": [
-    0.687,
-    0.046,
-    0.266
+    0.682,
+    0.047,
+    0.272
    ],
    "score": null
   },
@@ -7492,9 +7492,9 @@
    "ext": "Bazadais",
    "medoc": "dom",
    "p": [
-    0.482,
-    0.054,
-    0.464
+    0.58,
+    0.052,
+    0.368
    ],
    "score": null
   },
@@ -7509,9 +7509,9 @@
    "ext": "Lormont Hauts de Garonne",
    "medoc": null,
    "p": [
-    0.074,
-    0.021,
-    0.906
+    0.079,
+    0.022,
+    0.899
    ],
    "score": null
   },
@@ -7526,9 +7526,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.088,
-    0.024,
-    0.888
+    0.1,
+    0.026,
+    0.874
    ],
    "score": null
   },
@@ -7543,9 +7543,9 @@
    "ext": "Pana Loisirs",
    "medoc": null,
    "p": [
-    0.929,
+    0.927,
     0.018,
-    0.053
+    0.055
    ],
    "score": null
   },
@@ -7560,9 +7560,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.723,
-    0.046,
-    0.23
+    0.732,
+    0.045,
+    0.222
    ],
    "score": null
   },
@@ -7577,9 +7577,9 @@
    "ext": "Isle 2",
    "medoc": null,
    "p": [
-    0.65,
-    0.052,
-    0.298
+    0.659,
+    0.051,
+    0.29
    ],
    "score": null
   },
@@ -7594,9 +7594,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.533,
-    0.057,
-    0.41
+    0.572,
+    0.056,
+    0.372
    ],
    "score": null
   },
@@ -7628,9 +7628,9 @@
    "ext": "Gond Pontouvre",
    "medoc": "dom",
    "p": [
-    0.63,
+    0.635,
     0.053,
-    0.317
+    0.312
    ],
    "score": null
   },
@@ -7645,9 +7645,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.34,
-    0.055,
-    0.605
+    0.309,
+    0.053,
+    0.638
    ],
    "score": null
   },
@@ -7662,9 +7662,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.254,
-    0.049,
-    0.697
+    0.336,
+    0.054,
+    0.61
    ],
    "score": null
   },
@@ -7679,9 +7679,9 @@
    "ext": "Canejan 3",
    "medoc": null,
    "p": [
-    0.704,
+    0.699,
     0.048,
-    0.248
+    0.253
    ],
    "score": null
   },
@@ -7696,9 +7696,9 @@
    "ext": "Arsac",
    "medoc": "dom",
    "p": [
-    0.514,
-    0.057,
-    0.428
+    0.581,
+    0.056,
+    0.363
    ],
    "score": null
   },
@@ -7713,9 +7713,9 @@
    "ext": "Cadillac Cérons",
    "medoc": null,
    "p": [
-    0.34,
-    0.055,
-    0.605
+    0.361,
+    0.056,
+    0.583
    ],
    "score": null
   },
@@ -7730,9 +7730,9 @@
    "ext": "Talence",
    "medoc": null,
    "p": [
-    0.518,
+    0.515,
     0.057,
-    0.425
+    0.427
    ],
    "score": null
   },
@@ -7747,9 +7747,9 @@
    "ext": "Créon",
    "medoc": null,
    "p": [
-    0.806,
-    0.035,
-    0.158
+    0.898,
+    0.022,
+    0.08
    ],
    "score": null
   },
@@ -7764,9 +7764,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.318,
-    0.05,
-    0.632
+    0.251,
+    0.045,
+    0.704
    ],
    "score": null
   },
@@ -7781,7 +7781,7 @@
    "ext": "Marmande 2",
    "medoc": null,
    "p": [
-    0.691,
+    0.69,
     0.046,
     0.263
    ],
@@ -7798,9 +7798,9 @@
    "ext": "Agen",
    "medoc": null,
    "p": [
-    0.413,
-    0.054,
-    0.534
+    0.371,
+    0.052,
+    0.576
    ],
    "score": null
   },
@@ -7815,9 +7815,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.24,
-    0.044,
-    0.716
+    0.202,
+    0.04,
+    0.757
    ],
    "score": null
   },
@@ -7832,9 +7832,9 @@
    "ext": "Pessacais 2",
    "medoc": null,
    "p": [
-    0.234,
+    0.235,
     0.047,
-    0.72
+    0.718
    ],
    "score": null
   },
@@ -7849,9 +7849,9 @@
    "ext": "Objat Correze 2",
    "medoc": null,
    "p": [
-    0.378,
-    0.056,
-    0.566
+    0.391,
+    0.057,
+    0.552
    ],
    "score": null
   },
@@ -7866,9 +7866,9 @@
    "ext": "Territoire Charente 3",
    "medoc": null,
    "p": [
-    0.542,
+    0.514,
     0.057,
-    0.401
+    0.429
    ],
    "score": null
   },
@@ -7883,9 +7883,9 @@
    "ext": "Grand Périgueux Erm",
    "medoc": null,
    "p": [
-    0.382,
-    0.056,
-    0.562
+    0.337,
+    0.054,
+    0.609
    ],
    "score": null
   },
@@ -7900,9 +7900,9 @@
    "ext": "Béglais",
    "medoc": null,
    "p": [
-    0.776,
-    0.041,
-    0.183
+    0.738,
+    0.045,
+    0.217
    ],
    "score": null
   },
@@ -7917,9 +7917,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.168,
-    0.039,
-    0.793
+    0.193,
+    0.042,
+    0.765
    ],
    "score": null
   },
@@ -7934,9 +7934,9 @@
    "ext": "Avenir Pailleton 2",
    "medoc": null,
    "p": [
-    0.643,
-    0.049,
-    0.308
+    0.595,
+    0.052,
+    0.353
    ],
    "score": null
   },
@@ -7951,7 +7951,7 @@
    "ext": "Haillan",
    "medoc": null,
    "p": [
-    0.618,
+    0.617,
     0.051,
     0.332
    ],
@@ -7968,9 +7968,9 @@
    "ext": "Arcachon la Teste",
    "medoc": null,
    "p": [
-    0.913,
-    0.02,
-    0.067
+    0.809,
+    0.035,
+    0.156
    ],
    "score": null
   },
@@ -7985,9 +7985,9 @@
    "ext": "Pays Castillonnais",
    "medoc": null,
    "p": [
-    0.399,
-    0.053,
-    0.547
+    0.415,
+    0.054,
+    0.532
    ],
    "score": null
   },
@@ -8002,9 +8002,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.595,
+    0.587,
     0.052,
-    0.354
+    0.361
    ],
    "score": null
   },
@@ -8019,7 +8019,7 @@
    "ext": "Fronsadais",
    "medoc": null,
    "p": [
-    1.0,
+    0.999,
     0.0,
     0.0
    ],
@@ -8036,9 +8036,9 @@
    "ext": "Belin-Beliet 2",
    "medoc": null,
    "p": [
-    0.72,
-    0.047,
-    0.233
+    0.767,
+    0.042,
+    0.191
    ],
    "score": null
   },
@@ -8053,9 +8053,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.598,
+    0.595,
     0.055,
-    0.347
+    0.35
    ],
    "score": null
   },
@@ -8070,9 +8070,9 @@
    "ext": "Langonnais 2",
    "medoc": null,
    "p": [
-    0.771,
-    0.041,
-    0.187
+    0.652,
+    0.052,
+    0.296
    ],
    "score": null
   },
@@ -8087,9 +8087,9 @@
    "ext": "Béglais 2",
    "medoc": null,
    "p": [
-    0.703,
-    0.048,
-    0.249
+    0.685,
+    0.05,
+    0.266
    ],
    "score": null
   },
@@ -8104,9 +8104,9 @@
    "ext": "Médoc Handball",
    "medoc": "ext",
    "p": [
-    0.921,
-    0.019,
-    0.06
+    0.919,
+    0.02,
+    0.061
    ],
    "score": null
   },
@@ -8121,9 +8121,9 @@
    "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.355,
-    0.055,
-    0.59
+    0.363,
+    0.056,
+    0.582
    ],
    "score": null
   },
@@ -8138,9 +8138,9 @@
    "ext": "Brive",
    "medoc": null,
    "p": [
-    0.774,
-    0.039,
-    0.187
+    0.737,
+    0.042,
+    0.22
    ],
    "score": null
   },
@@ -8155,9 +8155,9 @@
    "ext": "Libourne",
    "medoc": null,
    "p": [
-    0.34,
-    0.051,
-    0.609
+    0.362,
+    0.052,
+    0.586
    ],
    "score": null
   },
@@ -8172,9 +8172,9 @@
    "ext": "Blanquefort 2",
    "medoc": "dom",
    "p": [
-    0.855,
-    0.029,
-    0.116
+    0.867,
+    0.027,
+    0.106
    ],
    "score": null
   },
@@ -8189,9 +8189,9 @@
    "ext": "Sarlat",
    "medoc": null,
    "p": [
-    0.692,
-    0.046,
-    0.262
+    0.736,
+    0.042,
+    0.222
    ],
    "score": null
   },
@@ -8206,9 +8206,9 @@
    "ext": "Pe2M 2",
    "medoc": null,
    "p": [
-    0.649,
-    0.049,
-    0.302
+    0.66,
+    0.048,
+    0.292
    ],
    "score": null
   },
@@ -8223,9 +8223,9 @@
    "ext": "Bazadais",
    "medoc": null,
    "p": [
-    0.289,
-    0.048,
-    0.663
+    0.412,
+    0.054,
+    0.535
    ],
    "score": null
   },
@@ -8240,9 +8240,9 @@
    "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.595,
+    0.587,
     0.052,
-    0.353
+    0.361
    ],
    "score": null
   },
@@ -8257,9 +8257,9 @@
    "ext": "Gazinet Cestas 2",
    "medoc": null,
    "p": [
-    0.217,
-    0.042,
-    0.741
+    0.301,
+    0.049,
+    0.65
    ],
    "score": null
   },
@@ -8274,9 +8274,9 @@
    "ext": "Saint Médard d'Eyrans",
    "medoc": null,
    "p": [
-    0.195,
-    0.04,
-    0.766
+    0.207,
+    0.041,
+    0.753
    ],
    "score": null
   },
@@ -8291,9 +8291,9 @@
    "ext": "Lormont Hauts de Garonne",
    "medoc": "dom",
    "p": [
-    0.073,
-    0.021,
-    0.907
+    0.083,
+    0.023,
+    0.894
    ],
    "score": null
   },
@@ -8308,9 +8308,9 @@
    "ext": "Pana Loisirs",
    "medoc": null,
    "p": [
-    0.978,
+    0.975,
     0.007,
-    0.015
+    0.017
    ],
    "score": null
   },
@@ -8325,9 +8325,9 @@
    "ext": "Capo Limoges 2",
    "medoc": null,
    "p": [
-    0.508,
-    0.058,
-    0.435
+    0.525,
+    0.057,
+    0.418
    ],
    "score": null
   },
@@ -8342,9 +8342,9 @@
    "ext": "Léognan",
    "medoc": null,
    "p": [
-    0.882,
-    0.026,
-    0.092
+    0.893,
+    0.024,
+    0.082
    ],
    "score": null
   },
@@ -8359,9 +8359,9 @@
    "ext": "Gond Pontouvre",
    "medoc": null,
    "p": [
-    0.503,
-    0.058,
-    0.439
+    0.541,
+    0.057,
+    0.402
    ],
    "score": null
   },
@@ -8376,9 +8376,9 @@
    "ext": "Isle 2",
    "medoc": "dom",
    "p": [
-    0.598,
+    0.604,
     0.055,
-    0.347
+    0.341
    ],
    "score": null
   },
@@ -8393,9 +8393,9 @@
    "ext": "Palais s/ Vienne",
    "medoc": null,
    "p": [
-    0.796,
-    0.039,
-    0.166
+    0.8,
+    0.038,
+    0.162
    ],
    "score": null
   },
@@ -8410,9 +8410,9 @@
    "ext": "Eysines 2",
    "medoc": null,
    "p": [
-    0.344,
-    0.055,
-    0.602
+    0.309,
+    0.053,
+    0.638
    ],
    "score": null
   },
@@ -8427,9 +8427,9 @@
    "ext": "Arsac",
    "medoc": null,
    "p": [
-    0.738,
-    0.045,
-    0.217
+    0.774,
+    0.041,
+    0.185
    ],
    "score": null
   },
@@ -8444,9 +8444,9 @@
    "ext": "Bruges 33 3",
    "medoc": null,
    "p": [
-    0.366,
+    0.388,
     0.056,
-    0.579
+    0.555
    ],
    "score": null
   },
@@ -8461,9 +8461,9 @@
    "ext": "Talence",
    "medoc": null,
    "p": [
-    0.109,
-    0.03,
-    0.861
+    0.15,
+    0.036,
+    0.814
    ],
    "score": null
   },
@@ -8478,9 +8478,9 @@
    "ext": "Canejan 3",
    "medoc": null,
    "p": [
-    0.886,
-    0.025,
-    0.088
+    0.881,
+    0.026,
+    0.092
    ],
    "score": null
   },
@@ -8495,9 +8495,9 @@
    "ext": "Cadillac Cérons",
    "medoc": "dom",
    "p": [
-    0.451,
+    0.448,
     0.058,
-    0.492
+    0.494
    ],
    "score": null
   },
@@ -8512,9 +8512,9 @@
    "ext": "Montpon-Ménestérol",
    "medoc": null,
    "p": [
-    0.345,
-    0.051,
-    0.604
+    0.387,
+    0.053,
+    0.56
    ],
    "score": null
   }
