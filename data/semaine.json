@@ -1250,6 +1250,40 @@
   {
    "lundi": "2026-12-07",
    "equipes": {
+    "-15F": {
+     "carte": "joane-labeyrie",
+     "nom": "Joane Labeyrie",
+     "buts": 8,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-12",
+      "adv": "Girondins De Bordeaux Bastide 1",
+      "score": [
+       32,
+       44
+      ],
+      "lieu": "ext"
+     }
+    },
+    "-15G": {
+     "carte": "romeo-rouze-le-gall",
+     "nom": "Roméo Rouze Le Gall",
+     "buts": 1,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-12",
+      "adv": "Bruges 33 2",
+      "score": [
+       30,
+       25
+      ],
+      "lieu": "dom"
+     }
+    },
     "-18F1": {
      "carte": "anae-michelon",
      "nom": "Anaé Michelon",
@@ -1284,6 +1318,23 @@
       "lieu": "dom"
      }
     },
+    "SF2": {
+     "carte": "ingrid-cnudde",
+     "nom": "Ingrid Cnudde",
+     "buts": 2,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-13",
+      "adv": "Gazinet Cestas 2",
+      "score": [
+       24,
+       23
+      ],
+      "lieu": "dom"
+     }
+    },
     "SG1": {
      "carte": "sohen-abadie",
      "nom": "Sohen Abadie",
@@ -1297,6 +1348,23 @@
       "score": [
        32,
        25
+      ],
+      "lieu": "dom"
+     }
+    },
+    "SG2": {
+     "carte": "mael-benharoun",
+     "nom": "Mael Benharoun",
+     "buts": 7,
+     "tirs": 0,
+     "arrets": 0,
+     "matchs": 1,
+     "match": {
+      "date": "2026-12-13",
+      "adv": "Talence",
+      "score": [
+       27,
+       27
       ],
       "lieu": "dom"
      }
@@ -1341,6 +1409,10 @@
    "carte": "enguerran-chaigneau",
    "buts": 17
   },
+  "2635783": {
+   "carte": "enguerran-chaigneau",
+   "buts": 12
+  },
   "2636263": {
    "carte": "elodie-perez",
    "buts": 11
@@ -1372,6 +1444,10 @@
   "2636309": {
    "carte": "annaele-bibey",
    "buts": 7
+  },
+  "2636316": {
+   "carte": "lea-perez",
+   "buts": 6
   },
   "2645736": {
    "carte": "zadig-stora-simonet",
@@ -1485,6 +1561,10 @@
    "carte": "pauline-rautureau",
    "buts": 8
   },
+  "2691928": {
+   "carte": "joane-labeyrie",
+   "buts": 8
+  },
   "2692254": {
    "carte": "quentin-chacun",
    "buts": 15
@@ -1515,6 +1595,10 @@
   },
   "2692280": {
    "carte": "ewen-tanniou",
+   "buts": 11
+  },
+  "2692283": {
+   "carte": "quentin-chacun",
    "buts": 11
   },
   "2706344": {
