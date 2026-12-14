@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-13",
+ "maj": "2026-12-14",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3688,7 +3688,10 @@
     0.04,
     0.781
    ],
-   "score": null
+   "score": [
+    27,
+    27
+   ]
   },
   {
    "equipe": "SF2",
@@ -3705,7 +3708,10 @@
     0.053,
     0.38
    ],
-   "score": null
+   "score": [
+    24,
+    23
+   ]
   },
   {
    "equipe": "SF1",
@@ -3722,7 +3728,10 @@
     0.054,
     0.489
    ],
-   "score": null
+   "score": [
+    24,
+    22
+   ]
   },
   {
    "equipe": "SF2",
@@ -3739,7 +3748,10 @@
     0.053,
     0.411
    ],
-   "score": null
+   "score": [
+    18,
+    18
+   ]
   },
   {
    "equipe": "SG2",
@@ -3756,7 +3768,10 @@
     0.038,
     0.165
    ],
-   "score": null
+   "score": [
+    31,
+    26
+   ]
   },
   {
    "equipe": "SG2",
@@ -3773,24 +3788,10 @@
     0.055,
     0.351
    ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647852",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Montpon-Ménestérol",
-   "ext": "Marmande 2",
-   "medoc": null,
-   "p": [
-    0.75,
-    0.041,
-    0.209
-   ],
-   "score": null
+   "score": [
+    41,
+    34
+   ]
   },
   {
    "equipe": "SF2",
@@ -3874,23 +3875,6 @@
     0.392,
     0.057,
     0.551
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635790",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Cadillac Cérons",
-   "ext": "Médoc Handball",
-   "medoc": "ext",
-   "p": [
-    0.728,
-    0.046,
-    0.226
    ],
    "score": null
   },
@@ -4065,6 +4049,23 @@
    "score": null
   },
   {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635790",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "19:00",
+   "dom": "Cadillac Cérons",
+   "ext": "Médoc Handball",
+   "medoc": "ext",
+   "p": [
+    0.728,
+    0.046,
+    0.226
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647853",
@@ -4163,6 +4164,23 @@
     0.777,
     0.041,
     0.182
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647852",
+   "j": 11,
+   "date": "2027-01-16",
+   "heure": "19:00",
+   "dom": "Montpon-Ménestérol",
+   "ext": "Marmande 2",
+   "medoc": null,
+   "p": [
+    0.75,
+    0.041,
+    0.209
    ],
    "score": null
   },
