@@ -1,6 +1,6 @@
 // Cache hors ligne : le jeu s'ouvre sans réseau une fois installé.
 // Changer VERSION à chaque mise à jour des fichiers pour forcer le rafraîchissement.
-const VERSION = 'mhc-v174';
+const VERSION = 'mhc-v175';
 // Modèles 3D et packs graphiques (modeles/…?v=N) : un cache à part, gardé d'une version du jeu à l'autre. Avant la v174, chaque
 // mise à jour du jeu les effaçait et le téléphone retéléchargeait tout (3,5 à 30 Mo selon le niveau de graphismes).
 const MODELES = 'mhc-modeles';

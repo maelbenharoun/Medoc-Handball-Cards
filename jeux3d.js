@@ -148,6 +148,28 @@ function chargerCombos(R) {
     return R;
   }).catch(e => { R.combos = null; throw e; });
 }
+// Téléchargement à l'avance (fenêtre du compte, « Télécharger les graphismes », 16 déc. 2026) : les adresses de tout ce qu'une scène
+// peut demander au niveau joué (les deux genres, tous les lots d'animations, la salle, le public), les mêmes que celles des
+// chargements ci-dessus : sw.js les garde dans son cache des modèles. À tenir à jour quand un chargement est ajouté.
+export async function aTelecharger() {
+  await packsPrets();
+  const n = GFX.niveau, I = GFX.index || {}, u = new Set(), plus = f => u.add(fichier(f)), la = f => Gfx && Gfx.present(f, n, I);
+  const brut = f => u.add(new URL(f + (globalThis.MHC_SANS_VERSION ? '' : '?v=' + V), DOSSIER).href);
+  plus('index-clips.json'); brut('packs/index.json'); if (n !== 'faible') brut(`qualite-animations/manifeste-${n}.json`);
+  for (const g of ['joueur', 'joueuse']) {
+    plus(`${g}/${g}.glb`); plus(`${g}/tete.jpg`); for (const k of KITS) plus(`${g}/corps-${k}.jpg`);
+    for (const f of ['orm.jpg', 'normale.jpg', 'tete-normale.jpg', 'tete-orm.jpg']) if (la(`${g}/${f}`)) plus(`${g}/${f}`);
+    if (!la(`${g}/normale.jpg`)) plus(`${g}/normale.png`);
+    for (const l of [...LOTS, ...LOTS_COMBOS]) { const f = `${g}-${l}.glb`; plus(GFX.anims?.lots?.[g]?.includes(f) ? `qualite-animations/${n}/${g}/${f}` : `${g}/anims/${f}`); }
+  }
+  for (const f of ['salle', 'cage', 'filet', 'ballon']) plus(`cosec/${f}.glb`);
+  if (n !== 'faible' && la('cosec/eclairage/ao.jpg')) for (const f of ['ao.jpg', 'lumiere.jpg', 'environnement.jpg']) plus(`cosec/eclairage/${f}`);
+  const t = n !== 'faible' && ['haut', 'moyen'].slice(n === 'haut' ? 0 : 1).find(k => I[k]?.includes(`cosec/public/tribune-${k}.glb`));
+  if (t) { for (const f of I[t]) if (f.startsWith('cosec/public/') && f.endsWith('.glb') && (f.includes(`/${t}/`) || f.includes(`tribune-${t}`))) brut(`packs/${t}/${f}`); }
+  else plus('cosec/supporters.glb');
+  if (n !== 'faible') for (const f of ['poussiere', 'halo', 'confetti']) plus(`cosec/qualite/effets/${f}.png`);
+  return {niveau: n, urls: [...u]};
+}
 // la salle du COSEC : salle, cage, filet et ballon tout de suite ; les supporters (2 Mo) arrivent après, sans faire attendre le jeu
 let decor = null;
 async function chargerDecor() {

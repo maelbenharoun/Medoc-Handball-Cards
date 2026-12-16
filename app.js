@@ -3752,7 +3752,55 @@ function blocGraphismes() {
   if (typeof Graphismes === 'undefined') return '';
   const c = Graphismes.choix(), cons = Graphismes.conseil().niveau, N = Graphismes.NOMS;
   return `<div class="gfx"><p><span aria-hidden="true">🎮</span>Graphismes<small>Conseillé pour ton appareil : <b>${N[cons]}</b>${c === 'auto' && Graphismes.niveau() !== cons ? ` · joué en ${N[Graphismes.niveau()]} (images trop lentes)` : ''}</small></p>
-    <div class="gfx-c" role="group" aria-label="Niveau de graphismes">${['auto', ...Graphismes.NIVEAUX].map(n => `<button class="${n === c ? 'on' : ''}" data-act="gfx" data-g="${n}" aria-pressed="${n === c}">${N[n]}</button>`).join('')}</div></div>`;
+    <div class="gfx-c" role="group" aria-label="Niveau de graphismes">${['auto', ...Graphismes.NIVEAUX].map(n => `<button class="${n === c ? 'on' : ''}" data-act="gfx" data-g="${n}" aria-pressed="${n === c}">${N[n]}</button>`).join('')}</div>${'serviceWorker' in navigator ? telHTML() : ''}</div>`;
+}
+// Installer l'appli et télécharger les graphismes à l'avance (demande de Maël, 16 déc. 2026, pour réduire les chargements).
+// Installer : Android et PC proposent leur propre fenêtre (beforeinstallprompt) ; sur iPhone, il n'y a que le menu Partager de Safari.
+let INSTALL = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; });
+window.addEventListener('appinstalled', () => { INSTALL = null; });
+const appInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const surIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function blocInstaller() {
+  if (appInstallee()) return '';
+  const comment = INSTALL ? '' : surIOS() ? 'Dans Safari : touche <b>Partager</b> (le carré avec une flèche), puis <b>Sur l’écran d’accueil</b>.'
+    : 'Dans le menu du navigateur (⋮) : <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.';
+  return `<div class="gfx inst"><p><span aria-hidden="true">📲</span>Installer l’appli<small>Une icône sur ton téléphone, le jeu en plein écran.${comment ? ' ' + comment : ''}</small></p>
+    ${INSTALL ? '<button class="btn gold" data-act="installer">Installer</button>' : ''}</div>`;
+}
+// Télécharger les graphismes : tout ce que les matchs et mini-jeux en 3D demandent au niveau joué, gardé sur le téléphone (cache des
+// modèles de sw.js) ; TEL = l'état montré (fait / total), relu à chaque ouverture de la fenêtre du compte.
+const TEL = {niveau: null, total: 0, fait: 0, cours: false, erreur: false};
+const telCache = () => 'caches' in window ? caches.open('mhc-modeles') : Promise.reject();
+function telHTML() {
+  const N = Graphismes.NOMS[Graphismes.niveau()];
+  if (TEL.cours) return `<div class="tel"><small>Téléchargement des graphismes ${N}… ${TEL.fait} / ${TEL.total}</small><i><b style="transform:scaleX(${TEL.total ? TEL.fait / TEL.total : 0})"></b></i></div>`;
+  if (TEL.total && TEL.fait >= TEL.total) return `<div class="tel ok"><small>✓ Graphismes ${N} sur ton téléphone : plus de téléchargement en jouant</small></div>`;
+  return `<div class="tel"><button class="btn" data-act="tel">⬇ Télécharger les graphismes ${N}</button>
+    <small>${TEL.erreur ? 'Téléchargement interrompu : vérifie ta connexion et recommence. ' : ''}${TEL.total ? `${TEL.fait} fichiers sur ${TEL.total} déjà là. ` : ''}Une fois pour toutes, de préférence en Wi-Fi : les matchs se lancent ensuite sans attendre.</small></div>`;
+}
+const telMaj = () => { const el = document.querySelector('#overlay .tel'); if (el) el.outerHTML = telHTML(); };
+async function telEtat() {
+  if (TEL.cours || !('serviceWorker' in navigator)) return;
+  try { const m = await jeux3d(), {niveau, urls} = await m.aTelecharger(), c = await telCache();
+    const la = await Promise.all(urls.map(u => c.match(u)));
+    if (TEL.cours) return;
+    Object.assign(TEL, {niveau, total: urls.length, fait: la.filter(Boolean).length}); telMaj(); } catch (e) {}
+}
+async function telLancer() {
+  if (TEL.cours) return;
+  Object.assign(TEL, {cours: true, erreur: false}); telMaj();
+  try {
+    const m = await jeux3d(), {niveau, urls} = await m.aTelecharger(), c = await telCache();
+    Object.assign(TEL, {niveau, total: urls.length, fait: 0}); telMaj();
+    try { navigator.storage?.persist?.(); } catch (e) {}   // demande au navigateur de ne pas effacer ces fichiers s'il manque de place
+    let i = 0;
+    const un = async () => { while (i < urls.length) { const u = urls[i++];
+      if (!await c.match(u)) { const r = await fetch(u); if (!r.ok) throw new Error(u); await r.arrayBuffer(); }   // sw.js le range dans son cache
+      TEL.fait++; telMaj(); } };
+    await Promise.all([un(), un(), un()]);
+    TEL.cours = false; telMaj(); toast('Graphismes téléchargés');
+  } catch (e) { Object.assign(TEL, {cours: false, erreur: true}); telEtat(); telMaj(); }
 }
 function fenetreCompte() {
   const e = S();
@@ -3768,6 +3816,7 @@ function fenetreCompte() {
       <p class="sub petit">Les autres les voient dans les classements et les clubs. Débloque-en dans le passe et les albums.</p></details>
     <button class="son-b presence${S().invisible ? '' : ' on'}" data-act="presence" aria-pressed="${!S().invisible}"><span aria-hidden="true">🟢</span>Les autres me voient en ligne<b>${S().invisible ? 'Non' : 'Oui'}</b></button>
     <button class="son-b on" data-act="main"><span aria-hidden="true">✋</span>Commandes des matchs<b>${typeof Touches !== 'undefined' && Touches.main() === 'G' ? 'Gaucher' : 'Droitier'}</b></button>
+    ${blocInstaller()}
     ${blocGraphismes()}
     <div class="sons">${[['musique', '🎵', 'Musique'], ['effets', '🔊', 'Bruitages']].map(([k, ic, l]) =>
       `<button class="son-b${Son.reglages[k] ? ' on' : ''}" data-act="son-${k}" aria-pressed="${Son.reglages[k]}"><span aria-hidden="true">${ic}</span>${l}<b>${Son.reglages[k] ? 'Oui' : 'Non'}</b></button>`).join('')}</div>
@@ -3776,6 +3825,7 @@ function fenetreCompte() {
     <a class="btn ghost" href="mentions-legales.html">Mentions légales</a>
     <button class="btn ghost danger" data-act="supprimer">Supprimer mon compte</button>
     <button class="btn" data-act="fermer">Fermer</button></div>`);
+  telEtat();
 }
 function supprimerCompte() {
   const p = prompt(`Supprimer définitivement ton compte et tes cartes ?\nPour confirmer, écris ton pseudo : ${S().pseudo}`);
@@ -4597,7 +4647,10 @@ document.addEventListener('click', e => {
   if (a === 'evolution-recuperer') return void action(() => Compte.evolutionRecuperer()).then(r => { if (r) { Son.jouer?.('gain'); toast(`+${nb(r.xp)} XP${r.apres > r.avant ? ` : ${r.avant} → ${r.apres}` : ''}`); fiche(FICHE.carte); } });
   if (a === 'schemas') return void Touches.editerSchemas().then(() => toast('Schémas enregistrés'));
   if (a === 'main') { Touches.reglerMain(Touches.main() === 'G' ? 'D' : 'G'); toast(Touches.main() === 'G' ? 'Gaucher : boutons à gauche, stick à droite' : 'Droitier : boutons à droite, stick à gauche'); return fenetreCompte(); }
-  if (a === 'gfx') { Graphismes.regler(d.g); J3?.then(m => m.graphismesChanges?.()).catch(() => {}); return fenetreCompte(); }
+  if (a === 'installer') { const p = INSTALL; if (!p) return; INSTALL = null; p.prompt(); return (p.userChoice || Promise.resolve()).then(() => fenetreCompte()).catch(() => {}); }
+  if (a === 'tel') return telLancer();
+  if (a === 'gfx' && TEL.cours) return toast('Attends la fin du téléchargement');
+  if (a === 'gfx') { Graphismes.regler(d.g); Object.assign(TEL, {total: 0, fait: 0, erreur: false}); J3?.then(m => m.graphismesChanges?.()).catch(() => {}); return fenetreCompte(); }
   if (a === 'son-musique' || a === 'son-effets') { const k = a.slice(4); Son.regler(k, !Son.reglages[k]);
     const r = Son.reglages; Compte.reglerSon?.(r.musique, r.effets).catch(() => {}); return fenetreCompte(); }
   if (a === 'jet7m') return ouvrirJet7m();
@@ -5055,7 +5108,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=174').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=175').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

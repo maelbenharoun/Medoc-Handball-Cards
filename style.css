@@ -2414,6 +2414,12 @@ body:has(#overlay:not([hidden]) .amis-p) .tabs { z-index: 60; }
 .gfx-c { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .gfx-c button { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 800 .82rem var(--f); cursor: pointer; }
 .gfx-c button.on { border-color: var(--accent); color: var(--accent); background: rgba(255, 210, 87, .1); }
+.tel { display: grid; gap: 6px; }
+.tel small { color: var(--muted); font-weight: 600; font-size: .78rem; }
+.tel.ok small { color: var(--ink); }
+.tel i { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.tel i b { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .2s; }
+.gfx.inst .btn { justify-self: stretch; }
 
 /* ── Mode joueur, 4 déc. 2026 : pastilles des 3 pas, schémas d'attaque, banc, célébration et ralenti (éléments créés par match7() de jeux3d.js) */
 .m7-ui { position: absolute; z-index: 4; }
