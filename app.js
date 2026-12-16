@@ -1952,6 +1952,9 @@ function reprendreMatch() {
 }
 function ouvrirDirect(vue, reprise) {
   if (MD.el) fermerDirect(false, true);
+  // la scène 3D des jets de 7 m se charge dès maintenant, en fond (retour de Rémi et Guilhem, 16 déc. 2026 : au premier 7 m, on
+  // attendait son téléchargement sans rien pouvoir faire)
+  if (!vue.fin) jeux3d().then(m => m.precharger?.()).catch(() => {});
   const el = document.createElement('div');
   el.className = 'md';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Match en direct');
@@ -2117,6 +2120,7 @@ function flashMD(txt, cls) {
 // décroît) le temps que la scène 3D se charge, puis notre tir (mini-jeu du jet de 7 m) ou leur tir à arrêter (le tireur reste sur le point
 // de 7 m, sans trajectoire dessinée) ; le serveur décide (match_7m, pvp_7m) et la tranche reprend. En Classé : le tireur vise d'abord, le
 // gardien voit partir le ballon ensuite ; sans tir à temps, « trop long » : ballon à l'adversaire.
+const SEPT_ATTENTE = 12000;   // ms : au-delà, un jet de 7 m de match se joue sans la scène 3D
 const R7M = {but: 'But !', arret: 'Arrêté !', poteau: 'Poteau !', dehors: 'À côté !', long: 'Trop long !'};
 function septIntro(nom) {
   const el = document.createElement('div'); el.className = 'sept-intro'; el.setAttribute('aria-hidden', 'true');
@@ -2130,7 +2134,8 @@ function septMD(x) {
   if (MD.sept || !MD.el) return;
   const S7 = MD.vue.sept || {};
   MD.sept = {c: S7.c || x.c, n: S7.n || x.n, t: S7.t ?? x.t}; MD.septVue = null; MD.attente = true; majMD();
-  Promise.all([septIntro(MD.sept.n), jeux3d().catch(() => null)]).then(([intro]) => {
+  // le module 3D (et three.js) attendu 8 s au plus : après, le jet s'ouvre quand même, et se joue sans la scène si elle ne vient pas
+  Promise.all([septIntro(MD.sept.n), Promise.race([jeux3d().catch(() => null), new Promise(f => setTimeout(f, 8000))])]).then(([intro]) => {
     if (!MD.el || !MD.sept) { intro.remove(); return; }
     if (MD.sept.c === 'a') septTirer(); else septArreter();
     setTimeout(() => intro.classList.add('fin'), 250); setTimeout(() => intro.remove(), 700);
@@ -2202,9 +2207,12 @@ function ouvrirJet7mMatch(o) {
   Son.discret(true);
   Object.assign(J7, {el, tirs: [], limite: 1, gains: 0, demo: false, match: o});
   el.addEventListener('pointerdown', e => { if (!e.target.closest('button') && J7.ctl) { Son.jouer('tap'); toucherJet7m(); } });
-  jeux3d().then(m => m.jet7m(J7, el.querySelector('.t3'))).catch(() => null).then(ctl => {
-    if (J7.el !== el) return;
-    if (!ctl) { toast('Impossible de charger le terrain 3D'); return o.tirer(.5, .5, .5).then(r => o.fin(r)).catch(() => o.fin()); }
+  // la scène n'arrive pas (réseau) : au bout de SEPT_ATTENTE, le jet est tiré sans elle (un tir correct, pas au centre) et le match reprend
+  let servi = false;
+  Promise.race([jeux3d().then(m => m.jet7m(J7, el.querySelector('.t3'))).catch(() => null), new Promise(f => setTimeout(() => f(null), SEPT_ATTENTE))]).then(ctl => {
+    if (J7.el !== el || servi) return; servi = true;
+    if (!ctl) { toast('Terrain 3D indisponible : ton tireur tire sans toi');
+      return o.tirer(Math.random() < .5 ? .2 : .8, .35, .7).then(r => { toast(R7M[r?.resultat] || ''); o.fin(r); }).catch(() => o.fin()); }
     J7.ctl = ctl; nouveauTir();
     el.querySelector('.j7-score').textContent = `Jet de 7 m · ${o.nom || ''}`;
     if (o.pvp) el.querySelector('.j7-aide').textContent = 'Touche pour viser · ne traîne pas, sinon « trop long » !';
@@ -2253,6 +2261,19 @@ function ouvrirArret7m(o) {
   Son.discret(true);
   Object.assign(MJ, {el, jeu: 'gardien', liste: [], limite: 1, gains: 0, demo: false, toucher: null, timers: [], raf: 0, serie: [], serieN: 0, match: o});
   el.addEventListener('pointerdown', e => { if (!e.target.closest('button') && MJ.toucher) { Son.jouer('tap'); MJ.toucher(e); } });
+  // La scène ne vient pas (réseau, 3D impossible) : avant, le mini-jeu se fermait ou restait sur « Chargement… » et le match était
+  // bloqué (MD.sept jamais levé). Le jet est alors joué sans le joueur (une zone au hasard, réaction moyenne) et le match reprend.
+  const prep = o.prep; let prete = false; o.prep = () => { prete = true; return prep(); };
+  const t0 = performance.now();
+  const garde = setInterval(() => {
+    if (MJ.match !== o || prete) return clearInterval(garde);
+    if (MJ.el === el && performance.now() - t0 < SEPT_ATTENTE) return;
+    clearInterval(garde); MJ.match = null;
+    if (MJ.el === el) fermerMini(true); else el.remove();
+    toast('Terrain 3D indisponible : ton gardien joue sans toi');
+    Promise.resolve().then(() => o.envoyer({colonne: 'gcd'[Math.floor(Math.random() * 3)], hauteur: Math.random() < .5 ? 'h' : 'b', temps: 600}))
+      .then(r => { toast({arret: 'Arrêté !', but: 'But…', poteau: 'Poteau !', dehors: 'À côté !'}[r?.resultat] || ''); o.fin(r); }, () => {});
+  }, 400);
   JEUX.gardien.essai(el.querySelector('.mj-scene'), 0);
 }
 // raconte une possession : mise en place, le tireur s'avance, le ballon part ; durée D (ms) jusqu'à l'action suivante
@@ -5108,7 +5129,7 @@ function genre3d() {
   const n = {M: 0, F: 0}; for (const p of POSTES) { const g = genreCarte(aligne(p.id)); if (g) n[g]++; }
   return n.F > n.M ? 'F' : 'M';
 }
-const jeux3d = () => J3 ||= import('./jeux3d.js?v=175').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
+const jeux3d = () => J3 ||= import('./jeux3d.js?v=176').then(m => { m.init({MJ, miniAide, miniEnvoyer, miniFin, fermerMini, toast, vibrer, moinsAnim, Compte, son: n => Son.jouer(n), genre: genre3d, get PARAMS() { return PARAMS; }}); return m; })
   .catch(e => { J3 = null; throw e; });
 const essai3d = jeu => async (sc, n) => {
   let m; try { m = await jeux3d(); } catch (e) { toast('Impossible de charger le mini-jeu : vérifie ta connexion'); return fermerMini(); }

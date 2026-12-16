@@ -108,6 +108,9 @@ function reperesClips(reperes, clips) {
   return R;
 }
 const ressources = {};
+// Avant un jet de 7 m (match en mode entraîneur, 16 déc. 2026) : le personnage et la salle sont chargés dès le coup d'envoi, pour que
+// la scène du 7 m s'ouvre tout de suite ; un échec n'est pas une erreur (le jet réessaiera).
+export function precharger() { return Promise.all([charger(), chargerDecor()]).then(() => true, () => false); }
 async function charger(g = genre()) {
   await packsPrets();
   return chargerGenre(g);

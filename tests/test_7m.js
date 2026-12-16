@@ -201,6 +201,33 @@ const erreur = (r, motif) => !!r?.erreur && (!motif || r.erreur.includes(motif))
     const ouvert = await pg.waitForSelector('.sept-intro, .j7.sept, .mj.sept', {timeout: 60000}).then(() => true).catch(() => false);
     verif('match repris avec un jet de 7 m en attente : « Reprendre » ouvre le jet (plus de blocage)', ouvert);
   } else verif('match repris avec un jet de 7 m en attente (pas de 7 m tiré cette fois)', true);
+  // ── 5. la scène 3D ne se charge pas (retour de Rémi et Guilhem, 16 déc. 2026 : « on ne peut rien faire pendant un certain temps ») :
+  // fichiers refusés, puis fichiers qui n'arrivent jamais ; le jet est joué sans le joueur et le match reprend
+  await pg.close();
+  for (const mode of ['refusés', 'jamais servis']) {
+    await rpcJoueur(db, uC, 'match_simuler_fin', []).catch(() => {});
+    await q(`update parametres set valeurs = valeurs || '{"sept_chance": 1}'`);
+    await q('delete from matchs_direct where user_id = $1', [uC]); await q('update profils set matchs = 10 where user_id = $1', [uC]);
+    await rpcJoueur(db, uC, 'match_commencer', ['championnat', null, 'duels:06', 'normal', false]);
+    for (let i = 0; i < 14; i++) {
+      const e = (await q('select etat from matchs_direct where user_id = $1', [uC]))[0]?.etat;
+      if (!e || e.sept) break;
+      await rpcJoueur(db, uC, 'match_bloc', ['duels:06', 'normal', false]);
+    }
+    const s0 = (await q('select etat from matchs_direct where user_id = $1', [uC]))[0]?.etat?.sept;
+    if (!s0) { verif(`3D ${mode} : pas de 7 m tiré cette fois`, true); continue; }
+    await q(`update parametres set valeurs = valeurs || '{"sept_chance": 0}'`);   // pas d'autre jet juste après
+    const p2 = await ctx.newPage(), err2 = []; p2.on('pageerror', x => err2.push(x.message));
+    await p2.route(/\/modeles\//, r => mode === 'refusés' ? r.abort() : new Promise(() => {}));
+    await p2.goto(web.url + '#championnat'); await p2.waitForSelector('[data-act=reprendre-match]'); await p2.click('[data-act=reprendre-match]');
+    await p2.waitForSelector('.md-panneau:not([hidden]) [data-md-go="jouer"]'); await p2.click('[data-md-go="jouer"]');
+    await p2.waitForSelector('.sept-intro, .j7.sept, .mj.sept', {timeout: 60000}).catch(() => {});
+    const t0 = Date.now();
+    const repris = await p2.waitForFunction(() => !MD.sept && !MD.attente && !document.querySelector('.j7.sept, .mj.sept') && MD.evs.some(x => x.joue || x.long), null, {timeout: 40000}).then(() => true).catch(() => false);
+    const fait = !(await q('select etat from matchs_direct where user_id = $1', [uC]))[0]?.etat?.sept;
+    verif(`3D ${mode} (${s0.c === 'a' ? 'notre tir' : 'leur tir'}) : le jet est joué sans la scène et le match reprend (${Math.round((Date.now() - t0) / 1000)} s)`, repris && fait && !err2.length, err2);
+    await p2.close();
+  }
   verif('aucune erreur de page', !erreurs.length, erreurs);
   await b.close(); process.exit(bilan() ? 1 : 0);
 })();
