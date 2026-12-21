@@ -5306,6 +5306,23 @@
    "score": null
   },
   {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645814",
+   "j": 14,
+   "date": "2027-02-06",
+   "heure": "16:00",
+   "dom": "Objat Correze 2",
+   "ext": "Béglais",
+   "medoc": null,
+   "p": [
+    0.812,
+    0.037,
+    0.152
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647869",
@@ -5336,23 +5353,6 @@
     0.865,
     0.027,
     0.108
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645814",
-   "j": 14,
-   "date": "2027-02-07",
-   "heure": "16:00",
-   "dom": "Objat Correze 2",
-   "ext": "Béglais",
-   "medoc": null,
-   "p": [
-    0.812,
-    0.037,
-    0.152
    ],
    "score": null
   },
