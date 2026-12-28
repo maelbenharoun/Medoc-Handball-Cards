@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-24",
+ "maj": "2026-12-28",
  "matchs": [
   {
    "equipe": "SF1",
@@ -3776,23 +3776,6 @@
    "forfait": null
   },
   {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645797",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": null,
-   "dom": "Isle 2",
-   "ext": "Médoc Handball",
-   "medoc": "ext",
-   "p": [
-    0.584,
-    0.055,
-    0.36
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635786",
@@ -3840,23 +3823,6 @@
     0.963,
     0.01,
     0.028
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647850",
-   "j": 11,
-   "date": "2027-01-09",
-   "heure": "19:00",
-   "dom": "Brive",
-   "ext": "Léognan",
-   "medoc": null,
-   "p": [
-    0.403,
-    0.053,
-    0.543
    ],
    "score": null
   },
@@ -4065,6 +4031,23 @@
    "score": null
   },
   {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647850",
+   "j": 11,
+   "date": "2027-01-09",
+   "heure": "21:00",
+   "dom": "Brive",
+   "ext": "Léognan",
+   "medoc": null,
+   "p": [
+    0.403,
+    0.053,
+    0.543
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF2",
    "competition": "+16 Féminines Honneur · Poule Unique",
    "rid": "2636318",
@@ -4184,19 +4167,19 @@
    "score": null
   },
   {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647861",
-   "j": 12,
-   "date": "2027-01-23",
-   "heure": null,
-   "dom": "Blanquefort 2",
-   "ext": "Agen",
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635813",
+   "j": 15,
+   "date": "2027-01-16",
+   "heure": "21:00",
+   "dom": "Langonnais 2",
+   "ext": "Cubzaguais",
    "medoc": null,
    "p": [
-    0.429,
-    0.054,
-    0.517
+    0.459,
+    0.058,
+    0.484
    ],
    "score": null
   },
@@ -4235,23 +4218,6 @@
    "score": null
   },
   {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645799",
-   "j": 12,
-   "date": "2027-01-23",
-   "heure": null,
-   "dom": "Pana Loisirs",
-   "ext": "Capo Limoges 2",
-   "medoc": null,
-   "p": [
-    0.187,
-    0.041,
-    0.771
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635792",
@@ -4286,23 +4252,6 @@
    "score": null
   },
   {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635794",
-   "j": 12,
-   "date": "2027-01-23",
-   "heure": "17:00",
-   "dom": "Bruges 33 3",
-   "ext": "Andernos Nord Bassin 3",
-   "medoc": null,
-   "p": [
-    0.373,
-    0.056,
-    0.571
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG1",
    "competition": "Excellence Régionale Masculine · Poule B",
    "rid": "2645800",
@@ -4333,6 +4282,23 @@
     0.288,
     0.048,
     0.664
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645799",
+   "j": 12,
+   "date": "2027-01-23",
+   "heure": "19:00",
+   "dom": "Pana Loisirs",
+   "ext": "Capo Limoges 2",
+   "medoc": null,
+   "p": [
+    0.187,
+    0.041,
+    0.771
    ],
    "score": null
   },
@@ -4541,6 +4507,23 @@
    "score": null
   },
   {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647861",
+   "j": 12,
+   "date": "2027-01-24",
+   "heure": "15:00",
+   "dom": "Blanquefort 2",
+   "ext": "Agen",
+   "medoc": null,
+   "p": [
+    0.429,
+    0.054,
+    0.517
+   ],
+   "score": null
+  },
+  {
    "equipe": "SG1",
    "competition": "Excellence Régionale Masculine · Poule B",
    "rid": "2645802",
@@ -4575,19 +4558,19 @@
    "score": null
   },
   {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647865",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Créon",
-   "ext": "Sarlat",
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635794",
+   "j": 12,
+   "date": "2027-01-24",
+   "heure": "17:00",
+   "dom": "Bruges 33 3",
+   "ext": "Andernos Nord Bassin 3",
    "medoc": null,
    "p": [
-    0.435,
-    0.054,
-    0.511
+    0.373,
+    0.056,
+    0.571
    ],
    "score": null
   },
@@ -4639,40 +4622,6 @@
     0.993,
     0.002,
     0.005
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645806",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Capo Limoges 2",
-   "ext": "Gond Pontouvre",
-   "medoc": null,
-   "p": [
-    0.46,
-    0.058,
-    0.483
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645808",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": null,
-   "dom": "Pessacais 2",
-   "ext": "Palais s/ Vienne",
-   "medoc": null,
-   "p": [
-    0.764,
-    0.042,
-    0.194
    ],
    "score": null
   },
@@ -4745,40 +4694,6 @@
    "score": null
   },
   {
-   "equipe": "SF2",
-   "competition": "+16 Féminines Honneur · Poule Unique",
-   "rid": "2636334",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": "09:30",
-   "dom": "Médoc Handball",
-   "ext": "Cubzaguais",
-   "medoc": "dom",
-   "p": [
-    0.585,
-    0.052,
-    0.363
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635801",
-   "j": 13,
-   "date": "2027-01-30",
-   "heure": "11:30",
-   "dom": "Médoc Handball",
-   "ext": "Bruges 33 3",
-   "medoc": "dom",
-   "p": [
-    0.48,
-    0.058,
-    0.462
-   ],
-   "score": null
-  },
-  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647864",
@@ -4826,6 +4741,40 @@
     0.477,
     0.054,
     0.469
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645808",
+   "j": 13,
+   "date": "2027-01-30",
+   "heure": "20:30",
+   "dom": "Pessacais 2",
+   "ext": "Palais s/ Vienne",
+   "medoc": null,
+   "p": [
+    0.764,
+    0.042,
+    0.194
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647865",
+   "j": 13,
+   "date": "2027-01-30",
+   "heure": "21:00",
+   "dom": "Créon",
+   "ext": "Sarlat",
+   "medoc": null,
+   "p": [
+    0.435,
+    0.054,
+    0.511
    ],
    "score": null
   },
@@ -4932,6 +4881,40 @@
    "score": null
   },
   {
+   "equipe": "SF2",
+   "competition": "+16 Féminines Honneur · Poule Unique",
+   "rid": "2636334",
+   "j": 13,
+   "date": "2027-01-31",
+   "heure": "09:30",
+   "dom": "Médoc Handball",
+   "ext": "Cubzaguais",
+   "medoc": "dom",
+   "p": [
+    0.585,
+    0.052,
+    0.363
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG2",
+   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
+   "rid": "2635801",
+   "j": 13,
+   "date": "2027-01-31",
+   "heure": "11:30",
+   "dom": "Médoc Handball",
+   "ext": "Bruges 33 3",
+   "medoc": "dom",
+   "p": [
+    0.48,
+    0.058,
+    0.462
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647862",
@@ -4966,6 +4949,23 @@
    "score": null
   },
   {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645806",
+   "j": 13,
+   "date": "2027-01-31",
+   "heure": "16:00",
+   "dom": "Capo Limoges 2",
+   "ext": "Gond Pontouvre",
+   "medoc": null,
+   "p": [
+    0.46,
+    0.058,
+    0.483
+   ],
+   "score": null
+  },
+  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647871",
@@ -4979,23 +4979,6 @@
     0.816,
     0.034,
     0.15
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647872",
-   "j": 14,
-   "date": "2027-02-06",
-   "heure": null,
-   "dom": "Blanquefort 2",
-   "ext": "Créon",
-   "medoc": null,
-   "p": [
-    0.733,
-    0.043,
-    0.224
    ],
    "score": null
   },
@@ -5238,57 +5221,6 @@
    "score": null
   },
   {
-   "equipe": "SF2",
-   "competition": "+16 Féminines Honneur · Poule Unique",
-   "rid": "2636338",
-   "j": 14,
-   "date": "2027-02-06",
-   "heure": "14:00",
-   "dom": "Lormont Hauts de Garonne",
-   "ext": "Bazadais",
-   "medoc": null,
-   "p": [
-    0.962,
-    0.01,
-    0.028
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647868",
-   "j": 14,
-   "date": "2027-02-06",
-   "heure": "16:00",
-   "dom": "Libourne",
-   "ext": "Brive",
-   "medoc": null,
-   "p": [
-    0.276,
-    0.047,
-    0.677
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SG1",
-   "competition": "Excellence Régionale Masculine · Poule B",
-   "rid": "2645814",
-   "j": 14,
-   "date": "2027-02-06",
-   "heure": "16:00",
-   "dom": "Objat Correze 2",
-   "ext": "Béglais",
-   "medoc": null,
-   "p": [
-    0.812,
-    0.037,
-    0.152
-   ],
-   "score": null
-  },
-  {
    "equipe": "SG2",
    "competition": "+16 Masculins Honneur Excellence · Poule Unique",
    "rid": "2635808",
@@ -5342,6 +5274,23 @@
   {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647872",
+   "j": 14,
+   "date": "2027-02-06",
+   "heure": "21:00",
+   "dom": "Blanquefort 2",
+   "ext": "Créon",
+   "medoc": null,
+   "p": [
+    0.733,
+    0.043,
+    0.224
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647873",
    "j": 14,
    "date": "2027-02-06",
@@ -5353,6 +5302,57 @@
     0.865,
     0.027,
     0.108
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF2",
+   "competition": "+16 Féminines Honneur · Poule Unique",
+   "rid": "2636338",
+   "j": 14,
+   "date": "2027-02-07",
+   "heure": "14:00",
+   "dom": "Lormont Hauts de Garonne",
+   "ext": "Bazadais",
+   "medoc": null,
+   "p": [
+    0.962,
+    0.01,
+    0.028
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647868",
+   "j": 14,
+   "date": "2027-02-07",
+   "heure": "16:00",
+   "dom": "Libourne",
+   "ext": "Brive",
+   "medoc": null,
+   "p": [
+    0.276,
+    0.047,
+    0.677
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645814",
+   "j": 14,
+   "date": "2027-02-07",
+   "heure": "16:00",
+   "dom": "Objat Correze 2",
+   "ext": "Béglais",
+   "medoc": null,
+   "p": [
+    0.812,
+    0.037,
+    0.152
    ],
    "score": null
   },
@@ -5782,23 +5782,6 @@
    "score": null
   },
   {
-   "equipe": "SG2",
-   "competition": "+16 Masculins Honneur Excellence · Poule Unique",
-   "rid": "2635813",
-   "j": 15,
-   "date": "2027-03-06",
-   "heure": "21:00",
-   "dom": "Langonnais 2",
-   "ext": "Cubzaguais",
-   "medoc": null,
-   "p": [
-    0.459,
-    0.058,
-    0.484
-   ],
-   "score": null
-  },
-  {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647880",
@@ -5829,23 +5812,6 @@
     0.784,
     0.038,
     0.178
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647882",
-   "j": 16,
-   "date": "2027-03-13",
-   "heure": null,
-   "dom": "Blanquefort 2",
-   "ext": "Libourne",
-   "medoc": null,
-   "p": [
-    0.633,
-    0.05,
-    0.317
    ],
    "score": null
   },
@@ -6186,6 +6152,23 @@
     0.756,
     0.041,
     0.203
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647882",
+   "j": 16,
+   "date": "2027-03-14",
+   "heure": "16:00",
+   "dom": "Blanquefort 2",
+   "ext": "Libourne",
+   "medoc": null,
+   "p": [
+    0.633,
+    0.05,
+    0.317
    ],
    "score": null
   },
@@ -6566,23 +6549,6 @@
   {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647892",
-   "j": 18,
-   "date": "2027-04-03",
-   "heure": null,
-   "dom": "Blanquefort 2",
-   "ext": "Brive",
-   "medoc": null,
-   "p": [
-    0.327,
-    0.05,
-    0.622
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647893",
    "j": 18,
    "date": "2027-04-03",
@@ -6957,6 +6923,23 @@
   {
    "equipe": "SF1",
    "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647892",
+   "j": 18,
+   "date": "2027-04-03",
+   "heure": "19:00",
+   "dom": "Blanquefort 2",
+   "ext": "Brive",
+   "medoc": null,
+   "p": [
+    0.327,
+    0.05,
+    0.622
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
    "rid": "2647898",
    "j": 19,
    "date": "2027-04-10",
@@ -6968,23 +6951,6 @@
     0.937,
     0.015,
     0.047
-   ],
-   "score": null
-  },
-  {
-   "equipe": "SF1",
-   "competition": "Excellence Régionale Féminine · Poule B",
-   "rid": "2647899",
-   "j": 19,
-   "date": "2027-04-10",
-   "heure": null,
-   "dom": "Blanquefort 2",
-   "ext": "Montpon-Ménestérol",
-   "medoc": null,
-   "p": [
-    0.493,
-    0.054,
-    0.453
    ],
    "score": null
   },
@@ -7342,6 +7308,40 @@
     0.938,
     0.016,
     0.046
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SF1",
+   "competition": "Excellence Régionale Féminine · Poule B",
+   "rid": "2647899",
+   "j": 19,
+   "date": "2027-04-11",
+   "heure": "14:00",
+   "dom": "Blanquefort 2",
+   "ext": "Montpon-Ménestérol",
+   "medoc": null,
+   "p": [
+    0.493,
+    0.054,
+    0.453
+   ],
+   "score": null
+  },
+  {
+   "equipe": "SG1",
+   "competition": "Excellence Régionale Masculine · Poule B",
+   "rid": "2645797",
+   "j": 11,
+   "date": "2027-04-24",
+   "heure": "20:00",
+   "dom": "Isle 2",
+   "ext": "Médoc Handball",
+   "medoc": "ext",
+   "p": [
+    0.584,
+    0.055,
+    0.36
    ],
    "score": null
   },
